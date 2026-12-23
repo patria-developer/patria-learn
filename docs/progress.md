@@ -22,8 +22,10 @@ The project runs locally and has its rules written down.
   - Proof: 20 real commits against a released version. All 18 bad ones were refused, such as a class name on a page, a missing note, or a migration dated too early. Both good ones were taken.
 - [ ] **F6** Editor trial: Tiptap against BlockNote
   - Next: compare the two editors on the same lesson, then write down the choice.
-- [ ] **F7** Docker setup: app, database and image storage start with one command
+- [x] **F7** Docker setup: app, database and image storage start with one command
+  - Proof: one command starts all four services, in 90 seconds the first time and 13 after that. Data is still there after a stop and a start. The database and the image storage can't be reached from nginx.
 - [ ] **F8** Release command: back up, migrate, check, go back
+  - Next: try every bad case, then release 0.1.0 locally.
 
 ## M1. Read
 
