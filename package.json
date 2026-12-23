@@ -17,7 +17,11 @@
     "test:migrations": "bun scripts/test-migrations.ts",
     "test:site": "bun scripts/test-site.ts",
     "test:release": "bun scripts/test-release.ts",
-    "release": "bun scripts/release.ts"
+    "test:server": "bun scripts/test-server.ts",
+    "test:backup": "bun scripts/test-backup.ts",
+    "release": "bun scripts/release.ts",
+    "online": "bun scripts/online.ts",
+    "server": "bun scripts/server.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

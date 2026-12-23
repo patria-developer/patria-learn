@@ -1,6 +1,6 @@
 /**
  * `bun run test:release`: puts deploy/release.sh through everything that can go wrong, for real.
- * The cases are in six groups that run at the same time. `bun run test:release back` runs one, once the versions are made.
+ * The cases are in seven groups that run at the same time. `bun run test:release back` runs one, once the versions are made.
  * Each group has its own copy of the setup files, its own containers and database. All of it is thrown away at the end.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { buildFromFolder, ensureSettings, linux, root, type Stack } from "./lib/stack";
 
 const wanted = process.argv[2];
-const port = 4400 + Math.max(0, ["first", "migrations", "checks", "broken", "cutoff", "back"].indexOf(wanted ?? ""));
+const port = 4400 + Math.max(0, ["first", "migrations", "checks", "broken", "cutoff", "back", "server"].indexOf(wanted ?? ""));
 const stack: Stack = { project: `patria-learn-release-test-${wanted}`, settings: "server.env", address: `127.0.0.1:${port}`, files: ["compose.yml"] };
 const folder = join(root, "test-results/release", String(wanted));
 const newest = JSON.parse(readFileSync(join(root, "packages/web/drizzle/meta/_journal.json"), "utf8")).entries.at(-1) as { idx: number; when: number };
@@ -23,8 +23,10 @@ function expect(what: string, ok: boolean, detail = "") {
 const run = (command: string[], options: Parameters<typeof linux>[1] = {}) => linux(command, { cwd: folder, stdio: "pipe", ...options });
 const shell = (text: string) => String(run(["bash", "-c", text], { mayFail: true }).stdout).trim();
 const project = `PATRIA_PROJECT=${stack.project}`;
+/** Where the group "server" has a server's two public ports. */
+const https = port + 11;
 function release(version: string) {
-  const { status, stdout, stderr } = run(["env", project, "./release.sh", version], { mayFail: true });
+  const { status, stdout, stderr } = run(["env", project, `PUBLIC_HTTP_PORT=${port + 10}`, `PUBLIC_HTTPS_PORT=${https}`, "./release.sh", version], { mayFail: true });
   return { status, text: `${stdout}${stderr}` };
 }
 const sql = (text: string) => String(run(["docker", "exec", "-i", `${stack.project}-db-1`, "psql", "-U", "patria", "-At", "-v", "ON_ERROR_STOP=1"], { input: text }).stdout).trim();
@@ -88,7 +90,7 @@ function removeStack() {
   }
 }
 const removeImages = () =>
-  linux(["sh", "-c", "docker images patria-learn --format '{{.Repository}}:{{.Tag}}' | grep ':9[89]\\.' | xargs -r docker rmi --force >/dev/null"]);
+  linux(["sh", "-c", "docker images patria-learn --format '{{.Repository}}:{{.Tag}}' | grep ':9[689]\\.' | xargs -r docker rmi --force >/dev/null"]);
 
 const color = { tag: "9001_color", after: 1_000, sql: 'ALTER TABLE "topics" ADD COLUMN "color" text;' };
 const icon = { tag: "9002_icon", after: 2_000, sql: 'ALTER TABLE "topics" ADD COLUMN "icon" text;' };
@@ -114,6 +116,8 @@ function makeVersions() {
   make("98.5.0", "99.2.0", [icon], crash);
   make("98.7.0", "99.2.0", [icon]);
   make("98.2.0", "99.2.0", [], noCatalog, "98.2.0-broken");
+  // The group "server" removes old images, so it has its own too.
+  for (const version of ["96.1.0", "96.2.0", "96.3.0", "96.4.0"]) make(version, "99.2.0");
 }
 
 /** Starts a release and stops it with this signal once the new version runs, but before it's checked. */
@@ -254,7 +258,7 @@ const groups: Record<string, () => Promise<void>> = {
 
     console.log("\nTwo releases at once");
     const second = run(["sh", "-c", `flock state/${stack.project}/lock env ${project} ./release.sh 99.7.0`], { mayFail: true });
-    expect("the second one stops at once", second.status !== 0 && String(second.stderr).includes("Another release is running"), String(second.stderr));
+    expect("the second one stops at once", second.status !== 0 && String(second.stderr).includes("Another release or a backup is running"), String(second.stderr));
 
     console.log("\nThe online version again, with a changed nginx.conf");
     result = changed("nginx.conf", (text) => `${text}\n# changed\n`, () => release("99.2.0"));
@@ -320,6 +324,48 @@ const groups: Record<string, () => Promise<void>> = {
     result = release("back");
     expect("a second time says there is nothing earlier", result.status !== 0 && result.text.includes("nothing to go back to") && (await online()) === "99.2.0", result.text);
   },
+  /** What is different on a server: SITE_ADDRESS starts with https://, so there is a certificate and a cleanup. */
+  async server() {
+    let result: ReturnType<typeof release>;
+    const made = run(["bash", "-c", `set -e; mkdir -p certificates try && cd try
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=ca -keyout ca.key -out ../cloudflare-origin-pull.pem 2>/dev/null
+      openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=cloudflare -keyout cloudflare.key -out cloudflare.csr 2>/dev/null
+      openssl x509 -req -in cloudflare.csr -CA ../cloudflare-origin-pull.pem -CAkey ca.key -CAcreateserial -days 30 -out cloudflare.pem 2>/dev/null
+      for name in learn.test other.test; do openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=test -addext "subjectAltName=DNS:$name" -keyout $name.key -out $name.pem 2>/dev/null; done`], { mayFail: true });
+    if (made.status !== 0) throw new Error(`The certificates weren't made: ${made.stderr}`);
+    const use = (certificate: string, key: string) => shell(`cp try/${certificate}.pem certificates/site.pem && cp try/${key}.key certificates/site.key`);
+    const image = (version: string) => shell(`docker image inspect patria-learn:${version} >/dev/null 2>&1 && echo there`) === "there";
+    writeFileSync(join(folder, "server.env"), readFileSync(join(folder, "server.env"), "utf8").replace(/^SITE_ADDRESS=.*$/m, "SITE_ADDRESS=https://learn.test"));
+
+    console.log("\nCertificates that don't fit");
+    for (const [what, certificate, key, says] of [
+      ["for another name", "other.test", "other.test", "isn't for learn.test"],
+      ["with another key", "learn.test", "other.test", "doesn't belong to"],
+      ["that is junk", "learn.test", "learn.test", "isn't a certificate"],
+    ] as const) {
+      use(certificate, key);
+      if (what === "that is junk") shell("echo junk >certificates/site.pem");
+      result = release("96.1.0");
+      expect(`one ${what} stops it before the backup`, result.status !== 0 && result.text.includes(says) && !result.text.includes("2. Back up"), result.text);
+    }
+
+    console.log("\nA server's release");
+    use("learn.test", "learn.test");
+    begin("96.1.0");
+    const visit = () => shell(`curl -sk --max-time 10 --resolve learn.test:${https}:127.0.0.1 --cert try/cloudflare.pem --key try/cloudflare.key https://learn.test:${https}/api/health`);
+    expect("a visit with the certificate of the one in front gets the site", visit().includes('"version":"96.1.0"'), visit());
+    const bare = shell(`echo | openssl s_client -connect 127.0.0.1:${https} -noservername 2>&1`);
+    expect("its bare address shows no certificate", !bare.includes("BEGIN CERTIFICATE"), bare);
+
+    console.log("\nOld images, also after going back");
+    begin("96.2.0");
+    begin("96.3.0");
+    expect("the one before the last stays, the older one goes", image("96.2.0") && !image("96.1.0"));
+    result = release("back");
+    expect("back works", result.status === 0 && (await online()) === "96.2.0", result.text);
+    begin("96.4.0");
+    expect("the one that was taken back goes, and the one before stays", image("96.2.0") && !image("96.3.0"));
+  },
   async back() {
     let result: ReturnType<typeof release>;
     begin("98.2.0");
@@ -376,7 +422,7 @@ async function all() {
 async function one(group: () => Promise<void>) {
   removeStack();
   mkdirSync(folder, { recursive: true });
-  for (const file of ["release.sh", "compose.yml", "nginx.conf"]) copyFileSync(join(root, "deploy", file), join(folder, file));
+  for (const file of ["release.sh", "compose.yml", "nginx.conf", "compose.server.yml", "nginx.server.conf", "cloudflare-origin-pull.pem"]) copyFileSync(join(root, "deploy", file), join(folder, file));
   ensureSettings(stack, folder);
   try {
     await group();

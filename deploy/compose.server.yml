@@ -1,0 +1,19 @@
+# What a server adds to compose.yml: the two ports the world reaches, and HTTPS. nginx stays the only way in.
+# deploy/release.sh takes this file in when SITE_ADDRESS starts with https://. Don't run it by hand.
+services:
+  nginx:
+    # Port 80 inside the container stays nginx.conf's, on WEB_ADDRESS: only the server itself reaches that.
+    ports: ["${PUBLIC_HTTP_PORT:-80}:8080", "${PUBLIC_HTTPS_PORT:-443}:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?missing in the settings file}
+      # Fill in only this name, never one of nginx's own.
+      NGINX_ENVSUBST_FILTER: ^SITE_HOST$$
+    # nginx wants the bare name. The image's own start script then puts it into the template.
+    entrypoint: [sh, -c, 'export SITE_HOST="$${SITE_ADDRESS#https://}"; exec /docker-entrypoint.sh "$$@"', sh]
+    command: [nginx, -g, "daemon off;"]
+    volumes:
+      - ./nginx.server.conf:/etc/nginx/templates/server.conf.template:ro
+      - ./cloudflare-origin-pull.pem:/etc/nginx/cloudflare-origin-pull.pem:ro
+      # This file is run from deploy/state/<project>/setups/<name>/. The certificates aren't kept per
+      # version: going back must not bring an old certificate back.
+      - ../../../../certificates:/etc/nginx/certificates:ro

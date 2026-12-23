@@ -6,6 +6,8 @@
 #
 # The database is never taken back, so nothing people wrote is lost.
 # Each version keeps the compose.yml and nginx.conf it was released with, so going back brings those back too.
+# When SITE_ADDRESS starts with https:// this is a server: then nginx also gets compose.server.yml,
+# nginx.server.conf and Cloudflare's certificate, and the certificate in certificates/ is checked first.
 set -Eeuo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 umask 077
@@ -26,9 +28,12 @@ setup_of() {
 }
 # compose <version> <arguments>: every Docker command goes through here.
 compose() {
-  local version=$1
+  local version=$1 setup
   shift
-  APP_VERSION=$version SETTINGS_FILE=$settings docker compose --progress quiet --project-name "$project" --env-file "$settings" --file "$(setup_of "$version")/compose.yml" "$@"
+  setup=$(setup_of "$version")
+  local files=(--file "$setup/compose.yml")
+  [[ ! -f $setup/compose.server.yml ]] || files+=(--file "$setup/compose.server.yml")
+  APP_VERSION=$version SETTINGS_FILE=$settings docker compose --progress quiet --project-name "$project" --env-file "$settings" "${files[@]}" "$@"
 }
 ops() { compose "$1" run --rm --no-deps --pull never -T ops "${@:2}"; }
 saved() { if [[ -f $state/$1 ]]; then cat "$state/$1"; fi; }
@@ -36,7 +41,48 @@ save() { printf '%s' "$2" >"$state/$1.new" && mv "$state/$1.new" "$state/$1"; }
 has_image() { docker image inspect "patria-learn:$1" >/dev/null 2>&1; }
 
 start_data() { compose "$1" up --detach --no-build --wait --wait-timeout 90 "${@:2}" db storage; }
-start() { compose "$1" up --detach --no-deps --no-build --pull never --wait --wait-timeout 90 app nginx; }
+start() {
+  compose "$1" up --detach --no-deps --no-build --pull never --wait --wait-timeout 90 app nginx || return 1
+  # A new certificate is a new file under the same name, so Docker sees nothing to replace. A new container
+  # may not take the signal yet, and has read the new file anyway.
+  [[ ! -f $(setup_of "$1")/compose.server.yml ]] || compose "$1" exec -T nginx nginx -s reload >/dev/null 2>&1 || true
+}
+# A value from the settings file, without quotes or a Windows line end.
+setting() {
+  local line
+  line=$(grep -E "^$1=" "$settings" | tail -n 1 || true)
+  line=${line#*=}
+  line=${line%$'\r'}
+  line=${line#\"}
+  line=${line%\"}
+  line=${line#\'}
+  printf '%s' "${line%"'"}"
+}
+# Stops when the certificate in certificates/ wouldn't work for this name. $1: the name.
+check_certificate() {
+  local file=certificates/site.pem key=certificates/site.key end
+  [[ -f $file && -f $key ]] || stop "deploy/$file and deploy/$key have to be there, from Cloudflare: see docs/going-online.md. Nothing was changed."
+  openssl x509 -in "$file" -noout 2>/dev/null || stop "deploy/$file isn't a certificate. Nothing was changed."
+  openssl x509 -in "$file" -noout -checkend 0 >/dev/null || stop "The certificate in deploy/$file has run out. Make a new one at Cloudflare. Nothing was changed."
+  [[ $(openssl x509 -in "$file" -noout -checkhost "$1") == *"does match"* ]] || stop "The certificate in deploy/$file isn't for $1. Nothing was changed."
+  [[ $(openssl x509 -in "$file" -noout -pubkey) == "$(openssl pkey -in "$key" -pubout 2>/dev/null)" ]] || stop "deploy/$key doesn't belong to deploy/$file. Nothing was changed."
+  end=$(openssl x509 -in cloudflare-origin-pull.pem -noout -enddate)
+  end=${end% GMT}
+  if (($(date -u +%Y) >= ${end##* })); then
+    say "Warning: Cloudflare's certificate in cloudflare-origin-pull.pem ends on ${end#notAfter=}. Get the new one from Cloudflare before that day, or every visit is refused."
+  fi
+}
+# Keeps a server's disk from filling up with old images of the site. The version that is online and the one
+# before it always stay, and only images that were released here are removed. Old dumps are nightly.sh's.
+tidy() {
+  local file version keep
+  keep=$(saved previous)
+  for file in "$state"/images/*; do
+    version=${file##*/}
+    [[ -f $file && $version != "$wanted" && $version != "$keep" ]] || continue
+    if ! has_image "$version" || docker rmi "patria-learn:$version" >/dev/null 2>&1; then rm -f "$file"; fi
+  done
+}
 works() { ops "$1" smoke http://nginx; }
 
 # Says what visitors get now, by opening the pages, not by assuming.
@@ -83,9 +129,23 @@ wanted=$1
 [[ $wanted == back || $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "\"$wanted\" isn't a version. Write it like 0.2.0"
 [[ -f $settings ]] || stop "deploy/$settings_name is missing. Copy deploy/settings.example.env to it and fill it in."
 
+site=$(setting SITE_ADDRESS)
+host=
+[[ $site != https://* ]] || host=${site#https://}
+setup_files=(compose.yml nginx.conf)
+# Where the owner changes a setting. On a server, a release writes server.env anew.
+where=deploy/$settings_name
+if [[ -n $host ]]; then
+  setup_files+=(compose.server.yml nginx.server.conf cloudflare-origin-pull.pem)
+  where="deploy/online.env on your PC (it arrives here as $settings_name)"
+fi
+
 mkdir -p "$state" "$backups"
-exec 9>"$state/lock"
-flock --nonblock 9 || stop "Another release is running on this machine. Nothing was changed."
+# restore.sh holds this lock itself and calls us with LOCK_HELD=yes, so nothing gets in between the two.
+if [[ ${LOCK_HELD:-} != yes ]]; then
+  exec 9>"$state/lock"
+  flock --nonblock 9 || stop "Another release or a backup is running on this machine. Nothing was changed. Try again when it is done."
+fi
 
 current=$(saved current)
 previous=$(saved previous)
@@ -107,15 +167,21 @@ has_image "$wanted" || stop "There is no image of version $wanted on this machin
 earlier=$current
 [[ $current != "$wanted" ]] || earlier=$previous
 [[ -z $earlier ]] || has_image "$earlier" || stop "The image of version $earlier is gone, so there would be no way back. Nothing was changed."
+if [[ -n $host ]]; then
+  for file in "${setup_files[@]}"; do [[ -f $file ]] || stop "deploy/$file is missing. Nothing was changed."; done
+  check_certificate "$host"
+  mkdir -p "$state/images" && : >"$state/images/$wanted"
+fi
 # Equal setup files share one folder, so Docker only replaces what changed.
-new_setup=$(cat compose.yml nginx.conf | sha256sum | cut -c1-12)
+new_setup=$(cat "${setup_files[@]}" | sha256sum | cut -c1-12)
 # Otherwise the files that work with the online version would be lost, and with them the way back.
-[[ $current != "$wanted" || $new_setup == "$(saved "versions/$wanted")" ]] || stop "compose.yml or nginx.conf changed since version $wanted went online. Release the change under a new number. Nothing was changed."
+[[ $current != "$wanted" || $new_setup == "$(saved "versions/$wanted")" ]] || stop "compose.yml or nginx.conf${host:+, or one of the files only a server has,} changed since version $wanted went online. Release the change under a new number. Nothing was changed."
 mkdir -p "$state/setups/$new_setup" "$state/versions"
-cp compose.yml nginx.conf "$state/setups/$new_setup/"
+cp "${setup_files[@]}" "$state/setups/$new_setup/"
 compose "$wanted" config --quiet || stop "Docker can't read deploy/compose.yml with the settings in deploy/$settings_name. Nothing was changed."
-ops "$wanted" settings || stop "Fix these in deploy/$settings_name. Nothing was changed."
-compose "$wanted" run --rm --no-deps -T --entrypoint nginx nginx -t -q || stop "The check of deploy/nginx.conf failed. The reason is above. Nothing was changed."
+ops "$wanted" settings || stop "Fix these in $where. Nothing was changed."
+# Through the image's start script, or a file it fills in would never be checked.
+compose "$wanted" run --rm --no-deps -T -e NGINX_ENTRYPOINT_QUIET_LOGS=1 nginx nginx -t -q || stop "The check of deploy/nginx.conf${host:+ and deploy/nginx.server.conf} failed. The reason is above. Nothing was changed."
 
 step "2. Back up"
 # Only starts what isn't running. Changes to the database container wait until the backup is made.
@@ -160,6 +226,8 @@ if start "$wanted" && works "$wanted"; then
   save current "$wanted"
   rm -f "$state/switching"
   trap - EXIT
+  # The release is done. A failure here must not say otherwise.
+  [[ -z $host ]] || tidy || say "Old images couldn't all be removed."
   step "Version $wanted is online."
   exit 0
 fi

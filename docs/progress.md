@@ -42,36 +42,53 @@ Anyone can find a course and read it.
 - [x] **R5** Phone layout
   - Proof: measured at 390 px with touch: lesson rows, topics, page numbers and the previous and next buttons are 44 px high, and nothing is wider than the screen at 390 or 320 px. Tried in Chromium with a phone's size, not on a real phone.
 - [ ] **R6** First version on the server, at a test address
-  - Next: the owner chooses a VPS and a domain, and a GitHub account for the first push.
+  - Next: the owner follows [Going online](going-online.md), steps 1 to 8: a domain, a server, Cloudflare, storage for backups, alerts and GitHub. The scripts are ready: one whole rehearsal passed, 65 results in 14 minutes, among them a server that is gone and comes back from its backup with every row and picture.
 
 ## M2. Write
 
 A member can write a whole course.
 
-- [ ] **W1** Sign in with Google
-- [ ] **W2** Create a course: title, description, level, topic, cover
-- [ ] **W3** Add, rename, delete and drag chapters and lessons
-- [ ] **W4** Editor with a `/` menu: heading, code, image, YouTube, callout
-- [ ] **W5** Image upload, with limits
-- [ ] **W6** Drafts save by themselves
+- [x] **W1** Sign in with Google
+  - Proof: 11 site tests sign in through a practice server that speaks Google's protocol: cancelling, an address that isn't verified, another site starting a sign-in, and a copied cookie after signing out. On a production build with a broken database, no session, email address or search word reached the log. Real Google was not tried: that needs the owner's key.
+- [x] **W2** Create a course: title, description, level, topic, cover
+  - Proof: on the real site a course is made on a laptop screen, on a phone and with only the keyboard. Pressing the button twice makes one course. What was typed stays until the course is made.
+- [x] **W3** Add, rename, delete and drag chapters and lessons
+  - Proof: lessons and a chapter are dragged with a mouse and with a finger, also into another chapter, and moved by keyboard. The database then has that order, and each lesson keeps its number, so its address. Changes made while a save is on its way make nothing twice.
+- [x] **W4** Editor with a `/` menu: heading, code, image, YouTube, callout
+  - Proof: 21 site tests of the editor pass in light, dark and on a phone. 236 quick tests send it and the server lessons that are broken or hostile. Pasted headings, bold words and links arrive as such, tried with the real clipboard too.
+- [x] **W5** Image upload, with limits
+  - Proof: a photo of over 2 MB goes from the editor to a reader as WebP. Until the course is published only its author can open it, and after unpublishing nobody else can. An SVG, 10.5 MB, 12 MB, a stranger and another site are refused, and no row is left behind.
+- [x] **W6** Drafts save by themselves
+  - Proof: over 25 site tests of what can go wrong: a lost answer, answers that take 6 seconds, two tabs, signed out while typing, Back within a second. The text stays each time. With a frozen database, ten waiting saves no longer block the pages read after it.
 
 ## M3. Publish
 
 A finished course goes public, and stays under its author's control.
 
-- [ ] **P1** Publish and unpublish
-- [ ] **P2** Edit a published course
-- [ ] **P3** "My courses" list
-- [ ] **P4** Admin page: newest courses with unpublish, and topics to add, rename or hide
+- [x] **P1** Publish and unpublish
+  - Proof: on the real site a visitor reads a course right after Publish, and gets 404 right after Unpublish. A course without a description or a written lesson is refused, and the page says what is missing.
+- [x] **P2** Edit a published course
+  - Proof: words typed into a published lesson were still not in the database after 6 seconds, and readers saw them after Save changes. Leaving with unsaved changes asks first, also when signing out.
+- [x] **P3** "My courses" list
+  - Proof: 4 site tests: the state of each course, someone without a course, someone signed out, and the list in light, in dark and on a phone without accessibility errors.
+- [x] **P4** Admin page: newest courses with unpublish, and topics to add, rename or hide
+  - Proof: 6 site tests and 110 quick ones. A course an admin takes off is gone for readers at once, and its author can't publish it until an admin allows it. Nobody else, a member or another site can change anything there.
 
 ## M4. Launch
 
 It's safe to share, and there's something to read.
 
-- [ ] **L1** Empty, error and "not allowed" screens
-- [ ] **L2** Link previews and search engines
-- [ ] **L3** Nightly backup of the database and the images, outside the server, with one restore tested
+- [x] **L1** Empty, error and "not allowed" screens
+  - Proof: 32 states were opened in light, dark and at phone width, six of them with the database or the site switched off. Each has the right status and title, and none is wider than the screen.
+- [x] **L2** Link previews and search engines
+  - Proof: every public page has its address, title, description and a picture that loads. A draft's address gives nothing away, and what someone searched for is never in a preview. Until the owner opens the site, each page asks search engines to stay out. Not tried: how WhatsApp or Google show it, because that needs a public address.
+- [x] **L3** Nightly backup of the database and the images, outside the server, with one restore tested
+  - Proof: `bun run test:backup` passes, 85 results in four groups. A night goes to a storage outside, and a restore on an empty server brings every row and every picture back, byte for byte. Among the cases: a storage that is off or damages what it gets, a lost picture, a restore whose connection drops, and one that is killed. A night took about half a minute with test data. Not tried: Cloudflare R2 itself, and a large amount of data.
 - [ ] **L4** Three real courses by members
-- [ ] **L5** An alert when the site goes down, and automatic security updates on the server
-- [ ] **L6** Privacy page
+  - Next: the owner asks three members to write one, once the site is at its test address (R6).
+- [x] **L5** An alert when the site goes down, and automatic security updates on the server
+  - Proof: `bun run test:server` runs the real scripts on a virtual Ubuntu 24.04. The sign of life arrives while the site works. It stays away with the site down or the disk 93 % full, and comes back by itself after a restart. Security updates are switched on by the setup. Not tried: the mail itself, which healthchecks.io sends once the owner has an account, and updates over weeks.
+- [x] **L6** Privacy page
+  - Proof: opened in light, dark and on a phone without accessibility errors. What it promises was compared with the code: which data is kept, for how long, and that `forget-member` deletes a member with their courses and pictures.
 - [ ] **L7** Open to everyone
+  - Next: after R6 and L4 the owner sets `OPEN_TO_SEARCH=yes` and releases. [Going online](going-online.md) has the steps.

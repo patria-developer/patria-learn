@@ -20,11 +20,13 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 - Everything from nginx on runs in Docker on one server.
 - nginx is the only way in. The app, the database and the image storage have no open ports.
 - The database and the image storage are on a network of their own. nginx can't reach them, and they can't reach the internet. The copy for building is looser: both have a port on the PC, for `bun run dev`.
-- Uploads and downloads go through the app, so the image storage is never open to the internet. nginx refuses anything over 1 MB until W5 sets the limits.
+- Uploads and downloads go through the app, so the image storage is never open to the internet. nginx refuses anything over 1 MB, except a picture: 11 MB for `/api/images`.
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
-- Cloudflare, the server and the domain come with R6. Until then everything runs locally.
+- The server and the domain are R6. Its scripts are ready; until then, everything runs locally.
+- On a server (`SITE_ADDRESS` starts with `https://`), `compose.server.yml` and `nginx.server.conf` add port 443, which passes visits on to nginx.conf's port 80, and port 80, which only sends to `https://`. It lets in only visits with Cloudflare's certificate, and answers only the name in `SITE_ADDRESS`. [Decision 14](decisions/014-server.md)
+- nginx logs no visitor addresses and nothing behind the `?` of an address.
 - The server's size is chosen in R6. With the 32 sample courses, everything together used about 290 MB of memory when idle, and 530 MB after 3,000 pages (catalog, search, topic, course and lesson) at 117 a second. The system itself and a release come on top, and weren't measured on a server.
-- From R6, GitHub builds the app image (the packed-up site that Docker runs), and the server only downloads it.
+- The PC builds the app image (the packed-up site that Docker runs), tests it and sends it to the server over SSH. No image store. [Decision 14](decisions/014-server.md)
 
 ## Built with
 
@@ -53,7 +55,7 @@ On a PC there are separate copies of the whole setup, each with its own database
 | Copy | Address | Started by |
 |---|---|---|
 | For building | http://127.0.0.1:4100, or http://127.0.0.1:4000 with instant reload | `bun run up`, `bun run dev` |
-| Stands in for the server until R6 | http://127.0.0.1:4200 | `bun run release` |
+| Stands in for the server while there is no `deploy/online.env` | http://127.0.0.1:4200 | `bun run release` |
 | Thrown away after a test | 4300, and 4400 to 4405 | `bun run test:site`, `bun run test:release` |
 
 ## Releases
@@ -61,26 +63,42 @@ On a PC there are separate copies of the whole setup, each with its own database
 `bun run release 0.2.0` does all of this and stops at the first problem:
 
 1. **Check:** the automatic checks, the quick tests, the migration tests, and a click-through of the exact app image that goes out. It's built from the commit, not from the folder. This doesn't include `bun run test:release`: run that yourself after a change in `deploy/`.
-2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx whether it can read its file.
+2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx, through its image's start script, whether it can read its files. On a server it first checks the certificate.
 3. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
 4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
 5. **Confirm** that every migration of the version is in the database.
 6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 1 second, visitors get an error.
-7. **Go back** to the previous version if a page fails, with the `compose.yml` and `nginx.conf` it was released with. The database keeps its data and its new columns. Each version's two files are kept in `deploy/state/`, so a change in one of them needs a new version number.
+7. **Go back** to the previous version if a page fails, with the setup files it was released with (`compose.yml`, `nginx.conf`, and on a server its three other files). The database keeps its data and its new columns. Each version's files are kept in `deploy/state/`, so a change in one of them needs a new version number. The certificate isn't kept per version.
 8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
 
-`bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings nightly ones of the database and the images, outside the server.
+`bun run release back` starts the previous version by hand.
+
+**With `deploy/online.env`** the release goes to the server: it says so first and asks for the version again (`--yes` skips that). After step 1 it copies the committed files of `deploy/`, `online.env` as `server.env`, the certificates and the image over SSH, runs `release.sh` there, and opens `SITE_ADDRESS/api/health` from the PC. After a good release the server deletes the site's images other than this version and the one before; the nightly job deletes release dumps older than 30 days. A released version can be sent again, such as after a change of settings, after going back or to a new server. `bun run server …` runs everything else there. The dumps that releases make are in `deploy/backups/`, on the same machine. Nightly ones go outside it: see Backups.
+
+**How the server is tested:** `bun run test:server` rehearses the way to a server, and removes everything afterwards, also after Ctrl+C. The server is a small virtual machine with Ubuntu 24.04's own server image (2 GB, 2 processors), started by qemu in a container that gets `/dev/kvm` and no other rights, so the firewall, SSH, systemd's timers and a real restart behave as on a server. A copy of the repo plays the owner's PC and runs the real setup, release, nightly and restore scripts over SSH. In that copy the checks and tests before a release are skipped, and the app image also trusts a test certificate. A second storage, a pretend alert service and a pretend Cloudflare stand around the server. A run takes about 14 minutes. On Windows it stops when the drive that holds Docker's data has less than 1.5 GB free. `--plant all` plants one mistake per step, and each step has to fail: all 8 did. Not covered: the real Cloudflare, R2, healthchecks.io, Google and Docker Hub, IPv6, and Ubuntu's updates over time.
+
+## Backups
+
+`deploy/nightly.sh` runs every night on the server, under the same lock as a release. It sends a dump of the database (without open sign-ins) and the pictures to S3-compatible storage outside, checks that both arrived, deletes what is older than 30 days, and only then sends the sign of life. `deploy/restore.sh` brings a backup back: the database in one transaction, pictures first. Both run rclone in its own container (`compose.backup.yml`), so no key is on a command line. [Decision 15](decisions/015-backups.md)
+
+| Outside | What it holds |
+|---|---|
+| `dumps/<time>-<version>.dump` | The database, 30 days, and always the newest 7 |
+| `pictures/` | The pictures as the site has them now |
+| `deleted/<date>/` | Pictures that were removed that day, 30 days |
+
+`ops forget-member <email>` deletes a member with their courses, pictures, sessions and sign-ins. Without `--yes` it only shows them.
 
 ## Data
 
 | Table | What it holds | State |
 |---|---|---|
 | `topics` | The topic list an admin edits: name, position, hidden | Built. Starts with six topics |
-| `courses` | What authors write: title, description, level, topic, cover, author's name, status (draft, published, unpublished) and when it was published | Built. Writing comes in W2 |
+| `courses` | What authors write: title, description, level, topic, cover, author's name, status (draft, published, unpublished), when it was first published, and whether an admin took it off | Built |
 | `chapters` | A course's chapters: title and position | Built |
 | `lessons` | A chapter's lessons: title, position and body | Built |
-| Members and sessions | Better Auth's own tables | Planned, W1 |
-| Images | Who uploaded what, and its size. The files are in the image storage | Planned, W5 |
+| `members`, `sessions`, `accounts`, `verifications` | Who signed in, and their sessions. Better Auth's own tables. No IP address, browser or Google token is stored, and an email address is never shown | Built |
+| `images` | Who uploaded what, its size, and when it was last taken out of a lesson. The files are in the image storage, always a WebP the server made. [Decision 12](decisions/012-images.md) | Built |
 
 Rules:
 
@@ -88,7 +106,7 @@ Rules:
 - A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
 - The catalog shows the newest published course first, 12 a page.
 - Search looks at the title, description, level, author's name and topic. Every word has to be in one of them. Accents count.
-- A card shows the course's `author_name`. When W1 links a course to a member, that member's name wins.
+- A card shows the course's `author_name`, a copy of the member's name. When a member signs in with a new name, the copies change too.
 - On your PC, `bun run sample` puts "Intro to Git" and the made-up courses of `packages/web/sample-data.sql` into an empty database.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).
 
@@ -102,12 +120,13 @@ Checked on the server, in one place. If it isn't sure, it refuses.
 | Read a draft or unpublished course | No | Yes | No | No |
 | Create a course | No | Yes | Yes | Yes |
 | Edit, publish or unpublish | No | Yes | No | Unpublish only |
-| Publish again after an admin unpublished it | No | No | No | Yes |
+| Let the author publish again after an admin took it off | No | No | No | Yes |
+| Delete a course | No | Yes | No | No |
 | Edit the topic list | No | No | No | Yes |
 
 "Author" here is any signed-in member. An admin is also a member, and has an author's rights on their own courses. Admins are named in the server settings, so nobody can become one from the site.
 
-State: reading published courses is built, and nothing else can be read. W1 brings sign-in and P1 to P4 bring the rest.
+State: built. A public page reads only published courses, an author only their own (`server/writing.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides.
 
 ## Page addresses
 
@@ -115,21 +134,34 @@ State: reading published courses is built, and nothing else can be read. W1 brin
 |---|---|---|
 | `/` | Catalog. `?topic=` takes a topic's number, `?q=` searches, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
+| `/sign-in` | Sign in with Google. `?next=` says where to go afterwards | Built |
+| `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer | Built |
+| `/robots.txt` | Allows everything, so robots can read "noindex". Names the sitemap once the site is open to search engines | Built |
+| `/sitemap.xml` | The catalog, privacy, and published courses and lessons, at most 50,000 addresses. 404 while the site isn't open to search engines | Built |
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
+| `/my-courses` | A member's courses, the last changed first. Nobody signed in goes to `/sign-in` first | Built |
+| `/admin` | Newest courses, the ones an admin took off, and the topic list. A member who isn't an admin gets status 403 | Built |
+| `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
+| `/my-courses/new` | A new course. Members only, hidden from search engines, as is all of `/my-courses` | Built |
+| `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
+| `/my-courses/12/34` | A lesson, for its author | Built |
+| `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |
+| `/images/<id>` | A picture: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
+| `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
+| `/api/my-courses`, `…/12`, `…/12/34`, `…/12/published` | Make, save, delete, publish and unpublish. Only for the site's own pages | Built |
+
+Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic and a page of the catalog have their own, and a search has the catalog's. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 
 Only the numbers find the page, so a link keeps working after a rename. [Decision 9](decisions/009-addresses.md)
 
-## Before members can write
+## Rules for writing
 
-The tables above can stay as they are. These points get costly when they are decided late:
-
-1. **What is in the tables of a published course is what readers see at once.** So the server refuses to save by itself on a published course (W6, P2). Edits that aren't saved yet live somewhere else.
+1. **What is in the tables of a published course is what readers see at once.** So the server refuses to save by itself on a published course. Edits that aren't saved yet live in the browser tab. [Decision 11](decisions/011-saving.md)
 2. **Save updates chapters and lessons, and never deletes and adds them again.** Their numbers are their addresses.
-3. **"Taken off by an admin" is a new column, and it comes with the Publish button (P1), not with the admin page (P4).** Otherwise going back a version lets an author publish again what an admin took off.
-4. **`created_at` and `updated_at` come before the first member writes (W2).** Added later, every older course shows the day of that release.
-5. **`author_name` has to stay filled in after W1 links a course to a member.** The version before it reads only that column. A member who changes their name, or leaves, needs both changed.
-6. **Take the character NUL and half an emoji out of a lesson before saving (W4).** The database refuses both, and a paste would stop the draft from saving.
-7. **A link in a lesson must not pretend to be another one (before P1).** Words such as `https://github.com` can lead to another site today. Show them without the link when they are an address on another site, and refuse an address with a user name in it.
-8. **P1 decides whether publishing again changes the date.** If it does, anyone can put an old course back on top of the catalog.
+3. **Every change takes its course for itself first** (`for update`), and carries the revision it started from. A page that is behind gets "changed somewhere else", never overwrites.
+4. **What the browser sends is never stored as it came.** `lesson-json.ts` keeps only known blocks, and `text.ts` takes out what Postgres refuses, such as NUL and half an emoji.
+5. **A link never pretends to be another one.** When its words are an address on another site, readers get the words without the link, and the author is told so.
+6. **Publishing again keeps the first date.** Otherwise anyone could put an old course back on top of the catalog. [Decision 13](decisions/013-publishing.md)
+

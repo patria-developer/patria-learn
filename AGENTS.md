@@ -19,10 +19,10 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 ## Ask the owner first
 
-- Before you start a new milestone. Milestone 2 hasn't started.
+- Before you start a milestone that isn't in `docs/progress.md`.
 - Before you push to GitHub or put anything online.
 - Before you release a version.
-- Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/` and `docs/trials/`.
+- Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/`.
 
 ## Folders
 
@@ -35,7 +35,6 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | `docs` | All docs |
 | `e2e` | Tests that click through the real site |
 | `scripts` | The commands below |
-| `trials` | Prototypes behind a decision. Not part of the site |
 
 ## Commands
 
@@ -52,7 +51,11 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 | `bun run test:site` | Starts a throwaway copy of the site, fills it with the same courses and clicks through it in light, dark and on a phone |
 | `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last release's |
 | `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
-| `bun run release 0.2.0` | Releases a version |
+| `bun run test:backup` | Makes nightly backups, loses everything and brings it back. Run it when you change backups or restoring |
+| `bun run test:server` | Rehearses going online on a virtual machine on your PC. Run it when you change `deploy/` |
+| `bun run release 0.2.0` | Releases a version: on your PC, or to the server when `deploy/online.env` is there |
+| `bun run online` | Makes `deploy/online.env`, the server's settings, and says what is still missing |
+| `bun run server <what>` | Sets the server up, shows how it is, backs up or restores. Without `<what>` it lists them |
 | `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page and puts them in `docs/screens/` |
 
 ## Principles
@@ -75,7 +78,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.
 2. Build it. Anything visual goes in the kit first.
    - Database change: edit `packages/web/src/server/db/schema.ts`, then run `bun run --cwd packages/web db:generate --name <what>`. Read [decision 6](docs/decisions/006-releases-only-add.md) first, and add rows for a new table to `packages/web/sample-data.sql`.
-   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. The files in `deploy/` on your PC get it the next time they're used. On a server, add it by hand.
+   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. The files in `deploy/` on your PC get it the next time they're used, and `bun run online` asks for it.
    - Next.js: what you remember may be out of date. The docs of the installed version are in `packages/web/node_modules/next/dist/docs/`.
    - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.

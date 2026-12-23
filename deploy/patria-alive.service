@@ -1,0 +1,10 @@
+[Unit]
+Description=Patria Learn: sign of life
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/patria-learn
+ExecStart=/bin/bash /opt/patria-learn/alive.sh
+TimeoutStartSec=4min

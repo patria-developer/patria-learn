@@ -1,0 +1,38 @@
+# rclone, which copies to and from the storage outside. Only nightly.sh and restore.sh use it, next to compose.yml.
+# Its settings are in the container's environment: a key on a command line shows in the list of processes.
+services:
+  rclone:
+    image: rclone/rclone:1.76.1
+    profiles: [helpers]
+    # `back` reaches the site's storage and has no way out. `front` has the way to the storage outside.
+    networks: [front, back]
+    environment:
+      # No settings file of its own: everything is below.
+      RCLONE_CONFIG: /dev/null
+      # Give up on a storage that doesn't answer, or the night would hold the lock of a release for hours.
+      RCLONE_RETRIES: "2"
+      RCLONE_LOW_LEVEL_RETRIES: "3"
+      RCLONE_CONTIMEOUT: 20s
+      RCLONE_TIMEOUT: 2m
+      # The site's own storage.
+      RCLONE_CONFIG_SITE_TYPE: s3
+      RCLONE_CONFIG_SITE_PROVIDER: SeaweedFS
+      RCLONE_CONFIG_SITE_ENDPOINT: ${S3_ENDPOINT:?missing in the settings file}
+      RCLONE_CONFIG_SITE_REGION: ${S3_REGION:-us-east-1}
+      RCLONE_CONFIG_SITE_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?missing in the settings file}
+      RCLONE_CONFIG_SITE_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?missing in the settings file}
+      # The storage outside.
+      RCLONE_CONFIG_OUT_TYPE: s3
+      RCLONE_CONFIG_OUT_PROVIDER: ${BACKUP_S3_PROVIDER:-Cloudflare}
+      RCLONE_CONFIG_OUT_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_OUT_REGION: ${BACKUP_S3_REGION:-auto}
+      RCLONE_CONFIG_OUT_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_OUT_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      # A key for one bucket may not make buckets, so rclone mustn't try.
+      RCLONE_CONFIG_OUT_NO_CHECK_BUCKET: "true"
+      # The two places, so the scripts can say images: and backup:
+      RCLONE_CONFIG_IMAGES_TYPE: alias
+      RCLONE_CONFIG_IMAGES_REMOTE: site:${S3_BUCKET:?missing in the settings file}
+      RCLONE_CONFIG_BACKUP_TYPE: alias
+      RCLONE_CONFIG_BACKUP_REMOTE: out:${BACKUP_S3_BUCKET:-patria-backup}
+      BACKUP_ALIVE_URL: ${BACKUP_ALIVE_URL:-}
