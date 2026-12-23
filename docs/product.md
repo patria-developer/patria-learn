@@ -35,11 +35,11 @@ We add one of these when two people ask for it.
 ## Rules of the product
 
 1. Any signed-in member can publish. There is no approval step for now.
-2. Only the author can edit a course. An admin can only unpublish it, and only an admin can undo that.
-3. Drafts save by themselves. Changes to a published course go live only when the author presses Save.
+2. Only the author can edit a course. An admin can only take it off the catalog. Then its author can publish it again only after an admin allows it.
+3. Drafts save by themselves. Changes to a published course go live only when the author presses "Save changes".
 4. Only an author's name and picture are public. The email address is stored for sign-in and never shown.
 5. The interface is in English. Authors can write in any language.
-6. Images have a limit per image and per member. The numbers are set in W5.
+6. There are limits, so one member can't fill the server. All numbers are in `packages/web/src/limits.ts`, and the forms and the server both read them: 50 courses per member, 30 chapters and 100 lessons per course, 10 MB per picture and 100 MB of pictures per member.
 
 ## One name for each thing
 

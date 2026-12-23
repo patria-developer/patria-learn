@@ -43,3 +43,24 @@ export const courseId = (course: string) => row(course).courseId;
 export const lessonId = (course: string, lesson: string) => row(course, lesson).lessonId!;
 
 export const topicId = (name: string) => Number(sql(inTestStack ? testStack : devStack, version, `SELECT id FROM topics WHERE name = '${name}'`));
+
+/**
+ * Signs in with the practice server, as one of its people: "Rina", "Dimas" or "Admin Sari". Ends on the catalog, or on
+ * `next`. Only the copies for building and testing have these people.
+ */
+export async function signIn(page: Page, name: string, next = "/") {
+  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("button", { name, exact: true }).click();
+  await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
+}
+
+/** Opens the account menu. A press before the page's script is ready does nothing, and on a busy PC a test is that fast. */
+export async function openAccountMenu(page: Page) {
+  // Not by its role: an open menu hides the rest of the page. And not by the menu: one that is closing can still be seen.
+  const button = page.locator('[aria-label^="Account menu for "]');
+  await expect(async () => {
+    if ((await button.getAttribute("aria-expanded")) !== "true") await button.click({ timeout: 1_000 });
+    await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}

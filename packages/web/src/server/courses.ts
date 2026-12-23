@@ -4,10 +4,13 @@
  */
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
+import { cleanLine } from "../text";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
 
 const isPublished = eq(courses.status, "published");
+/** Its author has started a lesson and not written anything yet. Readers don't see it. */
+const hasWords = eq(lessons.empty, false);
 
 export const coursesPerPage = 12;
 /** Longer searches are cut here. The search box then shows what was searched. */
@@ -24,11 +27,11 @@ const summary = {
 };
 
 /** Counted only for the courses on the page. Joining every lesson of every course took 7 times as long. */
-const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id})`;
+const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and not ${lessons.empty})`;
 
 /** What was asked for, in the form it is searched: no odd spaces, no characters Postgres refuses, no emoji cut in half. */
 export const cleanSearch = (words: string) =>
-  words.normalize("NFC").replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim().slice(0, longestSearch).replace(/\p{Cs}/gu, "").trim();
+  cleanLine(cleanLine(words).slice(0, longestSearch));
 
 /** Every word has to be somewhere in the title, the description, the level, the author's name or the topic. */
 function matches(search: string): SQL | undefined {
@@ -67,7 +70,7 @@ export const publishedCourse = cache(async (id: number) => {
     .select({ chapter: { id: chapters.id, title: chapters.title }, lesson: { id: lessons.id, title: lessons.title } })
     .from(chapters)
     .innerJoin(lessons, eq(lessons.chapterId, chapters.id))
-    .where(eq(chapters.courseId, course.id))
+    .where(and(eq(chapters.courseId, course.id), hasWords))
     .orderBy(asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id));
   const outline = new Map<number, { id: number; title: string; lessons: { id: number; title: string }[] }>();
   for (const { chapter, lesson } of rows) {
@@ -89,3 +92,14 @@ export const publishedLesson = cache(async (courseId: number, lessonId: number) 
   if (!row) return undefined;
   return { course, lesson: { ...lesson, body: row.body, number: index + 1 }, previous: all[index - 1], next: all[index + 1] };
 });
+
+/** What a sitemap lists: a row for each lesson of each published course, and one for a course without any. */
+export const publishedAddresses = (most: number) =>
+  db()
+    .select({ course: { id: courses.id, title: courses.title }, lesson: { id: lessons.id, title: lessons.title } })
+    .from(courses)
+    .leftJoin(chapters, eq(chapters.courseId, courses.id))
+    .leftJoin(lessons, and(eq(lessons.chapterId, chapters.id), hasWords))
+    .where(isPublished)
+    .orderBy(desc(courses.publishedAt), desc(courses.id), asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id))
+    .limit(most);

@@ -6,6 +6,11 @@ x-app: &app
   env_file: ${SETTINGS_FILE:?use bun run up or deploy/release.sh}
   networks: [front, back]
   init: true
+  # The site never needs the keys of the storage for backups, so whoever gets into it doesn't get them.
+  # This wins over env_file. rclone gets them by name, in compose.backup.yml.
+  environment:
+    BACKUP_S3_ACCESS_KEY_ID: ""
+    BACKUP_S3_SECRET_ACCESS_KEY: ""
 
 services:
   nginx:

@@ -1,0 +1,46 @@
+import { eq } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, expect, test } from "vitest";
+import { allTopics, newestCourses, takenOffCourses } from "../server/admin";
+import { listPublished } from "../server/courses";
+import { useTestDatabase } from "../server/db/for-tests";
+import { accounts, lessons, members } from "../server/db/schema";
+import { myCourses } from "../server/writing";
+
+const file = readFileSync(join(import.meta.dirname, "../../sample-data.sql"), "utf8");
+const rina = { id: "sample-rina", name: "Rina", image: null, isAdmin: false };
+const sari = { id: "sample-sari", name: "Admin Sari", image: null, isAdmin: true };
+
+let database: Awaited<ReturnType<typeof useTestDatabase>>;
+beforeAll(async () => {
+  database = await useTestDatabase();
+  await database.$client.exec(`BEGIN; ${file}; COMMIT;`);
+}, 60_000);
+
+test("the made-up members can sign in with the practice server", async () => {
+  expect((await database.select().from(accounts)).map((each) => [each.accountId, each.memberId]).sort()).toEqual([
+    ["practice-dimas", "sample-dimas"],
+    ["practice-rina", "sample-rina"],
+    ["practice-sari", "sample-sari"],
+  ]);
+  expect((await database.select().from(members)).every((member) => member.email.endsWith("@example.com"))).toBe(true);
+});
+
+test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {
+  expect((await listPublished()).total).toBe(29);
+  expect((await allTopics(sari)).find((topic) => topic.name === "Other")?.courses).toBe(13);
+});
+
+test("Rina has a course in every state, and one with an empty lesson", async () => {
+  const mine = await myCourses(rina);
+  const states = mine.map((course) => (course.takenOff ? "taken off" : course.status));
+  expect([...new Set(states)].sort()).toEqual(["draft", "published", "taken off", "unpublished"]);
+  expect(mine[0]!.title).toBe("Animation with CSS");
+  expect((await database.select().from(lessons).where(eq(lessons.empty, true))).map((lesson) => lesson.title).sort()).toEqual(["Easing", "The last word"]);
+});
+
+test("the admin sees what was taken off", async () => {
+  expect((await newestCourses(sari)).courses[0]!.title).toBe("Responsive layouts with CSS Grid");
+  expect((await takenOffCourses(sari)).map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
+});

@@ -20,12 +20,16 @@ export type DialogProps = {
   children?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** For a dialog with something filled in: a click beside it doesn't close it. Escape and the X still do. */
+  keepOnOutsideClick?: boolean;
+  /** Where the focus goes after closing, when not back to where it was. Return false after moving it yourself. */
+  finalFocus?: () => boolean | HTMLElement | null;
 };
 
-export function Dialog({ trigger, title, description, children, open, onOpenChange }: DialogProps) {
+export function Dialog({ trigger, title, description, children, open, onOpenChange, keepOnOutsideClick, finalFocus }: DialogProps) {
   const container = usePortalContainer();
   return (
-    <Base.Root open={open} onOpenChange={(next) => onOpenChange?.(next)}>
+    <Base.Root open={open} onOpenChange={(next) => onOpenChange?.(next)} disablePointerDismissal={keepOnOutsideClick}>
       {trigger && (
         <Base.Trigger className={buttonClasses({ variant: trigger.variant, size: trigger.size })}>
           {trigger.icon && <Icon name={trigger.icon} />}
@@ -34,7 +38,7 @@ export function Dialog({ trigger, title, description, children, open, onOpenChan
       )}
       <Base.Portal container={container}>
         <Base.Backdrop className={backdropClasses} />
-        <Base.Popup className={dialogClasses}>
+        <Base.Popup className={dialogClasses} finalFocus={finalFocus}>
           <Base.Title className="pr-9 text-[21px] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
           {description && <Base.Description className="mt-1.5 text-[15px] text-muted-foreground">{description}</Base.Description>}
           {children && <div className="mt-4">{children}</div>}

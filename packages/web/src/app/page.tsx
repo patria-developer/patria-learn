@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { catalogPath, coursePath } from "@/address";
 import { cleanSearch, listPublished } from "@/server/courses";
+import { pageTags } from "@/server/link-tags";
 import { listTopics } from "@/server/topics";
 import { siteName } from "@/site";
 import { coverKind } from "./cover";
@@ -24,6 +25,8 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const topicsOnce = cache(listTopics);
+// The tags and the page need the same list, so it is asked for once.
+const listOnce = cache((topicId: number | undefined, search: string, page: number) => listPublished({ topicId, search, page }));
 
 /** What the address asks for. Of a value sent twice, the first one counts. A topic the filter doesn't have is a 404. */
 async function asked({ searchParams }: Props) {
@@ -35,15 +38,21 @@ async function asked({ searchParams }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { topic, q } = await asked(props);
-  const title = q ? `Search: ${q}` : topic && `${topic.name} courses`;
-  // The layout's title template doesn't reach a page next to it, so the site's name is added here.
-  return title ? { title: { absolute: `${title} · ${siteName}` } } : {};
+  const { topic, q, page } = await asked(props);
+  const list = await listOnce(topic?.id, q, page);
+  // Decision 9: a topic's number and a page are addresses that last, a search is only a question, so its one address has no words.
+  const tags = await pageTags({
+    path: catalogPath({ topic: topic?.id, page: q ? 1 : list.page }),
+    title: topic && `${topic.name} courses`,
+    description: topic ? `${topic.name} courses on ${siteName}. Free, and reading needs no account.` : "Free courses, written by members of Patria Developer. Reading needs no account.",
+  });
+  // What someone searched for names the tab, but never a link preview: anyone could put their own words in one.
+  return q ? { ...tags, title: { absolute: `Search: ${q} · ${siteName}` } } : tags;
 }
 
 export default async function CatalogPage(props: Props) {
   const { topics, topic, q, page } = await asked(props);
-  const list = await listPublished({ topicId: topic?.id, search: q, page });
+  const list = await listOnce(topic?.id, q, page);
   // Nothing found may also mean there is nothing to find.
   const none = !list.total && (topic || q ? !(await listPublished()).total : true);
   return (

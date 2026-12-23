@@ -1,0 +1,102 @@
+/**
+ * A picture's whole way: from a member's PC through the editor, nginx and the image storage to a reader, and who gets to
+ * see it. It only makes a course of a practice member and deletes it afterwards. The nightly cleanup takes the pictures.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { devStack, sql, testStack } from "../scripts/lib/stack";
+import { inTestStack, isSound, signIn, version, watchErrors } from "./helpers";
+
+const run = (text: string) => sql(inTestStack ? testStack : devStack, version, text);
+const title = `Pictures ${Math.random().toString(36).slice(2, 8)}`;
+test.afterAll(() => {
+  run(`DELETE FROM courses WHERE title = '${title}'`);
+});
+test.describe.configure({ timeout: 90_000 });
+const errors = watchErrors();
+
+/** A photo as PNG: noise can't be made small, so 1500 x 700 is about 4 MB, over nginx's usual limit. */
+async function photo(page: Page, width: number, height: number) {
+  const data = await page.evaluate(
+    ([width, height]) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width, height });
+      const context = canvas.getContext("2d")!;
+      const pixels = context.createImageData(width!, height!);
+      for (let at = 0; at < pixels.data.length; at++) pixels.data[at] = at % 4 === 3 ? 255 : Math.random() * 256;
+      context.putImageData(pixels, 0, 0);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    },
+    [width, height],
+  );
+  return Buffer.from(data, "base64");
+}
+
+test("a picture goes from the editor to a reader, and is gone for readers once the course is unpublished", async ({ page, browser, baseURL }) => {
+  await signIn(page, "Rina");
+  const [course, lesson] = run(`WITH c AS (INSERT INTO courses (title, description, level, topic_id, cover, author_id, author_name, status)
+      SELECT '${title}', 'About pictures', 'Beginner', (SELECT id FROM topics WHERE NOT hidden ORDER BY position LIMIT 1), 'sky', id, name, 'draft' FROM members WHERE name = 'Rina' RETURNING id),
+    h AS (INSERT INTO chapters (course_id, title, position) SELECT id, 'One', 0 FROM c RETURNING id, course_id)
+    INSERT INTO lessons (chapter_id, title, position, body, empty) SELECT id, 'With a picture', 0, '{"type":"doc","content":[{"type":"paragraph"}]}', true FROM h
+    RETURNING (SELECT id FROM c) || ' ' || id`).split(" ");
+  const editing = `/my-courses/${course}/${lesson}`;
+
+  await page.goto(editing);
+  await page.getByRole("textbox", { name: "Text of the lesson" }).click();
+  await page.getByRole("button", { name: "Add a block" }).click();
+  await page.getByRole("menuitem", { name: /Image/ }).click();
+  const dialog = page.getByRole("dialog");
+  const file = await photo(page, 1500, 700);
+  expect(file.length).toBeGreaterThan(2_000_000);
+  await dialog.getByLabel("Picture file").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: file });
+  await dialog.getByRole("textbox", { name: "Describe the picture" }).fill("Colored noise");
+  await dialog.getByRole("button", { name: "Add picture" }).click();
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+  const inEditor = page.getByRole("img", { name: "Colored noise" });
+  await expect(inEditor).toBeVisible();
+  await expect.poll(() => run(`SELECT images[1] FROM lessons WHERE id = ${lesson}`), { timeout: 20_000 }).toMatch(/^[0-9a-f]{32}$/);
+  const picture = `/images/${run(`SELECT images[1] FROM lessons WHERE id = ${lesson}`)}`;
+
+  // A draft's picture is for its author alone.
+  const context = await browser.newContext({ baseURL });
+  const visitor = await context.newPage();
+  expect((await context.request.get(picture)).status()).toBe(404);
+  const own = await page.request.get(picture);
+  expect([own.status(), own.headers()["content-type"]]).toEqual([200, "image/webp"]);
+
+  // The browser sends its origin with a change; a request made by hand has to say it.
+  const headers = { origin: new URL(page.url()).origin };
+  expect((await page.request.put(`/api/my-courses/${course}/published`, { headers })).status()).toBe(200);
+  await visitor.goto(`/courses/${course}/${lesson}`);
+  const shown = visitor.getByRole("img", { name: "Colored noise" });
+  await expect(shown).toBeVisible();
+  await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(1000);
+  await isSound(visitor, []);
+  const read = await context.request.get(picture);
+  expect(read.headers()).toMatchObject({ "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox", "x-content-type-options": "nosniff", "cache-control": "private, no-cache" });
+  const same = { headers: { "if-none-match": read.headers().etag! } };
+  expect((await context.request.get(picture, same)).status()).toBe(304);
+
+  expect((await page.request.delete(`/api/my-courses/${course}/published`, { headers })).status()).toBe(200);
+  expect((await context.request.get(picture)).status()).toBe(404);
+  expect((await context.request.get(picture, same)).status()).toBe(404);
+  expect((await page.request.get(picture)).status()).toBe(200);
+  await context.close();
+  expect(errors).toEqual([]);
+});
+
+test("what isn't a picture, is too big, or comes from a stranger or another site is refused", async ({ page, request }) => {
+  await signIn(page, "Rina");
+  const origin = new URL(page.url()).origin;
+  const small = await photo(page, 20, 20);
+  const before = run("SELECT count(*) FROM images");
+  const send = async (from: typeof request, data: Buffer, headers: Record<string, string> = { origin }) =>
+    (await from.post("/api/images", { headers: { "content-type": "application/octet-stream", ...headers }, data })).status();
+
+  expect(await send(page.request, Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"))).toBe(415);
+  // Under and over what nginx lets through.
+  expect(await send(page.request, Buffer.alloc(10_500_000, 1))).toBe(413);
+  expect(await send(page.request, Buffer.alloc(12_000_000, 1))).toBe(413);
+  expect(await send(page.request, small, { origin: "http://evil.example" })).toBe(403);
+  expect(await send(page.request, small, {})).toBe(403);
+  expect(await send(request, small)).toBe(401);
+  expect(run("SELECT count(*) FROM images")).toBe(before);
+});

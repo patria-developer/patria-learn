@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+
+/** For saving: a page says which revision it started from, so it never overwrites a newer one without knowing. */
+const saved = {
+  revision: integer().notNull().default(0),
+  /** The id the page gave its last save. The same one again means the answer got lost, not that something changed. */
+  lastSave: text("last_save"),
+};
 
 /** What courses can be about. An admin edits this list, so nothing in the code may depend on a certain topic. */
 export const topics = pgTable("topics", {
@@ -11,7 +18,74 @@ export const topics = pgTable("topics", {
   hidden: boolean().notNull().default(false),
 });
 
-/** What an author writes. Public pages read it only through `server/courses.ts`. */
+/**
+ * Anyone who signed in. These four tables belong to Better Auth: it needs every column, and `server/auth.ts` says which
+ * ones stay empty. Only the name is public.
+ */
+export const members = pgTable("members", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text().primaryKey(),
+    token: text().notNull().unique(),
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("sessions_member").on(table.memberId)],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text().primaryKey(),
+    /** Who this is at Google. Stays the same when the email changes. */
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text(),
+    password: text(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("accounts_member").on(table.memberId), uniqueIndex("accounts_once").on(table.providerId, table.accountId)],
+);
+
+/** Sign-ins that are under way. */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: text().primaryKey(),
+    identifier: text().notNull(),
+    value: text().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("verifications_identifier").on(table.identifier)],
+);
+
+/**
+ * What an author writes. Public pages read it only through `server/courses.ts`, its author only through
+ * `server/writing.ts`, and an admin only through `server/admin.ts`.
+ */
 export const courses = pgTable(
   "courses",
   {
@@ -22,16 +96,26 @@ export const courses = pgTable(
     topicId: integer("topic_id").notNull().references(() => topics.id),
     /** One of the kit's covers. A name the kit doesn't know shows the first one. */
     cover: text().notNull().default("indigo"),
-    /** The name readers see. */
+    /** The name readers see, also in search. A copy of the member's name, which changes with it. */
     authorName: text("author_name").notNull(),
+    /** Who may edit it. Nobody, when it's empty. */
+    authorId: text("author_id").references(() => members.id),
     /** "draft" was never published. "unpublished" was taken off the catalog. */
     status: text({ enum: ["draft", "published", "unpublished"] }).notNull().default("draft"),
-    /** The newest is first in the catalog. */
+    /** The first time it was published. The newest is first in the catalog, and publishing again doesn't change it. */
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** When an admin took it off the catalog. Until an admin clears this, its author can't publish it. */
+    takenOffAt: timestamp("taken_off_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The last change to the details, the chapters or a lesson. */
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    ...saved,
   },
   (table) => [
+    index("courses_author").on(table.authorId),
     check("courses_level_known", sql`${table.level} in ('Beginner', 'Intermediate', 'Advanced')`),
     check("courses_status_known", sql`${table.status} in ('draft', 'published', 'unpublished')`),
+    check("courses_taken_off_not_published", sql`${table.takenOffAt} is null or ${table.status} <> 'published'`),
     check("courses_published_has_date", sql`${table.status} <> 'published' or ${table.publishedAt} is not null`),
   ],
 );
@@ -58,6 +142,27 @@ export const lessons = pgTable(
     position: integer().notNull(),
     /** Tiptap's JSON. Only `src/lesson-blocks.tsx` shows it. */
     body: jsonb().$type<unknown>().notNull(),
+    /** Nothing in it yet, so readers don't see it. */
+    empty: boolean().notNull().default(false),
+    /** The pictures its body shows. Decides who may open a picture, and which ones nobody uses any more. */
+    images: text().array().notNull().default([]),
+    ...saved,
   },
-  (table) => [index("lessons_chapter").on(table.chapterId)],
+  (table) => [index("lessons_chapter").on(table.chapterId), index("lessons_images").using("gin", table.images)],
+);
+
+/** A picture a member uploaded. The file is in the image storage, under the same id. */
+export const images = pgTable(
+  "images",
+  {
+    id: text().primaryKey(),
+    memberId: text("member_id").notNull().references(() => members.id),
+    width: integer().notNull(),
+    height: integer().notNull(),
+    bytes: integer().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When it was uploaded, or later taken out of a lesson. An unused picture is removed some time after this. */
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("images_member").on(table.memberId)],
 );

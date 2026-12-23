@@ -11,11 +11,13 @@
   "dependencies": {
     "@patria/platform-kit": "workspace:*",
     "aws4fetch": "1.0.20",
+    "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

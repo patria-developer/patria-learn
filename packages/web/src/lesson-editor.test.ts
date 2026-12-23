@@ -1,0 +1,129 @@
+/** The editor writes what the server saves and the page shows. This holds the three together. */
+import { lessonSchema } from "@patria/platform-kit/parts/lesson-editor";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { imagePath } from "./address";
+import { LessonBlocks } from "./lesson-blocks";
+import { emptyLesson, safeLink, storable, videoIdFrom } from "./lesson-json";
+
+const schema = lessonSchema({ safeLink, videoIdFrom, imageSrc: imagePath });
+type Schema = typeof schema;
+type Block = ReturnType<Schema["node"]>;
+
+const imageId = "0123456789abcdef0123456789abcdef";
+const href = "https://git-scm.com/";
+
+/** What the editor's content check does when a lesson is opened. */
+function opens(body: unknown) {
+  const node = schema.nodeFromJSON(body);
+  node.check();
+  return node;
+}
+
+const stored = (body: unknown) => {
+  const kept = storable(body);
+  if (typeof kept === "string") throw new Error(kept);
+  return kept.body;
+};
+
+function everyBlockAndMark(): Block {
+  const node = (type: string, attrs: object | null, ...content: Block[]) => schema.nodes[type]!.createChecked(attrs, content);
+  const words = (value: string, ...marks: string[]) =>
+    schema.text(value, marks.map((name) => schema.marks[name]!.create(name === "link" ? { href } : null)));
+  const p = (...content: Block[]) => node("paragraph", null, ...content);
+  return node(
+    "doc",
+    null,
+    node("heading", { level: 2 }, words("Heading")),
+    node("heading", { level: 3 }, words("Small heading")),
+    p(words("plain "), words("bold", "bold"), words("italic", "italic"), words("code", "code"), words("link", "link"), words("all", "bold", "italic", "code", "link"), node("hardBreak", null), words("next line")),
+    node("bulletList", null, node("listItem", null, p(words("point")), node("bulletList", null, node("listItem", null, p(words("inner")))))),
+    node("orderedList", { start: 3 }, node("listItem", null, p(words("step")))),
+    node("codeBlock", null, words("git add .\ngit status")),
+    node("callout", null, words("Watch out")),
+    node("image", { id: imageId, alt: "A cat", width: 800, height: 600 }),
+    node("image", { id: imageId, alt: "", width: null, height: null }),
+    node("youtube", { videoId: "dQw4w9WgXcQ" }),
+  );
+}
+
+test("one of every block and mark is saved unchanged and shown", () => {
+  const doc = everyBlockAndMark();
+  doc.check();
+  const made = new Set<string>();
+  const marked = new Set<string>();
+  made.add(doc.type.name);
+  doc.descendants((node) => {
+    made.add(node.type.name);
+    for (const mark of node.marks) marked.add(mark.type.name);
+  });
+  // A new block or mark in the editor fails here until it is in this lesson.
+  expect([...made].sort()).toEqual(Object.keys(schema.nodes).sort());
+  expect([...marked].sort()).toEqual(Object.keys(schema.marks).sort());
+
+  const body = doc.toJSON();
+  const kept = stored(body);
+  expect(kept).toEqual(body);
+  expect(opens(kept).toJSON()).toEqual(body);
+
+  const markup = renderToStaticMarkup(createElement(LessonBlocks, { body: kept }));
+  expect(markup).not.toContain("be shown");
+  for (const tag of ["<h2", "<h3", "<strong", "<em", "<code", "<a ", "<br", "<ul", '<ol dir="auto" start="3"', "<pre", "rounded-leaf", "<img", "<iframe"]) expect(markup).toContain(tag);
+});
+
+test("a new lesson opens in the editor", () => {
+  opens(emptyLesson);
+  opens(stored(emptyLesson));
+});
+
+describe("whatever the editor writes, once saved, opens in the editor again", () => {
+  // The same lessons on every run.
+  let seed = 1;
+  const random = (below: number) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % below;
+  };
+  const texts = ["a", " ", "  ", "\u0000", "\ud83d", "e\u0301", "word "];
+
+  const attrs: Record<string, () => object | null> = {
+    heading: () => ({ level: 2 + random(2) }),
+    orderedList: () => ({ start: 1 + random(5) }),
+    image: () => ({ id: imageId, alt: texts[random(texts.length)]!, width: 10, height: 10 }),
+    youtube: () => ({ videoId: "dQw4w9WgXcQ" }),
+  };
+
+  /** A random lesson the schema allows: the smallest content of each block, and often more. */
+  function make(name: string, depth: number, holder = schema.topNodeType): Block {
+    const type = schema.nodes[name]!;
+    if (name === "text") {
+      const marks = Object.values(schema.marks).filter((mark) => holder.allowsMarkType(mark) && random(5) === 0);
+      return schema.text(texts[random(texts.length)]!, marks.map((mark) => mark.create(mark.name === "link" ? { href } : null)));
+    }
+    const content: Block[] = [];
+    let match = type.contentMatch;
+    for (let i = 0; i < 6; i++) {
+      const next = Array.from({ length: match.edgeCount }, (_, edge) => match.edge(edge));
+      if (!next.length || (match.validEnd && (depth > 3 || random(3) === 0))) break;
+      // Deep down only what ends soon.
+      const choices = depth > 3 ? next.filter(({ type }) => ["paragraph", "listItem", "text"].includes(type.name)) : next;
+      const pick = (choices.length ? choices : next)[random((choices.length ? choices : next).length)]!;
+      content.push(make(pick.type.name, depth + 1, type));
+      match = pick.next;
+    }
+    return type.createAndFill(attrs[name]?.() ?? null, content)!;
+  }
+
+  test("in 3,000 random lessons", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 3000; i++) {
+      const doc = make("doc", 0);
+      doc.check();
+      doc.descendants((node) => void seen.add(node.type.name));
+      const body = doc.toJSON();
+      expect(() => opens(stored(body)), JSON.stringify(body)).not.toThrow();
+    }
+    expect(seen.size).toBe(Object.keys(schema.nodes).length - 1);
+    // Takes a second or two alone, much longer while the database tests run beside it.
+  }, 60_000);
+});

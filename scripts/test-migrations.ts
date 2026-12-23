@@ -3,10 +3,11 @@
  * Once on an empty database, and once on a copy of the last release's database with sample data in it.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { linux, root } from "./lib/stack";
+import { parseEnv } from "node:util";
+import { ensureSettings, linux, root, testStack } from "./lib/stack";
 
 const container = `patria-learn-migrations-${process.pid}`;
 const web = join(root, "packages/web");
@@ -16,13 +17,16 @@ const sql = (database: string, text: string) => quiet(["docker", "exec", "-i", c
 
 const temporary = mkdtempSync(join(tmpdir(), "patria-migrations-"));
 let port = "";
+// Made from deploy/settings.example.env, like those of every server, so a new setting is in here too.
+ensureSettings(testStack, temporary);
+const settings = parseEnv(readFileSync(join(temporary, testStack.settings), "utf8"));
 
 function ops(database: string, folder: string, ...commands: string[]) {
   for (const command of commands) {
     const { status } = spawnSync("bun", ["src/ops/index.ts", command], {
       cwd: web,
       stdio: "inherit",
-      env: { ...process.env, DATABASE_URL: `postgres://postgres:test@127.0.0.1:${port}/${database}`, MIGRATIONS_DIR: folder, S3_ENDPOINT: "http://unused", S3_REGION: "unused", S3_BUCKET: "unused", S3_ACCESS_KEY_ID: "unused", S3_SECRET_ACCESS_KEY: "unused" },
+      env: { ...process.env, ...settings, DATABASE_URL: `postgres://postgres:test@127.0.0.1:${port}/${database}`, MIGRATIONS_DIR: folder },
     });
     if (status !== 0) throw new Error(`"${command}" failed on the ${database} database`);
   }

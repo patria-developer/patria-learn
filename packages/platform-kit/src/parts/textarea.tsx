@@ -17,9 +17,11 @@ export type TextareaProps = {
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** For text that is stored as one line: Enter and pasted line breaks become a space. */
+  oneLine?: boolean;
 };
 
-export function Textarea({ label, name, placeholder, value, defaultValue, onValueChange, maxLength, rows, required, disabled, readOnly }: TextareaProps) {
+export function Textarea({ label, name, placeholder, value, defaultValue, onValueChange, maxLength, rows, required, disabled, readOnly, oneLine }: TextareaProps) {
   const field = useField();
   return (
     <textarea
@@ -31,7 +33,20 @@ export function Textarea({ label, name, placeholder, value, defaultValue, onValu
       placeholder={placeholder}
       value={value}
       defaultValue={defaultValue}
-      onChange={onValueChange && ((event) => onValueChange(event.target.value))}
+      onChange={
+        onValueChange || oneLine
+          ? (event) => {
+              const field = event.target;
+              if (oneLine && field.value.includes("\n")) {
+                // One break, one space, so the cursor stays where it was.
+                const { selectionStart, selectionEnd } = field;
+                field.value = field.value.replaceAll("\n", " ");
+                field.setSelectionRange(selectionStart, selectionEnd);
+              }
+              onValueChange?.(field.value);
+            }
+          : undefined
+      }
       maxLength={maxLength}
       required={required}
       disabled={disabled}

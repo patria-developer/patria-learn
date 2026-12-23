@@ -31,6 +31,22 @@
   --selected: light-dark(#ffffff, #333c63);
   --overlay: light-dark(rgb(8 11 28 / 55%), rgb(8 11 28 / 70%));
 
+  /* Google's own colors, only for its sign-in button. */
+  --google-fill: light-dark(#ffffff, #131314);
+  --google-outline: light-dark(#747775, #8e918f);
+  --google-text: light-dark(#1f1f1f, #e3e3e3);
+  /* The "G" in it. The same in both modes. */
+  --google-g-red: #ff4641;
+  --google-g-blue: #3186ff;
+  --google-g-teal: #00a5b7;
+  --google-g-green: #0ebc5f;
+  --google-g-lime: #6cc400;
+  --google-g-yellow: #ffcc00;
+  --google-g-gold: #ffd314;
+  --google-g-orange: #ff6a2b;
+  --google-g-coral: #fd4641;
+  --google-g-pink: #ff5b8b;
+
   /* Code blocks are dark in both modes. */
   --code: light-dark(#161b33, #0d1122);
   --code-foreground: #e8ebf7;

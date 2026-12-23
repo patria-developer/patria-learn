@@ -1,0 +1,23 @@
+# On a PC only, in the copies for building and testing: a sign-in server with made-up people, in Google's place.
+# A server's setup never includes this file. docs/decisions/010-practice-sign-in.md
+services:
+  practice:
+    image: node:24.24.0-alpine
+    command: [node, /practice/sign-in.mjs]
+    environment:
+      # Where a browser reaches it: through nginx.
+      PRACTICE_PUBLIC: ${SITE_ADDRESS:?missing in the settings file}/practice-sign-in
+    volumes: ["./practice/sign-in.mjs:/practice/sign-in.mjs:ro"]
+    networks: [front]
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4130/.well-known/openid-configuration').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      start_period: 20s
+      start_interval: 1s
+
+  nginx:
+    # nginx.conf takes in every file of this folder. Without this setup file there is none.
+    volumes: ["./practice/nginx.conf:/etc/nginx/practice/practice.conf:ro"]
+    depends_on: [practice]

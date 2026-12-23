@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { catalogPath, coursePath, idFrom, lessonPath } from "./address";
+import { catalogPath, coursePath, idFrom, lessonPath, safeNext, signInPath } from "./address";
 
 test.each([
   ["Intro to Git", "/courses/12-intro-to-git"],
@@ -69,4 +69,43 @@ test("the catalog's address only says what was picked", () => {
 
 test.each(["a b", "a&topic=9", "50% #1?", "c++", "'\"\\", "入門 😀", "é"])("a search for %j reads back the same", (q) => {
   expect(new URL(catalogPath({ q, page: 2 }), "http://x").searchParams.get("q")).toBe(q);
+});
+
+test.each([
+  ["/", "/"],
+  ["/my-courses", "/my-courses"],
+  ["/my-courses/4/9?x=1#y", "/my-courses/4/9?x=1#y"],
+  ["/courses/1-über uns", "/courses/1-%C3%BCber%20uns"],
+  ["/%2Fevil.example", "/%2Fevil.example"],
+])("after signing in, %s on this site is where it leads", (next, to) => {
+  expect(safeNext(next)).toBe(to);
+});
+
+test.each([
+  "//evil.example",
+  "/\\evil.example",
+  "https://evil.example",
+  "evil.example",
+  "javascript:alert(1)",
+  "/\t/evil",
+  "/%09/evil",
+  "/%0d%0aSet-Cookie:x",
+  "/%5Cevil.example",
+  "/.//evil.example",
+  "/a/..//evil.example",
+  "/%2e%2e//evil.example",
+  "/%",
+  "",
+  undefined,
+  null,
+  ["/a", "/b"],
+  7,
+])("%j leads to the catalog, never off the site", (next) => {
+  expect(safeNext(next)).toBe("/");
+});
+
+test("the sign-in page keeps where someone wanted to go", () => {
+  expect(signInPath("/my-courses/4?a=b&c=d")).toBe("/sign-in?next=%2Fmy-courses%2F4%3Fa%3Db%26c%3Dd");
+  expect(signInPath("//evil.example")).toBe("/sign-in");
+  expect(signInPath()).toBe("/sign-in");
 });

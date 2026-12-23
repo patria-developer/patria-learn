@@ -356,3 +356,63 @@ UPDATE lessons SET body = $j${"type":"doc","content":[
 ]}$j$ WHERE title = 'A block from the future';
 UPDATE lessons SET body = $j${"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Do not "},{"type":"text","text":"press here","marks":[{"type":"link","attrs":{"href":"javascript:alert(1)"}}]},{"type":"text","text":"."}]}]}$j$ WHERE title = 'A link that runs code';
 UPDATE lessons SET body = 'null' WHERE title = 'Nothing at all';
+
+-- Members, who can sign in with the practice server (deploy/practice/sign-in.mjs): an account's `account_id` is
+-- "practice-" and the person's id there. Someone who signed in already keeps their member. The courses above that have
+-- no member can't be edited by anyone.
+CREATE FUNCTION pg_temp.member(_person text, _name text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE found text;
+BEGIN
+  SELECT member_id INTO found FROM accounts WHERE provider_id = 'google' AND account_id = 'practice-' || _person;
+  IF found IS NULL THEN
+    found := 'sample-' || _person;
+    INSERT INTO members (id, name, email, email_verified) VALUES (found, _name, _person || '@example.com', true);
+    INSERT INTO accounts (id, account_id, provider_id, member_id) VALUES ('sample-account-' || _person, 'practice-' || _person, 'google', found);
+  END IF;
+  RETURN found;
+END $$;
+SELECT pg_temp.member('sari', 'Admin Sari');
+
+-- Rina's courses in every state, and two of Dimas's that an admin took off. None of them adds to the catalog.
+SELECT pg_temp.course('Animation with CSS', 'Move things with transitions and keyframes, without a library.', 'Beginner', 'Frontend', 'soft', 'Rina', NULL, $c$
+# Transitions
+## Your first transition
+A transition makes a change take time instead of happening at once.
+## Easing
+$c$, 'draft');
+SELECT pg_temp.course('Naming CSS classes', 'Names that still make sense a year later.', 'Beginner', 'Frontend', 'indigo', 'Rina', '2026-11-05 09:00+07', $c$
+# Names
+## Say what it is
+Name a class after what the thing is, not how it looks today.
+$c$, 'unpublished');
+SELECT pg_temp.course('Learn all of CSS in one hour', 'Everything about CSS, in sixty minutes.', 'Beginner', 'Frontend', 'close', 'Rina', '2026-12-10 09:00+07', $c$
+# One hour
+## Start the clock
+Nobody learns all of CSS in an hour. Here is what fits in one.
+$c$, 'unpublished');
+SELECT pg_temp.course('Win every argument online', 'How to always have the last word.', 'Beginner', 'Other', 'sky', 'Dimas', '2026-12-09 09:00+07', $c$
+# Rules
+## The last word
+$c$, 'unpublished');
+SELECT pg_temp.course('Get rich with spreadsheets', 'One sheet, endless money.', 'Beginner', 'Other', 'soft', 'Dimas', '2026-12-11 09:00+07', $c$
+# The sheet
+## One cell
+Type a number. It stays a number.
+$c$, 'unpublished');
+
+-- A lesson with nothing in it, as the site stores one.
+UPDATE lessons SET body = '{"type":"doc","content":[{"type":"paragraph"}]}', empty = true
+WHERE title IN ('Easing', 'The last word') AND chapter_id IN
+  (SELECT chapters.id FROM chapters JOIN courses ON courses.id = chapters.course_id WHERE courses.title IN ('Animation with CSS', 'Win every argument online'));
+
+UPDATE courses SET created_at = published_at, updated_at = published_at WHERE published_at IS NOT NULL;
+UPDATE courses SET author_id = pg_temp.member('rina', 'Rina') WHERE author_name = 'Rina';
+UPDATE courses SET author_id = pg_temp.member('dimas', 'Dimas') WHERE author_name = 'Dimas';
+
+-- When its author last changed it, which orders "My courses".
+UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';
+UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - interval '3 days' WHERE title = 'Draft about Git';
+-- Taken off by an admin. The first and the second were changed by their authors since, the third wasn't.
+UPDATE courses SET taken_off_at = '2026-12-18 10:00+07', updated_at = '2026-12-19 10:00+07' WHERE title = 'Learn all of CSS in one hour';
+UPDATE courses SET taken_off_at = '2026-12-15 10:00+07', updated_at = '2026-12-16 10:00+07' WHERE title = 'Win every argument online';
+UPDATE courses SET taken_off_at = '2026-12-14 10:00+07', updated_at = '2026-12-13 10:00+07' WHERE title = 'Get rich with spreadsheets';

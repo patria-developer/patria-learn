@@ -9,6 +9,9 @@ import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
 import { LessonBlocks } from "@/lesson-blocks";
 import { publishedLesson } from "@/server/courses";
+import { pageTags } from "@/server/link-tags";
+import { siteName } from "@/site";
+import { coverKind } from "../../../cover";
 import { found, lessonList } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,12 @@ async function lessonAt({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { course, lesson } = await lessonAt(props);
-  return { title: `${lesson.title} · ${course.title}` };
+  return pageTags({
+    path: lessonPath(course, lesson),
+    title: `${lesson.title} · ${course.title}`,
+    description: `By ${course.author}. Lesson ${lesson.number} of ${course.lessonCount} in “${course.title}”, a free course on ${siteName}.`,
+    cover: coverKind(course.cover),
+  });
 }
 
 export default async function LessonPage(props: Props) {

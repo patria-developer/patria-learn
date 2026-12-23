@@ -34,3 +34,28 @@ export function catalogPath({ topic, q, page = 1 }: { topic?: number; q?: string
   if (page > 1) query.set("page", String(page));
   return query.size ? `/?${query}` : "/";
 }
+
+/**
+ * Where `?next=` may lead: an address on this site, or the catalog. A browser reads `//host`, `/\host` and a path with
+ * a tab or a new line in it as another site, so those are refused, also after `..` is worked out.
+ */
+export function safeNext(value: unknown): string {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return "/";
+  try {
+    if (/[\\\p{Cc}]/u.test(value) || /[\\\p{Cc}]/u.test(decodeURIComponent(value))) return "/";
+    const { pathname, search, hash } = new URL(value, "http://site.invalid");
+    // Written the way an address is sent, so it fits in a header whatever letters it has.
+    return pathname.startsWith("//") ? "/" : pathname + search + hash;
+  } catch {
+    return "/";
+  }
+}
+
+/** The sign-in page, which leads on to `next` afterwards. */
+export function signInPath(next?: unknown) {
+  const to = safeNext(next);
+  return to === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(to)}`;
+}
+
+/** An uploaded picture. */
+export const imagePath = (id: string) => `/images/${id}`;

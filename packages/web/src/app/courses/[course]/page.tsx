@@ -8,7 +8,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
 import { publishedCourse } from "@/server/courses";
+import { pageTags } from "@/server/link-tags";
 import { listTopics } from "@/server/topics";
+import { siteName } from "@/site";
 import { coverKind } from "../../cover";
 import { found, lessonList } from "../shared";
 
@@ -27,8 +29,10 @@ async function courseAt({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { title, description } = await courseAt(props);
-  return { title, ...(description && { description }) };
+  const course = await courseAt(props);
+  const { title, description, author, cover } = course;
+  // Apps show the title and the description, so the author is in the description.
+  return pageTags({ path: coursePath(course), title, description: `By ${author}. ${description || `A free course on ${siteName}.`}`, cover: coverKind(cover) });
 }
 
 export default async function CoursePage(props: Props) {

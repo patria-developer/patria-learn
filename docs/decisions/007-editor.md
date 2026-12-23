@@ -30,4 +30,4 @@ Both passed the rest: five kinds of block by keyboard and by touch, undo, saving
 
 **Not tried:** real phones, Safari, Firefox, a real screen reader, and pasting from the real apps. W4 tries them.
 
-The trial is in `trials/editor`, and opens at `/trials/editor/` on the docs server. Build it first, with `bun install` and `bun run build` in `trials/editor`. Delete it when W4 is done.
+The trial was in `trials/editor` until W4 was done. It is in Git, in the commit "test(editor): try Tiptap against BlockNote (F6)".

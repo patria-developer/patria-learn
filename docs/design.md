@@ -24,12 +24,19 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The site's header and footer line up by themselves |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
+| A picture or a YouTube video inside a lesson | `LessonImage`, `Video` |
+| Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get |
 | Something about the page itself, such as "This course is a draft" | `Alert` |
 | Nothing here, an error, not allowed, or not found | `StateMessage` |
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog` |
+| A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list of lessons |
-| A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup` |
+| A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
+| The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then |
+| Picking a course's cover | `CoverPicker` |
+| Whether the page's changes are saved | `SaveState`, with words that are true |
+| The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen |
 
 ## Light and dark
 
@@ -37,7 +44,7 @@ The site follows the device. There is no switch. Each color in `packages/platfor
 
 ## Not built yet
 
-These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code, cover picker, and the image and video parts for lessons (W4).
+These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code.
 
 ## The shape
 
@@ -57,7 +64,7 @@ These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar 
 ## How we word things
 
 - Short, plain sentences. Write for someone who has never used the site.
-- Buttons say what happens: "Publish", "Save draft". Not "OK" or "Submit".
+- Buttons say what happens: "Publish", "Save changes". Not "OK" or "Submit".
 - Messages are true. Don't say "Saved" before it is.
 - Use the names in [product.md](product.md). A lesson is never an article.
 - No exclamation marks, no "Oops", no blame.

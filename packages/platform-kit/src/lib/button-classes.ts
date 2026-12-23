@@ -36,7 +36,7 @@ export function buttonClasses({
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     variants[variant],
     sizes[size],
-    square && cn("shrink-0 px-0!", squares[size]),
+    square && cn("shrink-0 px-0! pointer-coarse:min-w-11", squares[size]),
     block && "w-full",
   );
 }

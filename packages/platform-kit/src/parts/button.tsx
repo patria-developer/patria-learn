@@ -80,12 +80,17 @@ export function IconButton({ label, icon, variant = "ghost", size, disabled, hre
   );
 }
 
-export type ButtonLinkProps = Common & { href: string; children: ReactNode };
+export type ButtonLinkProps = Common & {
+  href: string;
+  children: ReactNode;
+  /** For a page to visit without leaving this one. */
+  newTab?: boolean;
+};
 
 /** A link that looks like a button: for going somewhere, not for doing something. */
-export function ButtonLink({ href, children, variant, size, block, icon, iconEnd }: ButtonLinkProps) {
+export function ButtonLink({ href, children, variant, size, block, icon, iconEnd, newTab }: ButtonLinkProps) {
   return (
-    <Link href={href} className={buttonClasses({ variant, size, block })}>
+    <Link href={href} target={newTab ? "_blank" : undefined} className={buttonClasses({ variant, size, block })}>
       {icon && <Icon name={icon} />}
       <span className="min-w-0">{children}</span>
       {iconEnd && <Icon name={iconEnd} />}

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { calloutClasses } from "#lib/lesson-classes";
 
 export function Callout({ children }: { children: ReactNode }) {
   return (
-    <div dir="auto" className="min-w-0 rounded-leaf bg-accent px-3.5 py-3 text-[15px] text-accent-foreground [&_a]:text-accent-foreground [&_code]:bg-accent-foreground/14 [&_p+p]:mt-2">
+    <div dir="auto" className={calloutClasses}>
       {children}
     </div>
   );

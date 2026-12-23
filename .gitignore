@@ -9,8 +9,10 @@ next-env.d.ts
 !settings.example.env
 /deploy/state/
 /deploy/backups/
+# The server's settings and certificates: passwords and a private key.
+/deploy/certificates/
+/deploy/online.env
 /docs/screens/
-/docs/trials/
 /docs/test-link
 test-results/
 playwright-report/

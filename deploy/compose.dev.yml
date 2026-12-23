@@ -1,4 +1,4 @@
-# On a PC only: lets `bun run dev` reach the database and the image storage.
+# On a PC only: lets `bun run dev` reach the database, the image storage and the practice sign-in.
 services:
   db:
     ports: ["127.0.0.1:4110:5432"]
@@ -6,6 +6,8 @@ services:
   storage:
     ports: ["127.0.0.1:4120:8333"]
     networks: [pc, back]
+  practice:
+    ports: ["127.0.0.1:4130:4130"]
 
 # Docker can't open a port on a network without a way out, so these two get one more.
 networks:

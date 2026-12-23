@@ -4,7 +4,7 @@
  * One preview per part, keyed by the part's file name. A test fails when a part has none.
  * Each one is drawn twice on the kit page, once per mode, so ids and landmark names must differ.
  */
-import { useId, useState, type ComponentType } from "react";
+import { lazy, Suspense, useId, useRef, useState, type ComponentType } from "react";
 import { useForcedMode } from "#lib/mode";
 import { Alert } from "#parts/alert";
 import { Avatar } from "#parts/avatar";
@@ -19,12 +19,23 @@ import { CourseCard } from "#parts/course-card";
 import { CourseCover, coverKinds } from "#parts/course-cover";
 import { CourseGrid } from "#parts/course-grid";
 import { CourseHeader } from "#parts/course-header";
+import { CoverPicker } from "#parts/cover-picker";
+import { Form } from "#parts/form";
+import { FormBar } from "#parts/form-bar";
+import { Hold } from "#parts/hold";
+import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
+import { SaveState } from "#parts/save-state";
+import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { Field } from "#parts/field";
+import { GoogleButton } from "#parts/google-button";
 import { Heading } from "#parts/heading";
 import { Emphasis, LineBreak, Strong } from "#parts/inline-text";
 import { Input } from "#parts/input";
+import { ItemList } from "#parts/item-list";
+import { NameForm } from "#parts/name-form";
 import { BulletList, LessonBody } from "#parts/lesson-body";
+import { LessonImage } from "#parts/lesson-image";
 import { LessonList } from "#parts/lesson-list";
 import { LessonNav } from "#parts/lesson-nav";
 import { Logo } from "#parts/logo";
@@ -40,6 +51,7 @@ import { Section } from "#parts/section";
 import { Select } from "#parts/select";
 import { SidebarLayout } from "#parts/sidebar-layout";
 import { SiteFooter } from "#parts/site-footer";
+import { SharePicture } from "#parts/share-picture";
 import { SiteHeader } from "#parts/site-header";
 import { Skeleton } from "#parts/skeleton";
 import { SkipLink } from "#parts/skip-link";
@@ -51,6 +63,7 @@ import { TextLink } from "#parts/text-link";
 import { Textarea } from "#parts/textarea";
 import { Toaster, useToast } from "#parts/toast";
 import { TopicFilter } from "#parts/topic-filter";
+import { Video } from "#parts/video";
 
 const SITE = "Patria Learn";
 const HERE = "#top";
@@ -134,7 +147,7 @@ function Controlled() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Rename lesson</Button>
-      <Dialog title="Rename lesson" open={open} onOpenChange={setOpen}>
+      <Dialog title="Rename lesson" open={open} onOpenChange={setOpen} keepOnOutsideClick>
         <Stack>
           <Field label="Lesson title">
             <Input defaultValue="Your first commit" />
@@ -150,13 +163,154 @@ function Controlled() {
   );
 }
 
+function PickACover() {
+  const [cover, setCover] = useState<CoverKind>("indigo");
+  return <CoverPicker value={cover} onValueChange={setCover} />;
+}
+
+const sampleOutline: OutlineChapter[] = [
+  {
+    key: "1",
+    title: "Getting started",
+    lessons: [
+      { key: "1", title: "What Git is", href: HERE },
+      { key: "2", title: "Your first commit", href: HERE },
+      { key: "3", title: LONG, note: "Empty, so readers don't see it" },
+    ],
+  },
+  { key: "2", title: "Working with others", lessons: [{ key: "4", title: "Branches", href: HERE }] },
+  { key: "3", title: "Later", lessons: [] },
+];
+
+function EditOutline({ start, full }: { start: OutlineChapter[]; full?: boolean }) {
+  const [list, setList] = useState(start);
+  const next = useRef(0);
+  const [half, setHalf] = useState(false);
+  return (
+    <Stack>
+      <OutlineEditor chapters={list} onChange={setList} onHalfTyped={setHalf} maxTitle={120} maxChapters={full ? 1 : 30} maxLessons={full ? 1 : 100} newKey={() => `new-${++next.current}`} />
+      {half && <Text size="sm" tone="muted">A title is typed but not added yet.</Text>}
+    </Stack>
+  );
+}
+
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
 const fail = async () => {
   await wait();
   throw new Error("preview");
 };
 
+/** The editor is heavy, so its code is only fetched when someone opens it here. */
+const Editor = lazy(() => import("#parts/lesson-editor").then((part) => ({ default: part.LessonEditor })));
+
+const written = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Saving a snapshot" }] },
+    { type: "paragraph", content: [{ type: "text", text: "A commit saves a snapshot. Type / on an empty line for blocks." }] },
+    { type: "callout", content: [{ type: "text", text: "Save often." }] },
+  ],
+};
+
+function EditorPreview() {
+  const named = useNamed();
+  const [open, setOpen] = useState(false);
+  if (!open) return <Button onClick={() => setOpen(true)}>Open the editor</Button>;
+  return (
+    <Suspense fallback={<Skeleton shape="block" />}>
+      <Editor
+        body={written}
+        label={named("Lesson text")}
+        onChange={() => {}}
+        onUpload={async () => {
+          await wait();
+          return { problem: "This is only a preview, so nothing is uploaded." };
+        }}
+        imageSrc={() => PICTURE}
+        safeLink={(address) => (/^(https?:\/\/|mailto:)\S+$/.test(address) ? address : undefined)}
+        namesAnotherSite={(words, href) => words.includes("example.com") && !href.includes("example.com")}
+        videoIdFrom={(address) => /^https:\/\/(?:youtu\.be\/|www\.youtube\.com\/watch\?v=)([\w-]{11})$/.exec(address)?.[1]}
+      />
+    </Suspense>
+  );
+}
+
+/** Loads YouTube only when asked. */
+function VideoPreview() {
+  const mode = useForcedMode();
+  const [open, setOpen] = useState(false);
+  if (!open) return <Button onClick={() => setOpen(true)}>Show a video</Button>;
+  return <Video videoId="aqz-KE-bpKQ" title={mode ? `Big Buck Bunny, ${mode} preview` : "Big Buck Bunny"} />;
+}
+
 export const previews: Record<string, ComponentType> = {
+  "lesson-editor": () => <EditorPreview />,
+
+  "lesson-image": () => (
+    <Stack>
+      <LessonImage src={PICTURE} alt="The outline of a person" width={40} height={40} />
+      <LessonImage src="data:image/png;base64,AAAA" alt="A diagram of two branches" />
+    </Stack>
+  ),
+
+  video: () => <VideoPreview />,
+
+  "cover-picker": () => <PickACover />,
+
+  form: () => (
+    <Form onSubmit={() => undefined}>
+      <Field label="Title of the course">
+        <Input placeholder="Press Enter to send" />
+      </Field>
+      <Button type="submit" variant="primary">
+        Create course
+      </Button>
+    </Form>
+  ),
+
+  hold: () => (
+    <Stack>
+      <Text size="sm" tone="muted">
+        Waiting for an answer: the field can be read, not used.
+      </Text>
+      <Hold when>
+        <Field label="Title of the course">
+          <Input defaultValue="Intro to Git" />
+        </Field>
+      </Hold>
+    </Stack>
+  ),
+
+  "form-bar": () => (
+    <Stack>
+      <Text size="sm" tone="muted">
+        It stays at the bottom of the screen while what holds it is in view.
+      </Text>
+      <FormBar>
+        <SaveState state="unsaved">Changes not saved</SaveState>
+        <Button>Publish</Button>
+        <Button variant="primary">Save changes</Button>
+      </FormBar>
+    </Stack>
+  ),
+
+  "outline-editor": () => (
+    <Stack gap="xl">
+      <EditOutline start={sampleOutline} />
+      <EditOutline start={[]} />
+      <EditOutline start={[{ key: "1", title: "At its limit", lessons: [{ key: "1", title: "The only lesson" }] }]} full />
+    </Stack>
+  ),
+
+  "save-state": () => (
+    <Stack gap="sm">
+      <SaveState state="saved">Saved</SaveState>
+      <SaveState state="saving">Saving</SaveState>
+      <SaveState state="unsaved">Changes not saved</SaveState>
+      <SaveState state="problem">Not saved yet. Trying again…</SaveState>
+    </Stack>
+  ),
+
   alert: () => (
     <Stack>
       <Alert title="This course is a draft">Only you can see it until you publish.</Alert>
@@ -486,6 +640,13 @@ export const previews: Record<string, ComponentType> = {
     </Row>
   ),
 
+  "google-button": () => (
+    <Row>
+      <GoogleButton action={() => {}} />
+      <GoogleButton action={() => {}} loading />
+    </Row>
+  ),
+
   "mode-scope": () => (
     <Stack gap="sm">
       {(["light", "dark"] as const).map((mode) => (
@@ -610,6 +771,16 @@ export const previews: Record<string, ComponentType> = {
     );
   },
 
+  "share-picture": () => (
+    <div className="flex flex-wrap gap-3">
+      {coverKinds.map((kind) => (
+        <div key={kind} className="overflow-hidden rounded-md border [zoom:0.22]">
+          <SharePicture cover={kind} siteName={SITE} line="Free courses. No account needed to read." />
+        </div>
+      ))}
+    </div>
+  ),
+
   "site-footer": () => {
     const named = useNamed();
     return <SiteFooter siteName={SITE} navLabel={named("Footer")} note="Free courses by Patria members." links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
@@ -717,9 +888,29 @@ export const previews: Record<string, ComponentType> = {
     </Text>
   ),
 
+  "item-list": () => {
+    const named = useNamed();
+    return (
+      <ItemList
+        label={named("Courses")}
+        items={[
+          { id: 1, title: "Intro to Git", href: HERE, badges: <Badge tone="primary">Published</Badge>, meta: "Changed 3 hours ago", links: <TextLink href={HERE}>See what readers see</TextLink> },
+          { id: 2, title: LONG, badges: <Badge tone="danger">Taken off by an admin</Badge>, meta: LONG, actions: <Button size="sm">Put back</Button> },
+        ]}
+      />
+    );
+  },
+
+  "name-form": () => (
+    <Stack>
+      <NameForm label="New topic" submitLabel="Add topic" onSubmit={async () => true} />
+      <NameForm label="New name" submitLabel="Rename" defaultValue="Backend" error="There is a topic with that name already." onSubmit={async () => false} />
+    </Stack>
+  ),
+
   textarea: () => (
     <Stack gap="sm">
-      <Textarea label="Short description" placeholder="What will people be able to do after this course?" />
+      <Textarea label="Short description" placeholder="What will people be able to do after this course?" oneLine />
       <Textarea label="Turned off" defaultValue={LONG} disabled />
     </Stack>
   ),

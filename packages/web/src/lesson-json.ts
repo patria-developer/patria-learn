@@ -1,0 +1,146 @@
+/**
+ * What a stored lesson is made of. The page that shows lessons and the server that saves them both read this list.
+ * The JSON comes from outside, so anything in it may be missing or of the wrong type.
+ */
+import { limits } from "./limits";
+import { canBeSeen, clean } from "./text";
+
+export type LessonNode = { type?: unknown; text?: unknown; attrs?: Record<string, unknown> | null; marks?: unknown; content?: unknown };
+
+/** Every block a lesson can hold, with what is stored about it. A new block starts here. */
+const blocks: Record<string, readonly string[]> = {
+  doc: [],
+  paragraph: [],
+  heading: ["level"],
+  bulletList: [],
+  orderedList: ["start"],
+  listItem: [],
+  codeBlock: [],
+  callout: [],
+  image: ["id", "alt", "width", "height"],
+  youtube: ["videoId"],
+  text: [],
+  hardBreak: [],
+};
+const marks: Record<string, readonly string[]> = { bold: [], italic: [], code: [], link: ["href"] };
+
+export const isKnownBlock = (type: unknown) => typeof type === "string" && Object.hasOwn(blocks, type);
+export const isNode = (value: unknown): value is LessonNode => typeof value === "object" && value !== null && !Array.isArray(value);
+export const inside = (node: LessonNode) => (Array.isArray(node.content) ? node.content.filter(isNode) : []);
+
+/** The node and everything in it, in reading order. A loop, so no depth is too much. */
+export function* everything(node: LessonNode) {
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    yield next;
+    const children = inside(next);
+    for (let i = children.length - 1; i >= 0; i--) left.push(children[i]!);
+  }
+}
+
+/** Whether a reader would see anything: words, a picture, a video, or a block this version doesn't know. */
+export function isVisible(body: unknown) {
+  if (!isNode(body) || body.type !== "doc") return false;
+  for (const { type, text } of everything(body)) {
+    if (!isKnownBlock(type) || type === "image" || type === "youtube" || (typeof text === "string" && canBeSeen(text))) return true;
+  }
+  return false;
+}
+
+/** The id of a YouTube video. Only this is stored, never an address. */
+export const isVideoId = (value: unknown): value is string => typeof value === "string" && /^[\w-]{11}$/.test(value);
+/** The id of an uploaded picture: 32 letters and numbers nobody can guess. */
+export const isImageId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+
+/** An address a link may lead to, or undefined. A name in front of an @ makes `https://bank.com@evil.example` look like a bank. */
+export function safeLink(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return undefined;
+    return ["http:", "https:", "mailto:"].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+class NotALesson extends Error {}
+const mustHold = new Set(["doc", "bulletList", "orderedList", "listItem"]);
+
+function keep(from: unknown, names: readonly string[]): { [key: string]: Json } {
+  const all = isNode(from) ? (from as Record<string, unknown>) : {};
+  const out: { [key: string]: Json } = {};
+  for (const name of names) {
+    const value = Object.hasOwn(all, name) ? all[name] : undefined;
+    if (typeof value === "string") out[name] = clean(value);
+    else if (typeof value === "number" || typeof value === "boolean" || value === null) out[name] = value;
+  }
+  return out;
+}
+
+function copy(node: unknown, depth: number): Json {
+  if (!isNode(node) || typeof node.type !== "string" || !Object.hasOwn(blocks, node.type) || depth > limits.lessonDepth) throw new NotALesson();
+  const out: { [key: string]: Json } = { type: node.type };
+  const attrs = keep(node.attrs, blocks[node.type]!);
+  if ((node.type === "image" && !isImageId(attrs.id)) || (node.type === "youtube" && !isVideoId(attrs.videoId))) throw new NotALesson();
+  if (Object.keys(attrs).length) out.attrs = attrs;
+  if (node.type === "text") {
+    const text = typeof node.text === "string" ? clean(node.text) : "";
+    // The editor refuses a text without letters, so a lesson with one couldn't be opened again.
+    if (!text) return null;
+    out.text = text;
+  }
+  if (Array.isArray(node.marks)) {
+    const kept = node.marks.filter(isNode).filter(({ type }) => typeof type === "string" && Object.hasOwn(marks, type));
+    if (kept.length !== node.marks.length) throw new NotALesson();
+    out.marks = kept.map((mark): Json => {
+      const about = keep(mark.attrs, marks[mark.type as string]!);
+      return { type: mark.type as string, ...(Object.keys(about).length ? { attrs: about } : {}) };
+    });
+  }
+  if (Array.isArray(node.content)) out.content = node.content.map((child) => copy(child, depth + 1)).filter((child) => child !== null);
+  // The editor doesn't open a lesson with one of these empty, so they never get stored that way.
+  if (mustHold.has(node.type) && !(out.content as Json[] | undefined)?.length) {
+    if (node.type !== "doc") return null;
+    out.content = [{ type: "paragraph" }];
+  }
+  return out;
+}
+
+/** A new lesson. An editor needs a paragraph to write in. */
+export const emptyLesson = { type: "doc", content: [{ type: "paragraph" }] };
+
+/** A lesson as it may be stored: only blocks we know, only what they need. Otherwise, why it can't be. */
+export function storable(body: unknown): { body: Json; empty: boolean; images: string[] } | "not-a-lesson" | "too-long" {
+  try {
+    if (!isNode(body) || body.type !== "doc") return "not-a-lesson";
+    const kept = copy(body, 0);
+    if (Buffer.byteLength(JSON.stringify(kept)) > limits.lessonBytes) return "too-long";
+    const images = [...everything(kept as LessonNode)].flatMap(({ type, attrs }) => (type === "image" && isImageId(attrs?.id) ? [attrs.id] : []));
+    return { body: kept, empty: !isVisible(kept), images: [...new Set(images)] };
+  } catch (error) {
+    if (error instanceof NotALesson) return "not-a-lesson";
+    throw error;
+  }
+}
+
+/** The id in any address YouTube gives for one video, or undefined. */
+export function videoIdFrom(address: string): string | undefined {
+  let url: URL;
+  try {
+    url = new URL(address.trim());
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+  const host = url.hostname.replace(/^(www|m|music)\./, "");
+  const [first, second] = url.pathname.slice(1).split("/");
+  const id =
+    host === "youtu.be" ? first
+    : host !== "youtube.com" && host !== "youtube-nocookie.com" ? undefined
+    : first === "watch" ? url.searchParams.get("v")
+    : ["embed", "shorts", "live"].includes(first ?? "") ? second
+    : undefined;
+  return isVideoId(id) ? id : undefined;
+}

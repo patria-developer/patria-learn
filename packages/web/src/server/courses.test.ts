@@ -318,3 +318,22 @@ test("a course in a hidden topic stays in the catalog", async () => {
   await db.update(topics).set({ hidden: true }).where(eq(topics.id, design!));
   expect(await find("design")).toEqual(["Intro to Git"]);
 });
+
+test("a lesson with nothing in it isn't listed, counted or opened, and previous and next go past it", async () => {
+  const { id, lessonIds } = await add({ chapters: [["Start", "a", "not yet", "b"], ["Only planned", "later", "much later"], ["End", "c", "last"]] });
+  const [a, notYet, b, later, muchLater, c, last] = lessonIds;
+  for (const lesson of [notYet, later, muchLater, last]) await db.update(lessons).set({ empty: true }).where(eq(lessons.id, lesson!));
+
+  const course = (await publishedCourse(id))!;
+  expect(course.chapters.map((chapter) => [chapter.title, chapter.lessons.map((lesson) => lesson.title)])).toEqual([["Start", ["a", "b"]], ["End", ["c"]]]);
+  expect(course.lessonCount).toBe(3);
+  expect((await listPublished()).courses[0]?.lessonCount).toBe(3);
+
+  for (const lesson of [notYet, later, muchLater, last]) expect(await publishedLesson(id, lesson!)).toBeUndefined();
+  const steps = await Promise.all([a, b, c].map((lesson) => publishedLesson(id, lesson!)));
+  expect(steps.map((at) => [at?.lesson.number, at?.previous?.title, at?.lesson.title, at?.next?.title])).toEqual([
+    [1, undefined, "a", "b"],
+    [2, "a", "b", "c"],
+    [3, "b", "c", undefined],
+  ]);
+});

@@ -1,5 +1,6 @@
 import { listTopics } from "./topics";
 import { bucketExists } from "./storage";
+import { whatWentWrong } from "./what-went-wrong";
 
 /** Which version is running. Set when the image is built. */
 export const version = process.env.APP_VERSION ?? "dev";
@@ -11,7 +12,7 @@ export async function health() {
       if ((await check()) !== false) return true;
       console.error(`Health: ${name} isn't set up`);
     } catch (error) {
-      console.error(`Health: ${name} failed:`, error instanceof Error ? (error.cause ?? error.message) : error);
+      console.error(`Health: ${name} failed:`, whatWentWrong(error));
     }
     return false;
   };

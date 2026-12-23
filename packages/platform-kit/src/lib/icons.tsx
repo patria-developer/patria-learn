@@ -1,4 +1,11 @@
 import {
+  LoaderCircle,
+  GripVertical,
+  CircleDashed,
+  CircleAlert,
+  Check,
+  ArrowUp,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Ellipsis,
@@ -20,6 +27,13 @@ const icons = {
   settings: Settings,
   share: Share2,
   delete: Trash2,
+  "arrow-up": ArrowUp,
+  "arrow-down": ArrowDown,
+  grip: GripVertical,
+  check: Check,
+  saving: LoaderCircle,
+  unsaved: CircleDashed,
+  problem: CircleAlert,
 };
 
 /** Icons are picked by name, so a page never imports an icon library. */

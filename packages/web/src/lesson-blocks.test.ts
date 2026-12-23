@@ -55,6 +55,20 @@ describe("blocks and marks", () => {
   });
 });
 
+describe("lines take the room they take in the editor", () => {
+  const br = { type: "hardBreak" };
+
+  test("a break at the end of a line is doubled, or it would have no height", () => {
+    const breaks = (...content: unknown[]) => tags(show(doc(p(...content)))).filter((tag) => tag === "br").length;
+    expect(breaks(words("a"), br)).toBe(2);
+    expect(breaks(words("a"), br, words("b"))).toBe(1);
+  });
+
+  test("empty lines stay between blocks, and not at the end", () => {
+    expect(tags(show(doc(p(words("a")), p(), p(words("b")), p(), p()))).filter((tag) => tag === "p")).toHaveLength(3);
+  });
+});
+
 describe("links", () => {
   test.each(["https://git-scm.com/", "http://example.com/", "mailto:a@example.com"])("%s is a link", (href) => {
     const markup = show(doc(p(words("here", link(href)))));
@@ -76,6 +90,81 @@ describe("links", () => {
       expect(text(markup)).toBe("here");
     },
   );
+});
+
+describe("pictures and videos", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const image = (attrs: unknown) => show(doc({ type: "image", attrs }));
+
+  test("a picture comes from /images, with its size and description", () => {
+    const markup = image({ id, alt: "A cat", width: 800, height: 600 });
+    expect(markup).toContain(`src="/images/${id}"`);
+    expect(markup).toContain('alt="A cat"');
+    expect(markup).toContain('width="800"');
+    expect(markup).toContain('height="600"');
+    expect(markup).toContain('loading="lazy"');
+  });
+
+  test.each([undefined, "", null, 3])("a description of %j is an empty one", (alt) => {
+    expect(image({ id, alt, width: "1", height: -1 })).toMatch(/<img src="[^"]+" alt="" loading="lazy"/);
+  });
+
+  test.each([undefined, null, "", "a/../../api", `${id}0`, "0123456789ABCDEF0123456789ABCDEF", { toString: 1 }])("a picture with the id %j is not shown", (wrong) => {
+    const markup = image({ id: wrong, alt: "x" });
+    expect(tags(markup)).not.toContain("img");
+    expect(text(markup)).toBe(notice);
+  });
+
+  test("a video plays from the address without cookies", () => {
+    const markup = show(doc({ type: "youtube", attrs: { videoId: "dQw4w9WgXcQ" } }));
+    expect(markup).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"');
+    expect(markup).toContain('referrerPolicy="strict-origin-when-cross-origin"');
+  });
+
+  test.each([undefined, "", 'dQw4w9WgXc"', "../../watch", "https://youtu.be/dQw4w9WgXcQ"])("a video with the id %j is not shown", (videoId) => {
+    const markup = show(doc({ type: "youtube", attrs: { videoId } }));
+    expect(tags(markup)).not.toContain("iframe");
+    expect(text(markup)).toBe(notice);
+  });
+});
+
+describe("words that show another address", () => {
+  const linked = (value: string, href: string) => tags(show(doc(p(words(value, link(href)))))).includes("a");
+
+  test.each([
+    ["https://github.com", "https://evil.example/"],
+    ["http://github.com/patria", "https://github.com.evil.example/"],
+    ["www.bank.co.id", "https://evil.example/"],
+    ["github.com", "https://evil.example/"],
+    ["github.com/patria.", "https://evil.example/"],
+    ["Read https://github.com first", "https://evil.example/"],
+    ["https://git\u200bhub.com", "https://evil.example/"],
+    ["https://github.com@evil.example", "https://other.example/"],
+    ["help@bank.com", "mailto:help@evil.example"],
+    ["https://docs.github.com", "https://github.com/"],
+  ])("%j leading to %s shows only the words", (value, href) => {
+    expect(linked(value, href)).toBe(false);
+    expect(text(show(doc(p(words(value, link(href))))))).toBe(value);
+  });
+
+  test.each([
+    ["https://github.com", "https://github.com/patria"],
+    ["github.com", "https://www.github.com/"],
+    ["www.github.com", "https://github.com/"],
+    ["https://github.com", "https://docs.github.com/"],
+    ["GitHub.com", "https://github.com/"],
+    ["help@bank.com", "mailto:help@bank.com"],
+    ["the Git website", "https://git-scm.com/"],
+    ["Node.js", "https://nodejs.org/"],
+    ["Read e.g. the guide on GitHub.", "https://evil.example/"],
+  ])("%j leading to %s stays a link", (value, href) => {
+    expect(linked(value, href)).toBe(true);
+  });
+
+  test("a link cut in two by bold is judged whole", () => {
+    const markup = show(doc(p(words("https://git", link("https://evil.example/"), { type: "bold" }), words("hub.com", link("https://evil.example/")))));
+    expect(tags(markup)).not.toContain("a");
+  });
 });
 
 describe("what we don't know", () => {

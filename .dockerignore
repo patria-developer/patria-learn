@@ -5,7 +5,8 @@
 **/.env*
 .git
 docs
-trials
 deploy/state
 deploy/backups
+deploy/certificates
+deploy/online.env
 test-results

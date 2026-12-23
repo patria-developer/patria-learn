@@ -19,12 +19,14 @@ export interface Stack {
   files: string[];
 }
 const base = ["compose.yml"];
+/** Adds the practice sign-in server, with made-up people. Never part of a server's setup. */
+const practice = "compose.practice.yml";
 /** The site while you build it. */
-export const devStack: Stack = { project: "patria-learn-dev", settings: "dev.env", address: "127.0.0.1:4100", files: [...base, "compose.dev.yml"] };
+export const devStack: Stack = { project: "patria-learn-dev", settings: "dev.env", address: "127.0.0.1:4100", files: [...base, practice, "compose.dev.yml"] };
 /** Stands in for the server until there is one. Only deploy/release.sh changes it. */
 export const serverStack: Stack = { project: "patria-learn", settings: "server.env", address: "127.0.0.1:4200", files: base };
 /** Made for one test run and thrown away after it. */
-export const testStack: Stack = { project: "patria-learn-test", settings: "test.env", address: "127.0.0.1:4300", files: base };
+export const testStack: Stack = { project: "patria-learn-test", settings: "test.env", address: "127.0.0.1:4300", files: [...base, practice] };
 
 /** Runs a command in deploy/, in WSL on Windows. Stops the script when it fails. */
 export function linux(command: string[], options: SpawnSyncOptions & { mayFail?: boolean } = {}) {
@@ -56,7 +58,7 @@ export function sql(stack: Stack, version: string, text: string) {
   return String(linux(composeCommand(stack, version, ["exec", "-T", "db", ...psql]), { stdio: ["pipe", "pipe", "pipe"], input: text }).stdout).trim();
 }
 
-/** The settings of the site you build, with its database and image storage as seen from outside Docker. */
+/** The settings of the site you build, for `bun run dev`: what it needs from Docker, as seen from outside it. */
 export function devSettings() {
   const settings = parseEnv(readFileSync(join(deploy, devStack.settings), "utf8"));
   return {
@@ -64,19 +66,30 @@ export function devSettings() {
     // The ports are in deploy/compose.dev.yml.
     DATABASE_URL: `postgres://patria:${settings.POSTGRES_PASSWORD}@127.0.0.1:4110/patria`,
     S3_ENDPOINT: "http://127.0.0.1:4120",
+    SITE_ADDRESS: "http://127.0.0.1:4000",
+    SIGN_IN_ISSUER: "http://127.0.0.1:4130",
   };
 }
+
+/** What signs in on a PC: the practice server, where Admin Sari is an admin. */
+const practiceSignIn: Record<string, string> = {
+  SIGN_IN_ISSUER: "http://practice:4130",
+  GOOGLE_CLIENT_ID: "practice",
+  GOOGLE_CLIENT_SECRET: "practice",
+  ADMIN_EMAILS: "sari@practice.example",
+};
 
 /** Makes the settings file with random passwords. When it's there already, it only gets the settings that are new. */
 export function ensureSettings(stack: Stack, folder = deploy) {
   const file = join(folder, stack.settings);
-  const text = readFileSync(join(deploy, "settings.example.env"), "utf8")
-    .replace(/^WEB_ADDRESS=.*$/m, `WEB_ADDRESS=${stack.address}`)
-    .replace(/^(POSTGRES_PASSWORD|S3_SECRET_ACCESS_KEY)=$/gm, (_, name) => `${name}=${randomBytes(24).toString("hex")}`)
+  const values = { WEB_ADDRESS: stack.address, SITE_ADDRESS: `http://${stack.address}`, ...(stack.files.includes(practice) ? practiceSignIn : {}) };
+  let text = readFileSync(join(deploy, "settings.example.env"), "utf8")
+    .replace(/^(POSTGRES_PASSWORD|S3_SECRET_ACCESS_KEY|AUTH_SECRET)=$/gm, (_, name) => `${name}=${randomBytes(24).toString("hex")}`)
     .replace(/^# The settings of one server\.[\s\S]*?\n\n/, `# Made by the scripts for ${stack.project}. Not in Git.\n\n`);
+  for (const [name, value] of Object.entries(values)) text = text.replace(new RegExp(`^${name}=.*$`, "m"), `${name}=${value}`);
   if (!existsSync(file)) {
     writeFileSync(file, text, { mode: 0o600 });
-    console.log(`Made deploy/${stack.settings} with random passwords.`);
+    if (folder === deploy) console.log(`Made deploy/${stack.settings} with random passwords.`);
     return;
   }
   const old = readFileSync(file, "utf8");
@@ -103,6 +116,8 @@ export function prepare(stack: Stack, version: string) {
 /** Starts everything and opens the pages to see that they work. */
 export function start(stack: Stack, version: string) {
   prepare(stack, version);
+  // Docker doesn't see that nginx.conf changed, and nginx reads it only when it starts. So it's made anew each time.
+  compose(stack, version, "rm", "--stop", "--force", "nginx");
   compose(stack, version, "up", "--detach", "--no-build", "--wait", "--wait-timeout", "90", "app", "nginx");
   compose(stack, version, "run", "--rm", "--no-deps", "-T", "ops", "smoke", "http://nginx");
 }

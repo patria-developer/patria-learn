@@ -36,6 +36,9 @@
   --color-ring: var(--ring);
   --color-selected: var(--selected);
   --color-overlay: var(--overlay);
+  --color-google-fill: var(--google-fill);
+  --color-google-outline: var(--google-outline);
+  --color-google-text: var(--google-text);
   --color-code: var(--code);
   --color-code-foreground: var(--code-foreground);
   --color-brand: var(--brand);

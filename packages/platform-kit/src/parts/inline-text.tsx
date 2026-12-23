@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { emphasisClasses } from "#lib/lesson-classes";
 
 /* Words inside a sentence, such as in a lesson. */
 
@@ -7,8 +8,7 @@ export function Strong({ children }: { children: ReactNode }) {
 }
 
 export function Emphasis({ children }: { children: ReactNode }) {
-  // The font has no italics, so the browser slants it, and the last letter leans into the space after it.
-  return <em className="pr-[0.12em]">{children}</em>;
+  return <em className={emphasisClasses}>{children}</em>;
 }
 
 export function LineBreak() {

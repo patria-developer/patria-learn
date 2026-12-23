@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { headingSizes } from "#lib/lesson-classes";
 
 export type HeadingSize = "xl" | "lg" | "md" | "sm";
 
@@ -10,13 +11,12 @@ export type HeadingProps = {
   children: ReactNode;
 };
 
-const sizes: Record<HeadingSize, string> = { xl: "text-[32px]", lg: "text-2xl", md: "text-xl", sm: "text-[17px]" };
 const byLevel = { 1: "xl", 2: "lg", 3: "md", 4: "sm" } as const;
 
 export function Heading({ level, size, id, children }: HeadingProps) {
   const Tag = `h${level}` as const;
   return (
-    <Tag id={id} className={sizes[size ?? byLevel[level]]}>
+    <Tag id={id} className={headingSizes[size ?? byLevel[level]]}>
       {children}
     </Tag>
   );

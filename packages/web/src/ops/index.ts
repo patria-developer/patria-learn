@@ -3,8 +3,11 @@
  * Every command exits with 1 and says why when something is wrong.
  */
 import { resolve } from "node:path";
+import { cleanImages } from "../server/image-cleanup";
+import { removeEndedSignIns } from "../server/ended-sign-ins";
 import { settingsProblems } from "../server/settings";
 import { ensureBucket } from "./bucket";
+import { forgetMember } from "./forget-member";
 import { applyMigrations, missingMigrations } from "./migrations";
 import { addIntroToGit } from "./sample";
 import { smoke } from "./smoke";
@@ -33,6 +36,13 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
   },
   storage: () => ensureBucket(),
   sample: () => addIntroToGit(),
+  async "clean-up"() {
+    const ended = await removeEndedSignIns();
+    const { removed, bytes, filesLeft } = await cleanImages({ unusedSince: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) });
+    const did = `Removed ${removed} unused picture${removed === 1 ? "" : "s"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
+    return filesLeft ? `${did} ${filesLeft} of their files couldn't be deleted and are still in the image storage.` : did;
+  },
+  "forget-member": (email, flag, ...rest) => forgetMember(email, rest.length ? "too many" : flag),
   async smoke(address) {
     if (!address) throw new Error("Say which address to open: smoke http://nginx");
     return smoke(address);
