@@ -23,7 +23,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 - Uploads and downloads go through the app, so the image storage is never open to the internet. nginx refuses anything over 1 MB until W5 sets the limits.
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
 - Cloudflare, the server and the domain come with R6. Until then everything runs locally.
-- The server's size is chosen in R6. Everything together used about 210 MB of memory when idle, and 470 MB after 3,000 catalog pages at 180 a second.
+- The server's size is chosen in R6. With the 32 sample courses, everything together used about 290 MB of memory when idle, and 530 MB after 3,000 pages (catalog, search, topic, course and lesson) at 117 a second. The system itself and a release come on top, and weren't measured on a server.
 - From R6, GitHub builds the app image (the packed-up site that Docker runs), and the server only downloads it.
 
 ## Built with
