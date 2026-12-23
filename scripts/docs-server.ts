@@ -19,6 +19,7 @@ const pages: [path: string, name: string][] = [
   ["/decisions/", "Decisions"],
   ["/next-release/", "Next release"],
   ["/changes.md", "Changes"],
+  ["/planning/", "Planning"],
 ];
 
 const escape = (text: string) =>
@@ -59,8 +60,8 @@ function board() {
 }
 
 function folder(dir: string, path: string) {
-  const files = readdirSync(dir).filter((name) => name.endsWith(".md") && name !== "README.md").sort();
-  const title = (name: string) => /^# (.+)$/m.exec(readFileSync(join(dir, name), "utf8"))?.[1] ?? name;
+  const files = readdirSync(dir).filter((name) => /\.(md|html)$/.test(name) && name !== "README.md").sort();
+  const title = (name: string) => /^# (.+)$|<title>(.+)<\/title>/m.exec(readFileSync(join(dir, name), "utf8"))?.slice(1).find(Boolean) ?? name;
   const name = pages.find(([p]) => p === path)?.[1] ?? path;
   const readme = join(dir, "README.md");
   const list = files.length

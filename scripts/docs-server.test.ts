@@ -43,6 +43,8 @@ test.each([
   ["/architecture.md", "Page addresses"],
   ["/decisions/", "Build against standards"],
   ["/next-release/", "small note per change"],
+  ["/planning/", "building plan"],
+  ["/planning/patria-plan.html", "Migration rules"],
 ])("shows %s", async (path, words) => {
   const { status, body } = await get(path);
   expect(status).toBe(200);

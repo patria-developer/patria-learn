@@ -15,6 +15,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | [docs/design.md](docs/design.md) | Using the kit, and how we word things |
 | [docs/decisions/](docs/decisions/) | Why the big choices were made |
 | [docs/changes.md](docs/changes.md) | Everything released so far |
+| [docs/planning/](docs/planning/) | The plan, concept page and moodboard from before building started |
 
 ## Folders
 
