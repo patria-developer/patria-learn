@@ -1,0 +1,72 @@
+import { expect, test } from "vitest";
+import { catalogPath, coursePath, idFrom, lessonPath } from "./address";
+
+test.each([
+  ["Intro to Git", "/courses/12-intro-to-git"],
+  ["3 ways to name a branch", "/courses/12-3-ways-to-name-a-branch"],
+  ["2024", "/courses/12-2024"],
+  ["Café à la crème", "/courses/12-cafe-a-la-creme"],
+  ["Ｇｉｔ", "/courses/12-git"],
+  ["Git 入門", "/courses/12-git"],
+  ["日本語", "/courses/12"],
+  ["Привет", "/courses/12"],
+  ["!?&", "/courses/12"],
+  ["😀", "/courses/12"],
+  ["", "/courses/12"],
+  ["--- Git ---", "/courses/12-git"],
+  ["../../admin?x=1#y", "/courses/12-admin-x-1-y"],
+  ["%00", "/courses/12-00"],
+  ["a".repeat(300), `/courses/12-${"a".repeat(60)}`],
+  // The cut falls right after a space.
+  [`${"a".repeat(59)} end`, `/courses/12-${"a".repeat(59)}`],
+  ["\ud83d", "/courses/12"],
+])("the address of %j", (title, path) => {
+  expect(coursePath({ id: 12, title })).toBe(path);
+});
+
+test("whatever is in a title, the address is plain letters and gives the number back", () => {
+  const wrong: string[] = [];
+  for (let code = 0; code < 0x20000; code++) {
+    const path = coursePath({ id: 12, title: `x${String.fromCodePoint(code)}7` });
+    if (!/^\/courses\/12-[a-z0-9]+(-[a-z0-9]+)*$/.test(path) || idFrom(path.split("/")[2]) !== 12) wrong.push(`${code.toString(16)}: ${path}`);
+  }
+  expect(wrong).toEqual([]);
+});
+
+test("a lesson's address holds the numbers of both", () => {
+  const path = lessonPath({ id: 12, title: "Intro to Git" }, { id: 34, title: "1. Your first commit" });
+  expect(path).toBe("/courses/12-intro-to-git/34-1-your-first-commit");
+  expect(path.split("/").slice(2).map(idFrom)).toEqual([12, 34]);
+  expect(lessonPath({ id: 12, title: "入門" }, { id: 34, title: "" })).toBe("/courses/12/34");
+});
+
+test.each([
+  ["12", 12],
+  ["12-", 12],
+  ["12-intro-to-git", 12],
+  ["12-old-title", 12],
+  ["12-3-ways", 12],
+  ["12-%E5%85%A5", 12],
+  ["2147483647", 2147483647],
+])("%j is number %d", (part, id) => {
+  expect(idFrom(part)).toBe(id);
+});
+
+test.each([
+  undefined, "", "-", "-1", "0", "0-x", "012", "012-x", "12abc", "12_x", "12 ", " 12", "12\n", "+12", "1.5", "1e3", "0x1f", "１２", "abc", "abc-12", "NaN",
+  "2147483648", "9999999999", "99999999999", "99999999999-x", "9".repeat(400), "%00", "12%00", "..%2f", "%E0%A4%A", "12\0",
+])("%j is not a number of ours", (part) => {
+  expect(idFrom(part)).toBeUndefined();
+});
+
+test("the catalog's address only says what was picked", () => {
+  expect(catalogPath()).toBe("/");
+  expect(catalogPath({ topic: undefined, q: "", page: 1 })).toBe("/");
+  expect(catalogPath({ topic: 2 })).toBe("/?topic=2");
+  expect(catalogPath({ topic: 2, q: "git", page: 3 })).toBe("/?topic=2&q=git&page=3");
+  for (const page of [0, -1, NaN]) expect(catalogPath({ page }), String(page)).toBe("/");
+});
+
+test.each(["a b", "a&topic=9", "50% #1?", "c++", "'\"\\", "入門 😀", "é"])("a search for %j reads back the same", (q) => {
+  expect(new URL(catalogPath({ q, page: 2 }), "http://x").searchParams.get("q")).toBe(q);
+});

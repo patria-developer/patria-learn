@@ -1,0 +1,320 @@
+import { eq, sql } from "drizzle-orm";
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { cleanSearch, coursesPerPage, listPublished, publishedCourse, publishedLesson } from "./courses";
+import { useTestDatabase } from "./db/for-tests";
+import { chapters, courses, lessons, topics } from "./db/schema";
+
+let db: Awaited<ReturnType<typeof useTestDatabase>>;
+beforeAll(async () => {
+  db = await useTestDatabase();
+}, 30_000);
+beforeEach(async () => {
+  await db.execute(sql`truncate topics, courses, chapters, lessons restart identity cascade`);
+  await db.insert(topics).values([
+    { name: "Backend", position: 10 },
+    { name: "Design", position: 20 },
+  ]);
+});
+const [backend, design] = [1, 2];
+const usual = { level: "Beginner" as const, topicId: 1, authorName: "Dimas", status: "published" as const };
+const body = { type: "doc", content: [] };
+
+type New = Partial<typeof courses.$inferInsert> & { chapters?: [title: string, ...lessons: string[]][] };
+
+/** Published in January unless told otherwise. Gives its number, and the numbers of its lessons in the order they were added. */
+async function add({ chapters: outline = [], ...course }: New = {}) {
+  const values = { ...usual, title: "Intro to Git", publishedAt: new Date("2026-01-01"), ...course };
+  const [{ id } = { id: 0 }] = await db.insert(courses).values(values).returning();
+  const lessonIds: number[] = [];
+  for (const [position, [title, ...titles]] of outline.entries()) {
+    const [chapter] = await db.insert(chapters).values({ courseId: id, title, position }).returning();
+    for (const [place, lesson] of titles.entries()) {
+      const [added] = await db.insert(lessons).values({ chapterId: chapter!.id, title: lesson, position: place, body }).returning();
+      lessonIds.push(added!.id);
+    }
+  }
+  return { id, lessonIds };
+}
+const addMany = (amount: number, course: Partial<typeof courses.$inferInsert> = {}) =>
+  db.insert(courses).values(
+    Array.from({ length: amount }, (_, index) => ({
+      ...usual,
+      title: `Course ${index + 1}`,
+      publishedAt: new Date(2026, 0, index + 1),
+      ...course,
+    })),
+  );
+const titles = async (asked: Parameters<typeof listPublished>[0]) => (await listPublished(asked)).courses.map((course) => course.title);
+/** Searches the way a page does. */
+const find = (words: string) => titles({ search: cleanSearch(words) });
+
+for (const status of ["draft", "unpublished"] as const) {
+  test(`a course that is ${status} never comes out`, async () => {
+    await db.insert(topics).values({ name: "Falconry", position: 30 });
+    const shown = await add({ title: "Shown", description: "Open to all", authorName: "Rani", topicId: 3, chapters: [["One", "First", "Second"]] });
+    const secret = await add({
+      title: "Zebra stripes", description: "Quagga history", authorName: "Okapi", topicId: 3, status, publishedAt: new Date("2026-12-01"),
+      chapters: [["Hoofbeats", "Gallop", "Canter"]],
+    });
+
+    const searches = ["", "zebra", "Zebra stripes", "quagga", "okapi", "falconry", "zebra shown", "shown", "falconry okapi", "e", "%", "_", "' or 1=1 --"];
+    for (const topicId of [undefined, 3, backend]) {
+      for (const search of searches) {
+        for (const page of [1, 2, 99]) {
+          const found = await listPublished({ topicId, search, page });
+          const asked = JSON.stringify({ topicId, search, page });
+          expect(JSON.stringify(found), asked).not.toMatch(/zebra|quagga|okapi/i);
+          expect(found.total, asked).toBe(found.courses.length);
+          expect(found.courses.every((course) => course.id === shown.id), asked).toBe(true);
+        }
+      }
+    }
+    expect(await titles({ topicId: 3, search: "falconry" })).toEqual(["Shown"]);
+
+    expect(await publishedCourse(secret.id)).toBeUndefined();
+    for (const lesson of secret.lessonIds) {
+      expect(await publishedLesson(secret.id, lesson)).toBeUndefined();
+      expect(await publishedLesson(shown.id, lesson)).toBeUndefined();
+    }
+    expect(await publishedLesson(secret.id, shown.lessonIds[0]!)).toBeUndefined();
+    expect(JSON.stringify([await publishedCourse(shown.id), await publishedLesson(shown.id, shown.lessonIds[1]!)])).not.toMatch(/hoofbeats|gallop|canter/i);
+  });
+}
+
+test("a course leaves every page when it is unpublished, and comes back when it is published again", async () => {
+  const { id, lessonIds } = await add({ chapters: [["One", "First"]] });
+  const seen = async () => [(await listPublished()).total, Boolean(await publishedCourse(id)), Boolean(await publishedLesson(id, lessonIds[0]!))];
+  expect(await seen()).toEqual([1, true, true]);
+  await db.update(courses).set({ status: "unpublished" });
+  expect(await seen()).toEqual([0, false, false]);
+  await db.update(courses).set({ status: "published" });
+  expect(await seen()).toEqual([1, true, true]);
+});
+
+test("a course or lesson that doesn't exist, or a lesson of another course, is undefined", async () => {
+  const git = await add({ chapters: [["One", "First"]] });
+  const css = await add({ title: "CSS", chapters: [["One", "Colors"]] });
+  expect(await publishedCourse(999)).toBeUndefined();
+  expect(await publishedLesson(git.id, 999)).toBeUndefined();
+  expect(await publishedLesson(999, git.lessonIds[0]!)).toBeUndefined();
+  expect(await publishedLesson(git.id, css.lessonIds[0]!)).toBeUndefined();
+});
+
+test("the database refuses a published course without a date, and an unknown level or status", async () => {
+  await expect(add({ publishedAt: null })).rejects.toThrow();
+  await expect(add({ level: "Expert" as "Advanced" })).rejects.toThrow();
+  await expect(add({ status: "hidden" as "draft" })).rejects.toThrow();
+  await add({ publishedAt: null, status: "draft" });
+});
+
+test("the newest published course is first, whichever was written first", async () => {
+  await add({ title: "Newest", publishedAt: new Date("2026-03-01") });
+  await add({ title: "Oldest", publishedAt: new Date("2026-01-01") });
+  await add({ title: "Middle", publishedAt: new Date("2026-02-01") });
+  expect(await titles({})).toEqual(["Newest", "Middle", "Oldest"]);
+});
+
+test("courses published at the same moment keep one order, so none is shown twice or skipped", async () => {
+  await addMany(25, { publishedAt: new Date("2026-01-01") });
+  // Postgres hands rows back in another order after they are written again.
+  await db.update(courses).set({ description: "changed" }).where(sql`${courses.id} % 3 = 0`);
+  const all = [...(await titles({ page: 1 })), ...(await titles({ page: 2 })), ...(await titles({ page: 3 }))];
+  expect(all).toEqual(Array.from({ length: 25 }, (_, index) => `Course ${25 - index}`));
+});
+
+test.each([
+  { amount: 0, pageCount: 1, last: 0 },
+  { amount: 1, pageCount: 1, last: 1 },
+  { amount: 12, pageCount: 1, last: 12 },
+  { amount: 13, pageCount: 2, last: 1 },
+  { amount: 25, pageCount: 3, last: 1 },
+])("$amount courses fill $pageCount pages, with $last on the last one", async ({ amount, pageCount, last }) => {
+  if (amount) await addMany(amount);
+  const first = await listPublished();
+  expect(first).toMatchObject({ total: amount, page: 1, pageCount });
+  expect(first.courses).toHaveLength(Math.min(amount, coursesPerPage));
+  for (const page of [pageCount, pageCount + 1, 1e9]) {
+    const end = await listPublished({ page });
+    expect(end, `page ${page}`).toMatchObject({ total: amount, page: pageCount, pageCount });
+    expect(end.courses, `page ${page}`).toHaveLength(last);
+  }
+});
+
+test.each([0, -1, NaN, 1.1, 1.5])("page %d is page 1", async (page) => {
+  await addMany(25);
+  const list = await listPublished({ page });
+  expect(list.page).toBe(1);
+  expect(list.courses[0]?.title).toBe("Course 25");
+});
+
+test("the pages, the total and the topic filter work together with a search", async () => {
+  await addMany(13, { title: "Git" });
+  await addMany(2, { title: "Git", topicId: design });
+  await addMany(3, { title: "Color", topicId: design });
+  expect(await listPublished({ search: "git" })).toMatchObject({ total: 15, pageCount: 2 });
+  expect(await listPublished({ topicId: backend, search: "git", page: 2 })).toMatchObject({ total: 13, page: 2, pageCount: 2 });
+  expect(await listPublished({ topicId: design })).toMatchObject({ total: 5, pageCount: 1 });
+  expect(await listPublished({ topicId: design, search: "git" })).toMatchObject({ total: 2 });
+  expect(await listPublished({ topicId: 999 })).toMatchObject({ total: 0, courses: [] });
+});
+
+test("a course is counted and shown once, with all its lessons", async () => {
+  await add({ title: "Long", chapters: [["One", "a", "b", "c"], ["Two", "d", "e", "f", "g"], ["Empty"]] });
+  await add({ title: "Only a chapter", chapters: [["One"]] });
+  await add({ title: "Bare" });
+  const { total, courses: list } = await listPublished();
+  expect(total).toBe(3);
+  expect(Object.fromEntries(list.map((course) => [course.title, course.lessonCount]))).toEqual({ Long: 7, "Only a chapter": 0, Bare: 0 });
+  // The card and the course page say the same number.
+  for (const course of list) expect((await publishedCourse(course.id))?.lessonCount, course.title).toBe(course.lessonCount);
+});
+
+test("a course without lessons opens, with nothing to read", async () => {
+  const bare = await add();
+  const chapterOnly = await add({ chapters: [["One"]] });
+  for (const { id } of [bare, chapterOnly]) expect(await publishedCourse(id)).toMatchObject({ title: "Intro to Git", chapters: [], lessonCount: 0 });
+});
+
+test("a card and a course page say who wrote it, its topic and its level", async () => {
+  const facts = { title: "Color", description: "Mix them", level: "Advanced", cover: "sky", author: "Rani", topic: { id: design, name: "Design" } };
+  const { id } = await add({ title: "Color", description: "Mix them", level: "Advanced", cover: "sky", authorName: "Rani", topicId: design });
+  expect((await listPublished()).courses[0]).toMatchObject(facts);
+  expect(await publishedCourse(id)).toMatchObject(facts);
+});
+
+test("previous and next go from chapter to chapter, and past an empty one", async () => {
+  const { id, lessonIds } = await add({ chapters: [["Start", "a", "b"], ["Empty"], ["End", "c"]] });
+  expect((await publishedCourse(id))?.chapters.map((chapter) => [chapter.title, chapter.lessons.map((lesson) => lesson.title)])).toEqual([["Start", ["a", "b"]], ["End", ["c"]]]);
+  const steps = await Promise.all(lessonIds.map((lesson) => publishedLesson(id, lesson)));
+  expect(steps.map((at) => [at?.lesson.chapter, at?.lesson.number, at?.previous?.title, at?.lesson.title, at?.next?.title])).toEqual([
+    ["Start", 1, undefined, "a", "b"],
+    ["Start", 2, "a", "b", "c"],
+    ["End", 3, "b", "c", undefined],
+  ]);
+  expect(steps[0]?.course.lessonCount).toBe(3);
+});
+
+test("chapters and lessons follow their position, and their number when the position is the same", async () => {
+  const { id } = await add();
+  const inserted = await db.insert(chapters).values([
+    { courseId: id, title: "Third", position: 9 },
+    { courseId: id, title: "First", position: 1 },
+    { courseId: id, title: "Second, added first", position: 5 },
+    { courseId: id, title: "Second, added last", position: 5 },
+  ]).returning();
+  // Backwards, so the lessons' own numbers don't give the right order by luck.
+  for (const chapter of inserted.toReversed()) {
+    await db.insert(lessons).values([
+      { chapterId: chapter.id, title: "z", position: 9, body },
+      { chapterId: chapter.id, title: "x", position: 1, body },
+      { chapterId: chapter.id, title: "y1", position: 5, body },
+      { chapterId: chapter.id, title: "y2", position: 5, body },
+    ]);
+  }
+  // Written again, the rows lie in another order in the table.
+  await db.update(chapters).set({ title: "Second, added first" }).where(eq(chapters.title, "Second, added first"));
+  await db.update(lessons).set({ title: "y1" }).where(eq(lessons.title, "y1"));
+  const outline = (await publishedCourse(id))!.chapters;
+  expect(outline.map((chapter) => chapter.title)).toEqual(["First", "Second, added first", "Second, added last", "Third"]);
+  for (const chapter of outline) expect(chapter.lessons.map((lesson) => lesson.title), chapter.title).toEqual(["x", "y1", "y2", "z"]);
+});
+
+test("a lesson has its text exactly as it was saved, also when that is no lesson at all", async () => {
+  const { id, lessonIds } = await add({ chapters: [["One", "First", "Second"]] });
+  const text = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Halo 😀 \\ \" '" }] }] };
+  await db.update(lessons).set({ body: text }).where(eq(lessons.id, lessonIds[0]!));
+  await db.execute(sql`update lessons set body = 'null' where id = ${lessonIds[1]!}`);
+  expect((await publishedLesson(id, lessonIds[0]!))?.lesson.body).toEqual(text);
+  expect((await publishedLesson(id, lessonIds[1]!))?.lesson).toMatchObject({ title: "Second", body: null });
+});
+
+test("a lesson that is deleted while its page loads is missing, not an error", async () => {
+  const shared = globalThis as { patriaDb?: unknown };
+  try {
+    for (const question of [1, 2, 3]) {
+      const { id, lessonIds } = await add({ chapters: [["One", "First"]] });
+      let asked = 0;
+      shared.patriaDb = new Proxy(db, {
+        get(target, key) {
+          if (key === "select" && ++asked === question) void target.delete(lessons).where(eq(lessons.id, lessonIds[0]!)).execute();
+          return Reflect.get(target, key);
+        },
+      });
+      expect(await publishedLesson(id, lessonIds[0]!), `deleted before question ${question}`).toBeUndefined();
+    }
+  } finally {
+    shared.patriaDb = db;
+  }
+});
+
+test("each word is looked for in the title, the description, the author's name and the topic", async () => {
+  await add({ title: "Intro to Git", description: "Save your work", authorName: "Dimas Saputra" });
+  await add({ title: "Color", description: "Mix paint", authorName: "Rani", topicId: design });
+  for (const words of ["git", "GIT", "work", "saputra", "backend", "dimas git", "git   backend\tsave", "ntr"]) expect(await find(words), words).toEqual(["Intro to Git"]);
+  // Every word has to be there.
+  for (const words of ["git rani", "git zebra", "design git"]) expect(await find(words), words).toEqual([]);
+});
+
+test("the level on a card can be searched too", async () => {
+  await add({ title: "Intro to Git" });
+  await add({ title: "Git inside out", level: "Advanced" });
+  expect(await find("git advanced")).toEqual(["Git inside out"]);
+});
+
+test("an accent typed as its own sign is the same letter", async () => {
+  await add({ title: "Caf\u00e9 websites" });
+  expect(await find("cafe\u0301")).toEqual(["Caf\u00e9 websites"]);
+});
+
+test("a search that nobody cleaned first is cleaned here", async () => {
+  await add({ title: "Intro to Git" });
+  expect(await titles({ search: "  git\0 " })).toEqual(["Intro to Git"]);
+});
+
+test("signs that mean something to a database are only signs", async () => {
+  const named = ["100% CSS", "snake_case", "C:\\temp", "It's \"quoted\"", "Plain"];
+  for (const title of named) await add({ title });
+  const expected: Record<string, string[]> = {
+    "%": ["100% CSS"], _: ["snake_case"], "\\": ["C:\\temp"], "'": [named[3]!], '"': [named[3]!], "0%": ["100% CSS"], "e_c": ["snake_case"], "\\t": ["C:\\temp"],
+    "pl%n": [], pl_in: [], "\\%": [], "\\\\": [], "'; drop table courses; --": [],
+  };
+  for (const [words, found] of Object.entries(expected)) expect(await find(words), words).toEqual(found);
+});
+
+test("a search works in any language", async () => {
+  await add({ title: "Git入門 😀" });
+  await add({ title: "Ölfarben für ПРИВЕТ" });
+  for (const words of ["入門", "git入", "😀"]) expect(await find(words), words).toEqual(["Git入門 😀"]);
+  for (const words of ["ölfarben", "FÜR", "привет"]) expect(await find(words), words).toEqual(["Ölfarben für ПРИВЕТ"]);
+});
+
+test("only spaces is no search, and odd spaces are plain ones", async () => {
+  await addMany(3);
+  for (const words of ["", "   ", "\t\n\r", "\u3000\u00a0", "\0", "\0 \u0007"]) {
+    expect(cleanSearch(words), JSON.stringify(words)).toBe("");
+    expect(await find(words), JSON.stringify(words)).toHaveLength(3);
+  }
+  expect(cleanSearch("  intro\u3000to \n\0 git ")).toBe("intro to git");
+});
+
+test("a search is cut at 100 letters, and what is left is still searched", async () => {
+  await add({ title: `${"a".repeat(120)} end` });
+  for (const words of ["a".repeat(10_000), ` ${"a".repeat(10_000)}`]) expect(cleanSearch(words)).toBe("a".repeat(100));
+  expect(await find("a".repeat(10_000))).toHaveLength(1);
+  expect(await find("a ".repeat(5_000))).toHaveLength(1);
+  // The cut falls on a space.
+  expect(cleanSearch(`${"a".repeat(99)} end`)).toBe("a".repeat(99));
+});
+
+test("an emoji on the 100th letter is kept or left out, never cut in half", async () => {
+  const title = `${"a".repeat(99)}😀 end`;
+  await add({ title });
+  expect(cleanSearch(title).isWellFormed()).toBe(true);
+  expect(await find(title)).toEqual([title]);
+});
+
+test("a course in a hidden topic stays in the catalog", async () => {
+  await add({ topicId: design });
+  await db.update(topics).set({ hidden: true }).where(eq(topics.id, design!));
+  expect(await find("design")).toEqual(["Intro to Git"]);
+});
