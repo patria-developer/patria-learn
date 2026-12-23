@@ -20,12 +20,12 @@ The project runs locally and has its rules written down.
   - Proof: 16 click-through tests pass on the real site, in light, dark and on a phone. One stops the database: the page says it didn't load, and works again after a retry. No accessibility errors.
 - [x] **F5** Automatic checks: every change has its note, and all styling comes from the kit
   - Proof: 20 real commits against a released version. All 18 bad ones were refused, such as a class name on a page, a missing note, or a migration dated too early. Both good ones were taken.
-- [ ] **F6** Editor trial: Tiptap against BlockNote
-  - Next: compare the two editors on the same lesson, then write down the choice.
+- [x] **F6** Editor trial: Tiptap against BlockNote
+  - Proof: the same lesson in both editors: five kinds of block by keyboard and by touch, paste, undo, 300 blocks, and hostile content. Tiptap's page is half the size. The numbers are in decision 7.
 - [x] **F7** Docker setup: app, database and image storage start with one command
   - Proof: one command starts all four services, in 90 seconds the first time and 13 after that. Data is still there after a stop and a start. The database and the image storage can't be reached from nginx.
 - [x] **F8** Release command: back up, migrate, check, go back
-  - Proof: `bun run test:release` passes: 35 results over 16 cases, among them a failed migration, one dated too early, a crash, a release killed halfway, and going back. With three guards taken out, 15 of them fail. A whole release takes about 75 seconds, and visitors miss about 0.1 seconds of it. Going back takes 4 seconds.
+  - Proof: `bun run test:release` passes: 35 results over 15 cases, among them a failed migration, one dated too early, a crash, a release killed halfway, and going back. With three guards taken out, 15 of them fail. A whole release takes about 75 seconds, and visitors miss about 0.1 seconds of it. Going back takes 4 seconds.
 
 ## M1. Read
 

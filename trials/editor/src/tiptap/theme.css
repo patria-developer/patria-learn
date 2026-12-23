@@ -1,0 +1,5 @@
+.ed.ProseMirror > * + * { margin-top: 12px; }
+.ed.ProseMirror { white-space: pre-wrap; }
+.ed.ProseMirror p.is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--muted-foreground); pointer-events: none; }
+.ed.ProseMirror .ProseMirror-selectednode { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ed.ProseMirror li > p + * { margin-top: 4px; }

@@ -1,0 +1,15 @@
+/* BlockNote ships its own look; these bring it back to the shared one. */
+.ed-area .bn-editor { padding-inline: 0; min-height: 240px; background: transparent; }
+.ed-area .bn-block-content { padding: 6px 0; }
+.ed-area .bn-block-content[data-content-type=heading] { --level: 22px; }
+.ed-area .bn-block-content[data-content-type=heading][data-level="3"] { --level: 18px; }
+.ed-area .bn-block-content[data-content-type=codeBlock] { display: block; background: var(--code); color: var(--code-foreground); border-radius: var(--radius); padding: 0; margin: 6px 0; font-size: 13.5px; }
+.ed-area .bn-block-content[data-content-type=codeBlock] > pre { padding: 12px 14px; white-space: pre-wrap; width: 100%; }
+.ed-area .bn-block-content[data-content-type=codeBlock] > div > select { color: var(--code-foreground); }
+.ed-area .video-block { width: 100%; }
+.ed-area .bn-block-content[data-content-type=image] .bn-visual-media-wrapper img { border-radius: var(--radius); }
+.bn-mantine .bn-suggestion-menu { width: 280px; max-width: calc(100vw - 24px); box-shadow: var(--shadow-pop); }
+.bn-mantine .bn-suggestion-menu-item { min-height: 44px; height: auto; }
+.bn-mantine .bn-suggestion-menu-item .bn-mt-suggestion-menu-item-section[data-position=left] { width: 32px; height: 32px; flex: none; justify-content: center; padding: 0; margin-right: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--card-foreground); font-size: 13px; font-weight: 700; }
+.bn-mantine .bn-suggestion-menu-item .bn-mt-suggestion-menu-item-title { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.bn-mantine .bn-suggestion-menu-item .bn-mt-suggestion-menu-item-subtitle { font-size: 12.5px; line-height: 1.3; }

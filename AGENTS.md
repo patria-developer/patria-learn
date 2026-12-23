@@ -28,6 +28,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | `docs` | All docs |
 | `e2e` | Tests that click through the real site |
 | `scripts` | The commands below |
+| `trials` | Prototypes behind a decision. Not part of the site |
 
 ## Commands
 

@@ -28,7 +28,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 |---|---|---|
 | Site | Next.js 16 with TypeScript, in one container | No separate backend to run |
 | Look | Tailwind 4 and shadcn, inside the kit only | [Decision 2](decisions/002-kit-holds-all-styling.md) |
-| Editor | Tiptap, unless F6 shows BlockNote is better | F6 tries both |
+| Editor | Tiptap. [Decision 7](decisions/007-editor.md) | W4 builds it |
 | Database | Any Postgres, through Drizzle | [Decision 1](decisions/001-standards-not-vendors.md) |
 | Image storage | Any S3-compatible storage. SeaweedFS by default | [Decision 1](decisions/001-standards-not-vendors.md) |
 | Sign-in | Better Auth, Google only | [Decision 3](decisions/003-google-sign-in.md) |
