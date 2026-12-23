@@ -16,9 +16,10 @@ The project runs locally and has its rules written down.
   - Proof: 33 tests pass, 14 of them asking for files outside the docs folder. With that guard removed, 5 fail. Opened in light, dark and at 390 px wide: nothing too wide, no errors.
 - [x] **F3** Platform kit: Classroom colors and components, in light and dark
   - Proof: 144 kit tests pass; with a rule broken on purpose, they fail. The kit page opens in light, dark and on a phone with no accessibility errors. The parts were compared by eye with the Classroom moodboard.
-- [ ] **F4** App skeleton that uses the kit
-  - Next: run the site in Docker and click through it.
+- [x] **F4** App skeleton that uses the kit
+  - Proof: 16 click-through tests pass on the real site, in light, dark and on a phone. One stops the database: the page says it didn't load, and works again after a retry. No accessibility errors.
 - [ ] **F5** Automatic checks: every change has its note, and all styling comes from the kit
+  - Next: try every kind of bad change and see it refused.
 - [ ] **F6** Editor trial: Tiptap against BlockNote
 - [ ] **F7** Docker setup: app, database and image storage start with one command
 - [ ] **F8** Release command: back up, migrate, check, go back

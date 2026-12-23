@@ -1,0 +1,15 @@
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import { settings } from "../settings";
+import * as schema from "./schema";
+
+const shared = globalThis as { patriaDb?: NodePgDatabase<typeof schema> };
+
+/** One set of connections for the whole server. Kept on globalThis so a reload in development doesn't open more. */
+export function db() {
+  if (shared.patriaDb) return shared.patriaDb;
+  const pool = new Pool({ connectionString: settings().DATABASE_URL, max: 10, connectionTimeoutMillis: 5_000 });
+  // An idle connection that drops would otherwise stop the whole server. The next query opens a new one.
+  pool.on("error", (error) => console.error("Database connection dropped:", error.message));
+  return (shared.patriaDb = drizzle(pool, { schema }));
+}

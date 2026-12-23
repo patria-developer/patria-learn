@@ -17,6 +17,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 
 - Everything from nginx on runs in Docker on one server.
 - nginx is the only way in. The app, the database and the image storage have no open ports.
+- The database and the image storage are on a network of their own. nginx can't reach them, and they can't reach the internet. The copy for building is looser: both have a port on the PC, for `bun run dev`.
 - Uploads and downloads go through the app, so the image storage is never open to the internet.
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
 - Cloudflare, the server and the domain come with R6. Until then everything runs locally.
@@ -41,11 +42,36 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 | `packages/platform-kit` | Everything visual: colors, fonts, parts | React and its own parts. Never the site, never data |
 | `packages/web` | Pages, data, sign-in | The kit |
 
+The site reads every setting through `packages/web/src/server/settings.ts`. That list is also what a release checks the server against.
+
+On a PC there are separate copies of the whole setup, each with its own database:
+
+| Copy | Address | Started by |
+|---|---|---|
+| For building | http://127.0.0.1:4100, or http://127.0.0.1:4000 with instant reload | `bun run up`, `bun run dev` |
+| Stands in for the server until R6 | http://127.0.0.1:4200 | `bun run release` |
+| Thrown away after a test | 4300 and 4400 | `bun run test:site`, `bun run test:release` |
+
+## Releases
+
+`bun run release 0.2.0` does all of this and stops at the first problem:
+
+1. **Check:** the automatic checks, every test, and a click-through of the exact image that goes out. The image is built from the commit, not from the folder.
+2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there.
+3. **Back up** the database, and read the backup back. No backup, no release.
+4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
+5. **Confirm** that every migration of the version is in the database.
+6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`.
+7. **Go back** to the previous version if a page fails. The database stays as it is.
+8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
+
+`bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings the ones outside it.
+
 ## Data
 
 | Table | What it holds | State |
 |---|---|---|
-| `topics` | The topic list an admin edits | Planned, F4 |
+| `topics` | The topic list an admin edits: name, position, hidden | Built. Starts with six topics |
 | `courses`, `chapters`, `lessons` | What authors write | Planned, R1 to R3 |
 | Members and sessions | Better Auth's own tables | Planned, W1 |
 | Images | Who uploaded what, and its size. The files are in the image storage | Planned, W5 |
@@ -77,7 +103,7 @@ State: planned. W1 brings sign-in and P1 to P4 bring the rest.
 
 | Address | Page | State |
 |---|---|---|
-| `/` | Catalog | Planned, F4 (empty) and R1 |
-| `/kit` | Live preview of every part of the kit | Planned, F4 |
-| `/api/health` | Says whether the app reaches its database and image storage | Planned, F4 |
+| `/` | Catalog | Built, without courses. R1 adds them |
+| `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
+| `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | Course and lesson pages | Address format is decided in R2. A link must keep working after the course is renamed | Planned, R2 and R3 |

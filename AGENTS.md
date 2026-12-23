@@ -21,20 +21,30 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 | Folder | What it holds |
 |---|---|
-| `packages/platform-kit` | Everything visual. Built in F3 |
-| `packages/web` | The site: pages, data, sign-in. Built in F4 |
+| `packages/platform-kit` | Everything visual: colors, fonts, parts, and a live preview of each |
+| `packages/web` | The site: pages, data, sign-in. No styling |
+| `packages/web/src/ops` | What a release asks a new version to do: migrate, confirm, open the pages |
+| `deploy` | The Docker setup and the release script |
 | `docs` | All docs |
-| `scripts` | Commands for building, checking and releasing |
+| `e2e` | Tests that click through the real site |
+| `scripts` | The commands below |
 
 ## Commands
 
-Run `bun install` once first.
+You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once. It also turns on the Git hooks.
 
 | Command | What it does |
 |---|---|
-| `bun run docs` | Shows the docs and the progress board at http://127.0.0.1:4180 |
-| `bun run test` | Runs the tests |
-| `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page in light, dark and at phone width |
+| `bun run dev` | The site with instant reload, at http://127.0.0.1:4000 |
+| `bun run up` | Builds and starts the whole site in Docker, at http://127.0.0.1:4100. `bun run down` stops it |
+| `bun run docs` | The docs and the progress board, at http://127.0.0.1:4180 |
+| `bun run check` | The automatic checks. Git runs them, and the tests, before every commit |
+| `bun run test` | The quick tests |
+| `bun run test:site` | Starts a throwaway copy of the site and clicks through it in light, dark and on a phone |
+| `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last release's |
+| `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
+| `bun run release 0.2.0` | Releases a version. Only the owner decides when |
+| `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page, to look at |
 
 ## Principles
 
@@ -55,9 +65,13 @@ Run `bun install` once first.
 
 1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.
 2. Build it. Anything visual goes in the kit first.
+   - Database change: edit `packages/web/src/server/db/schema.ts`, then run `bun run --cwd packages/web db:generate --name <what>`. Read [decision 6](docs/decisions/006-releases-only-add.md) first, and add rows for a new table to `packages/web/sample-data.sql`.
+   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`.
+   - Next.js: what you remember may be out of date. The docs of the installed version are in `packages/web/node_modules/next/dist/docs/`.
+   - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.
 4. Update the main doc if your change made it wrong.
-5. Commit. One change per commit.
+5. Commit. One change per commit. A change that needs no note says why in its message: `no note: only fixes a typo`.
 6. When it's done, tick the box and replace `Next:` with `Proof:`.
 
 ## What "done" means

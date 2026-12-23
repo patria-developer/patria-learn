@@ -1,0 +1,30 @@
+{
+  "name": "@patria/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 4000",
+    "build": "next build && bun build src/ops/index.ts --target=node --external=pg-native --outfile=dist/ops.mjs",
+    "db:generate": "drizzle-kit generate",
+    "ops": "bun src/ops/index.ts"
+  },
+  "dependencies": {
+    "@patria/platform-kit": "workspace:*",
+    "aws4fetch": "1.0.20",
+    "drizzle-orm": "0.45.4",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "typescript": "7.1.2"
+  }
+}
