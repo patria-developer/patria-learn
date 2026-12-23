@@ -2,14 +2,27 @@
   "name": "patria-learn",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "bun scripts/dev.ts",
+    "up": "bun scripts/up.ts",
+    "down": "bun scripts/up.ts down",
     "docs": "bun scripts/docs-server.ts",
-    "test": "vitest run"
+    "check": "bun scripts/check.ts",
+    "test": "vitest run",
+    "test:migrations": "bun scripts/test-migrations.ts",
+    "test:site": "bun scripts/test-site.ts",
+    "test:release": "bun scripts/test-release.ts",
+    "release": "bun scripts/release.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/bun": "^1.5.0",
+    "oxc-parser": "^0.164.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

@@ -1,8 +1,10 @@
 /* Classroom. The one home for every color, corner and shadow.
    Each color has its light value first and its dark value second. */
-:root {
-  color-scheme: light dark;
+:root { color-scheme: light dark; }
 
+/* Declared again on .light and .dark: the build rewrites light-dark() into variables that are
+   worked out where they are declared, so a forced mode needs its own copy of every token. */
+:root, .light, .dark {
   --background: light-dark(#f6f7fb, #14182b);
   --foreground: light-dark(#161b33, #e9ecf7);
   --card: light-dark(#ffffff, #1c2239);
@@ -22,6 +24,8 @@
   --border: light-dark(#e1e5ee, #323a5b);
   --input: light-dark(#cdd3e1, #4a5480);
   --ring: light-dark(#4254a6, #24b9fd);
+  /* The picked item in a set of choices, such as the topic filter. */
+  --selected: light-dark(#ffffff, #333c63);
   --overlay: light-dark(rgb(8 11 28 / 55%), rgb(8 11 28 / 70%));
 
   /* Code blocks are dark in both modes. */

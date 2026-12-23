@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+
+export type PageHeaderProps = {
+  title: string;
+  description?: string;
+  /** A Breadcrumb, above the title. */
+  above?: ReactNode;
+  /** Badges or short facts, under the description. */
+  meta?: ReactNode;
+  /** The page's main button. */
+  action?: ReactNode;
+};
+
+export function PageHeader({ title, description, above, meta, action }: PageHeaderProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {above}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 max-w-[62ch]">
+          <h1 className="text-[28px] sm:text-[32px]">{title}</h1>
+          {description && <p className="mt-1.5 text-muted-foreground">{description}</p>}
+        </div>
+        {action}
+      </div>
+      {meta && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{meta}</div>}
+    </div>
+  );
+}

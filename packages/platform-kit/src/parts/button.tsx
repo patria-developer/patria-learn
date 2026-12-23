@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "#lib/button-classes";
+import { Icon, type IconName } from "#lib/icons";
+
+export type { ButtonSize, ButtonVariant };
+
+type Common = {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Takes the full width of what holds it. */
+  block?: boolean;
+  icon?: IconName;
+  iconEnd?: IconName;
+};
+
+export type ButtonProps = Common & {
+  children: ReactNode;
+  type?: "button" | "submit" | "reset";
+  /** Shows a spinner and ignores clicks. Keep the label true: "Publishing", not "Published". */
+  loading?: boolean;
+  disabled?: boolean;
+  name?: string;
+  value?: string;
+  form?: string;
+  onClick?: () => void;
+};
+
+const block_ = (event: MouseEvent) => event.preventDefault();
+
+export function Button({ children, type = "button", loading, disabled, variant, size, block, icon, iconEnd, name, value, form, onClick }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      aria-disabled={loading || undefined}
+      aria-busy={loading || undefined}
+      name={name}
+      value={value}
+      form={form}
+      onClick={loading ? block_ : onClick && (() => onClick())}
+      className={buttonClasses({ variant, size, block })}
+    >
+      {loading ? <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin" /> : icon && <Icon name={icon} />}
+      <span className="min-w-0">{children}</span>
+      {iconEnd && <Icon name={iconEnd} />}
+    </button>
+  );
+}
+
+export type IconButtonProps = {
+  /** What it does. Read out by screen readers and shown on hover. */
+  label: string;
+  icon: IconName;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  disabled?: boolean;
+  href?: string;
+  onClick?: () => void;
+};
+
+export function IconButton({ label, icon, variant = "ghost", size, disabled, href, onClick }: IconButtonProps) {
+  const className = buttonClasses({ variant, size, square: true });
+  if (href) {
+    return (
+      <Link href={href} aria-label={label} title={label} className={className}>
+        <Icon name={icon} />
+      </Link>
+    );
+  }
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick && (() => onClick())} className={className}>
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+export type ButtonLinkProps = Common & { href: string; children: ReactNode };
+
+/** A link that looks like a button: for going somewhere, not for doing something. */
+export function ButtonLink({ href, children, variant, size, block, icon, iconEnd }: ButtonLinkProps) {
+  return (
+    <Link href={href} className={buttonClasses({ variant, size, block })}>
+      {icon && <Icon name={icon} />}
+      <span className="min-w-0">{children}</span>
+      {iconEnd && <Icon name={iconEnd} />}
+    </Link>
+  );
+}

@@ -1,0 +1,79 @@
+"use client";
+
+import { AlertDialog as Base } from "@base-ui/react/alert-dialog";
+import { useState } from "react";
+import { buttonClasses } from "#lib/button-classes";
+import { backdropClasses, dialogClasses } from "#lib/dialog-classes";
+import { Icon } from "#lib/icons";
+import { usePortalContainer } from "#lib/mode";
+import { Button } from "#parts/button";
+import type { DialogTrigger } from "#parts/dialog";
+
+export type ConfirmDialogProps = {
+  trigger: DialogTrigger;
+  /** The question, naming the thing: "Delete this course?" */
+  title: string;
+  /** What happens, and whether it can be undone. */
+  description: string;
+  /** The verb: "Delete", "Unpublish". */
+  confirmLabel: string;
+  cancelLabel?: string;
+  tone?: "default" | "danger";
+  /** The dialog stays open with a spinner until this finishes, and says so if it throws. */
+  onConfirm?: () => void | Promise<void>;
+  errorMessage?: string;
+};
+
+export function ConfirmDialog({ trigger, title, description, confirmLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
+  const container = usePortalContainer();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onConfirm?.();
+      setOpen(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Base.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (busy) return;
+        setOpen(next);
+        setFailed(false);
+      }}
+    >
+      <Base.Trigger className={buttonClasses({ variant: trigger.variant, size: trigger.size })}>
+        {trigger.icon && <Icon name={trigger.icon} />}
+        {trigger.label}
+      </Base.Trigger>
+      <Base.Portal container={container}>
+        <Base.Backdrop className={backdropClasses} />
+        <Base.Popup className={dialogClasses}>
+          <Base.Title className="text-[21px] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
+          <Base.Description className="mt-1.5 text-[15px] text-muted-foreground">{description}</Base.Description>
+          {failed && (
+            <p role="alert" className="mt-3 text-[13px] font-semibold text-destructive">
+              {errorMessage}
+            </p>
+          )}
+          <div className="mt-[22px] flex flex-wrap justify-end gap-2">
+            <Base.Close className={buttonClasses({ variant: "outline" })}>{cancelLabel}</Base.Close>
+            <Button variant={tone === "danger" ? "destructive" : "primary"} loading={busy} onClick={confirm}>
+              {confirmLabel}
+            </Button>
+          </div>
+        </Base.Popup>
+      </Base.Portal>
+    </Base.Root>
+  );
+}

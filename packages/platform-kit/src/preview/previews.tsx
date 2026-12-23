@@ -1,0 +1,673 @@
+"use client";
+
+/**
+ * One preview per part, keyed by the part's file name. A test fails when a part has none.
+ * Each one is drawn twice on the kit page, once per mode, so ids and landmark names must differ.
+ */
+import { useId, useState, type ComponentType } from "react";
+import { useForcedMode } from "#lib/mode";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Breadcrumb,
+  BulletList,
+  Button,
+  ButtonLink,
+  Callout,
+  Card,
+  CodeBlock,
+  ConfirmDialog,
+  CourseCard,
+  CourseCover,
+  CourseGrid,
+  Dialog,
+  Field,
+  Heading,
+  IconButton,
+  InlineCode,
+  Input,
+  LessonBody,
+  LessonList,
+  LessonNav,
+  Logo,
+  Menu,
+  ModeScope,
+  Page,
+  PageHeader,
+  Pagination,
+  RadioGroup,
+  Row,
+  SearchBox,
+  Section,
+  Select,
+  SidebarLayout,
+  SiteFooter,
+  SiteHeader,
+  Skeleton,
+  Stack,
+  StateMessage,
+  Table,
+  Text,
+  TextLink,
+  Textarea,
+  Toaster,
+  TopicFilter,
+  coverKinds,
+  useToast,
+} from "../index";
+
+const SITE = "Patria Learn";
+const HERE = "#top";
+const LONG = "Working with other people on GitHub without overwriting each other's work";
+const PICTURE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='silver'/%3E%3Ccircle cx='20' cy='16' r='8' fill='dimgray'/%3E%3Cpath d='M4 40a16 14 0 0 1 32 0z' fill='dimgray'/%3E%3C/svg%3E";
+
+const topicOptions = [
+  { value: "frontend", label: "Frontend" },
+  { value: "backend", label: "Backend" },
+  { value: "mobile", label: "Mobile" },
+  { value: "ui-ux", label: "UI/UX" },
+  { value: "data", label: "Data", disabled: true },
+];
+
+const levels = [
+  { value: "beginner", label: "Beginner", hint: "No experience needed." },
+  { value: "intermediate", label: "Intermediate" },
+  { value: "advanced", label: "Advanced" },
+];
+
+const chapters = [
+  {
+    id: "1",
+    title: "Getting started",
+    lessons: [
+      { id: "what", title: "What Git is", href: HERE },
+      { id: "commit", title: "Your first commit", href: HERE, current: true },
+    ],
+  },
+  {
+    id: "2",
+    title: "Working with others",
+    lessons: [
+      { id: "branches", title: "Branches", href: HERE },
+      { id: "long", title: LONG, href: HERE },
+    ],
+  },
+];
+
+/** Landmarks need their own name in each of the two previews. */
+function useNamed() {
+  const mode = useForcedMode();
+  return (name: string) => (mode ? `${name}, ${mode} preview` : name);
+}
+
+const intro = {
+  title: "Intro to Git",
+  href: HERE,
+  description: "Save your work, undo mistakes and work with other people on GitHub.",
+  topic: "Backend",
+  level: "Beginner" as const,
+  author: { name: "Dimas Saputra" },
+  lessonCount: 4,
+};
+
+function ToastButtons() {
+  const toast = useToast();
+  return (
+    <Row>
+      <Button onClick={() => toast({ title: "Draft saved", description: "Only you can see it until you publish." })}>Saved</Button>
+      <Button onClick={() => toast({ title: "Course unpublished", description: "It's hidden from the catalog.", action: { label: "Undo", onClick: () => toast({ title: "Course published again" }) } })}>With undo</Button>
+      <Button onClick={() => toast({ title: "Couldn't publish", description: "Add at least one lesson first.", tone: "error" })}>Error</Button>
+    </Row>
+  );
+}
+
+function Controlled() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Rename lesson</Button>
+      <Dialog title="Rename lesson" open={open} onOpenChange={setOpen}>
+        <Stack>
+          <Field label="Lesson title">
+            <Input defaultValue="Your first commit" />
+          </Field>
+          <Row justify="end">
+            <Button variant="primary" onClick={() => setOpen(false)}>
+              Save
+            </Button>
+          </Row>
+        </Stack>
+      </Dialog>
+    </>
+  );
+}
+
+const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
+const fail = async () => {
+  await wait();
+  throw new Error("preview");
+};
+
+export const previews: Record<string, ComponentType> = {
+  alert: () => (
+    <Stack>
+      <Alert title="This course is a draft">Only you can see it until you publish.</Alert>
+      <Alert tone="danger" title="The YouTube link didn't work">
+        Check that the video is public, then paste it again.
+      </Alert>
+      <Alert title="A title on its own" />
+    </Stack>
+  ),
+
+  avatar: () => (
+    <Row>
+      <Avatar name="Dimas Saputra" size="lg" />
+      <Avatar name="Rani Ayu" />
+      <Avatar name="Sekar Kinasih" />
+      <Avatar name="Bayu" size="sm" />
+      <Avatar name="Nadia Putri" src={PICTURE} />
+    </Row>
+  ),
+
+  badge: () => (
+    <Row>
+      <Badge tone="primary">Frontend</Badge>
+      <Badge>Backend</Badge>
+      <Badge tone="outline">Beginner</Badge>
+      <Badge tone="muted" dot>
+        Draft
+      </Badge>
+      <Badge tone="primary" dot>
+        Published
+      </Badge>
+      <Badge tone="danger">Unpublished</Badge>
+    </Row>
+  ),
+
+  breadcrumb: () => {
+    const named = useNamed();
+    return <Breadcrumb label={named("Breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Backend", href: HERE }, { label: LONG }]} />;
+  },
+
+  button: () => (
+    <Stack>
+      <Row>
+        <Button variant="primary">Start course</Button>
+        <Button variant="secondary">Save draft</Button>
+        <Button>Preview</Button>
+        <Button variant="ghost">Cancel</Button>
+        <Button variant="link">View all</Button>
+        <Button variant="destructive">Delete course</Button>
+      </Row>
+      <Row>
+        <Button variant="primary" size="sm">
+          Small
+        </Button>
+        <Button variant="primary">Default</Button>
+        <Button variant="primary" size="lg">
+          Large
+        </Button>
+        <Button variant="primary" disabled>
+          Disabled
+        </Button>
+        <Button variant="primary" loading>
+          Publishing
+        </Button>
+        <Button loading>Saving</Button>
+      </Row>
+      <Row>
+        <Button icon="plus">Add lesson</Button>
+        <ButtonLink href={HERE} iconEnd="arrow-right">
+          Next lesson
+        </ButtonLink>
+        <IconButton label="Add" icon="plus" variant="outline" size="sm" />
+        <IconButton label="Course settings" icon="settings" variant="outline" />
+        <IconButton label="Share" icon="share" variant="outline" size="lg" />
+        <IconButton label="Delete" icon="delete" disabled />
+        <IconButton label="Edit" icon="edit" href={HERE} />
+      </Row>
+      <Button block>A button as wide as its box, with a label long enough to take two lines on a phone</Button>
+    </Stack>
+  ),
+
+  callout: () => (
+    <Callout>
+      <Text>
+        Run <InlineCode>git status</InlineCode> first to see what will be saved.
+      </Text>
+      <Text>
+        Stuck? Read <TextLink href={HERE}>what a commit is</TextLink> again.
+      </Text>
+    </Callout>
+  ),
+
+  card: () => (
+    <Stack>
+      <Card
+        title="Publish Intro to Git"
+        description="It goes on the catalog straight away."
+        actions={
+          <>
+            <Button>Not yet</Button>
+            <Button variant="secondary">Preview</Button>
+          </>
+        }
+      >
+        <Text size="sm">4 lessons, about 40 minutes.</Text>
+      </Card>
+      <Card>
+        <Text>A card with no title.</Text>
+      </Card>
+    </Stack>
+  ),
+
+  "code-block": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <CodeBlock label={named("Terminal commands")} code={'git add .\ngit commit -m "first commit"'} />
+        <CodeBlock label={named("A long line")} code={'git log --graph --oneline --decorate --all --since="two weeks ago" --author="Dimas Saputra"'} />
+        <Text>
+          Type <InlineCode>git init</InlineCode> in your project folder.
+        </Text>
+      </Stack>
+    );
+  },
+
+  "confirm-dialog": () => (
+    <Row>
+      <ConfirmDialog trigger={{ label: "Unpublish" }} title="Unpublish this course?" description="It disappears from the catalog. You can publish it again any time." confirmLabel="Unpublish" onConfirm={wait} />
+      <ConfirmDialog trigger={{ label: "Delete course", variant: "destructive" }} title="Delete this course?" description="All its lessons are deleted too. This can't be undone." confirmLabel="Delete" tone="danger" onConfirm={wait} />
+      <ConfirmDialog trigger={{ label: "One that fails" }} title="Publish Intro to Git?" description="Confirm to see the error message." confirmLabel="Publish" onConfirm={fail} />
+    </Row>
+  ),
+
+  "course-card": () => (
+    <Stack>
+      <CourseCard {...intro} headingLevel={3} />
+      <CourseCard title={LONG} href={HERE} description="A long title and a long description still keep the card tidy. The description stops after three lines, however much the author writes about branches, pull requests, reviews and merging." topic="Backend" level="Intermediate" status="Draft" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" headingLevel={3} />
+      <CourseCard title="Figma for developers" href={HERE} status="Unpublished" cover="sky" headingLevel={3} />
+    </Stack>
+  ),
+
+  "course-cover": () => (
+    <Stack gap="sm">
+      {coverKinds.map((kind) => (
+        <Stack key={kind} gap="xs">
+          <CourseCover kind={kind} />
+          <Text size="sm" tone="muted">
+            {kind}
+          </Text>
+        </Stack>
+      ))}
+    </Stack>
+  ),
+
+  "course-grid": () => (
+    <CourseGrid>
+      <CourseCard {...intro} headingLevel={3} />
+      <CourseCard title="Design tokens in practice" href={HERE} topic="UI/UX" lessonCount={4} cover="close" headingLevel={3} />
+      <Skeleton shape="course-card" />
+    </CourseGrid>
+  ),
+
+  dialog: () => (
+    <Row>
+      <Dialog trigger={{ label: "Share course", icon: "share" }} title="Share Intro to Git" description="Anyone with the link can read it. No account needed.">
+        <Field label="Course link">
+          <Input readOnly defaultValue="https://learn.patria.dev/intro-to-git" />
+        </Field>
+      </Dialog>
+      <Controlled />
+    </Row>
+  ),
+
+  field: () => (
+    <Stack>
+      <Field label="Course title" help="Up to 60 characters.">
+        <Input placeholder="e.g. Intro to Git" />
+      </Field>
+      <Field label="Course title" help="Up to 60 characters." error="Give the course a title.">
+        <Input />
+      </Field>
+      <Field label="Short description" error="Keep it under 160 characters.">
+        <Textarea defaultValue={LONG} />
+      </Field>
+      <Field label="Topic" error="Choose a topic.">
+        <Select options={topicOptions} placeholder="Choose a topic" />
+      </Field>
+    </Stack>
+  ),
+
+  heading: () => (
+    <Stack gap="sm">
+      <Heading level={1}>Your first commit</Heading>
+      <Heading level={2}>Working with others</Heading>
+      <Heading level={3}>Chapter 2, lesson 1</Heading>
+      <Heading level={4}>Branches</Heading>
+    </Stack>
+  ),
+
+  input: () => (
+    <Stack gap="sm">
+      <Input label="Course title" placeholder="e.g. Intro to Git" />
+      <Input label="Filled in" defaultValue={LONG} />
+      <Input label="Turned off" defaultValue="You can't change this" disabled />
+      <Input label="Read only" defaultValue="https://learn.patria.dev/intro-to-git" readOnly />
+    </Stack>
+  ),
+
+  "lesson-body": () => (
+    <LessonBody>
+      <Heading level={3}>Saving a snapshot</Heading>
+      <Text>A commit saves a snapshot of your project. Add the files you changed, then save them with a short message.</Text>
+      <BulletList items={["every line you changed", "a place for comments", <TextLink key="link" href={HERE}>a button to merge</TextLink>]} />
+      <BulletList numbered items={["Add the files.", "Write a message."]} />
+    </LessonBody>
+  ),
+
+  "lesson-list": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <LessonList label={named("Lessons")} courseTitle="Intro to Git" courseHref={HERE} chapters={chapters} />
+        <LessonList label={named("Lessons of a new course")} courseTitle="A course with no lessons" chapters={[]} />
+      </Stack>
+    );
+  },
+
+  "lesson-nav": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <LessonNav label={named("Middle lesson")} previous={{ title: "What Git is", href: HERE }} next={{ title: "Branches", href: HERE }} />
+        <LessonNav label={named("First lesson")} next={{ title: LONG, href: HERE }} />
+        <LessonNav label={named("Last lesson")} previous={{ title: LONG, href: HERE }} finishHref={HERE} />
+      </Stack>
+    );
+  },
+
+  logo: () => (
+    <Stack align="start">
+      <Logo name={SITE} size="sm" />
+      <Logo name={SITE} size="md" href={HERE} />
+      <Logo name={SITE} size="lg" />
+      <Logo name={SITE} markOnly />
+    </Stack>
+  ),
+
+  menu: () => (
+    <Row>
+      <Menu
+        label="Account menu"
+        trigger="avatar"
+        avatar={{ name: "Dimas Saputra" }}
+        heading="Dimas Saputra"
+        items={[
+          { label: "My courses", href: HERE },
+          { label: "Write a course", href: HERE, icon: "plus" },
+          { label: "Sign out", tone: "danger", separated: true },
+        ]}
+      />
+      <Menu
+        label="Topics"
+        items={[
+          { label: "Frontend", hint: "3", href: HERE },
+          { label: "Backend", hint: "2", href: HERE },
+          { label: "Not open yet", disabled: true },
+        ]}
+      />
+      <Menu
+        label="Course actions"
+        trigger="icon"
+        items={[
+          { label: "Edit", icon: "edit" },
+          { label: LONG, icon: "share" },
+          { label: "Delete", icon: "delete", tone: "danger", separated: true },
+        ]}
+      />
+    </Row>
+  ),
+
+  "mode-scope": () => (
+    <Stack gap="sm">
+      {(["light", "dark"] as const).map((mode) => (
+        <ModeScope key={mode} mode={mode}>
+          <Page embedded gap="sm">
+            <Heading level={3} size="sm">{`Always ${mode}`}</Heading>
+            <Select label={`Topic in the ${mode} box`} options={topicOptions} />
+          </Page>
+        </ModeScope>
+      ))}
+    </Stack>
+  ),
+
+  page: () => (
+    <Page embedded width="narrow" gap="md">
+      <Heading level={3}>A page holds its parts in a centred column</Heading>
+      <Text tone="muted">It gives the space around the edges and between the parts.</Text>
+    </Page>
+  ),
+
+  "page-header": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <PageHeader title="Catalog" description="Free courses written by Patria members." action={<Button variant="primary" icon="plus">Write a course</Button>} />
+        <PageHeader
+          above={<Breadcrumb label={named("Course breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}
+          title={LONG}
+          meta={
+            <>
+              <Badge tone="primary">Backend</Badge>
+              <Badge tone="outline">Beginner</Badge>
+              <Text size="sm" as="span">
+                4 lessons
+              </Text>
+            </>
+          }
+        />
+      </Stack>
+    );
+  },
+
+  pagination: () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <Pagination label={named("Pages, first")} page={1} pageCount={3} hrefFor={(page) => `#page-${page}`} />
+        <Pagination label={named("Pages, middle")} page={6} pageCount={12} hrefFor={(page) => `#page-${page}`} />
+        <Text size="sm" tone="muted">
+          With one page there is nothing to show.
+        </Text>
+      </Stack>
+    );
+  },
+
+  "radio-group": () => {
+    const id = useId();
+    return (
+      <Stack>
+        <Field label="Level">
+          <RadioGroup name={`${id}-level`} options={levels} defaultValue="beginner" />
+        </Field>
+        <RadioGroup label="Level, turned off" name={`${id}-off`} options={levels.slice(1)} defaultValue="intermediate" disabled />
+      </Stack>
+    );
+  },
+
+  row: () => (
+    <Stack>
+      <Row justify="between">
+        <Text weight="bold">On the left</Text>
+        <Button size="sm">On the right</Button>
+      </Row>
+      <Row gap="sm">
+        {["Frontend", "Backend", "Mobile", "UI/UX", "English", "Design", "Data"].map((topic) => (
+          <Badge key={topic}>{topic}</Badge>
+        ))}
+      </Row>
+    </Stack>
+  ),
+
+  "search-box": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <SearchBox label={named("Search courses")} placeholder="Search courses" />
+        <SearchBox label={named("Search with a query")} defaultValue="git" keep={{ topic: "backend" }} />
+      </Stack>
+    );
+  },
+
+  section: () => (
+    <Stack gap="xl">
+      <Section title="Your courses" description="Drafts and published courses." action={<Button size="sm">New course</Button>}>
+        <Text>Whatever the section holds goes here.</Text>
+      </Section>
+      <Section>
+        <Text tone="muted">A section with no title.</Text>
+      </Section>
+    </Stack>
+  ),
+
+  select: () => (
+    <Stack gap="sm">
+      <Select label="Topic" options={topicOptions} placeholder="Choose a topic" />
+      <Select label="Topic, picked" options={topicOptions} defaultValue="backend" />
+      <Select label="Topic, turned off" options={topicOptions} defaultValue="mobile" disabled />
+    </Stack>
+  ),
+
+  "sidebar-layout": () => {
+    const named = useNamed();
+    return (
+      <SidebarLayout sidebar={<LessonList label={named("Lessons in the sidebar")} courseTitle="Intro to Git" chapters={chapters.slice(0, 1)} />}>
+        <Page embedded>
+          <Heading level={3}>Your first commit</Heading>
+          <Text>The sidebar sits beside the page, and above it on a phone.</Text>
+        </Page>
+      </SidebarLayout>
+    );
+  },
+
+  "site-footer": () => {
+    const named = useNamed();
+    return <SiteFooter siteName={SITE} navLabel={named("Footer")} note="Free courses by Patria members." links={[{ label: "Write a course", href: HERE }, { label: "Privacy", href: HERE }]} />;
+  },
+
+  "site-header": () => {
+    const named = useNamed();
+    return (
+      <SiteHeader
+        siteName={SITE}
+        homeHref={HERE}
+        navLabel={named("Site")}
+        links={[
+          { label: "Catalog", href: "#catalog", current: true },
+          { label: "Write", href: "#write" },
+        ]}
+        actions={<Menu label="Account menu" trigger="avatar" avatar={{ name: "Dimas Saputra" }} items={[{ label: "My courses", href: HERE }]} />}
+      />
+    );
+  },
+
+  skeleton: () => (
+    <Stack>
+      <Skeleton shape="title" />
+      <Skeleton count={3} />
+      <Row>
+        <Skeleton shape="circle" />
+      </Row>
+      <Skeleton shape="block" />
+      <Skeleton shape="course-card" />
+    </Stack>
+  ),
+
+  stack: () => (
+    <Stack gap="sm">
+      <Badge>First</Badge>
+      <Badge>Second</Badge>
+      <Badge>Third</Badge>
+    </Stack>
+  ),
+
+  "state-message": () => (
+    <Stack>
+      <StateMessage kind="empty" headingLevel={3} title="No Mobile courses yet" description="Know Flutter or Kotlin? Be the first to write one." action={<Button variant="primary">Write a course</Button>} />
+      <StateMessage kind="error" headingLevel={3} title="The courses didn't load" description="Check your connection, then try again." action={<Button>Try again</Button>} />
+      <StateMessage kind="refused" headingLevel={3} title="You can't open this draft" description="Only its author can see it." />
+      <StateMessage kind="not-found" headingLevel={3} title="This course isn't here" description="The link may be old, or the course was unpublished." action={<ButtonLink href={HERE}>Go to the catalog</ButtonLink>} />
+    </Stack>
+  ),
+
+  table: () => {
+    const named = useNamed();
+    const columns = [
+      { key: "title", label: "Course" },
+      { key: "status", label: "Status" },
+      { key: "lessons", label: "Lessons", align: "end" as const },
+      { key: "actions", label: "Actions", hideLabel: true, align: "end" as const },
+    ];
+    const actions = (title: string) => <Menu label={`Actions for ${title}`} trigger="icon" size="sm" items={[{ label: "Edit" }, { label: "Delete", tone: "danger" }]} />;
+    return (
+      <Stack>
+        <Table
+          caption={named("Your courses")}
+          columns={columns}
+          rows={[
+            { id: "git", cells: { title: <TextLink href={HERE}>Intro to Git</TextLink>, status: <Badge tone="primary">Published</Badge>, lessons: 4, actions: actions("Intro to Git") } },
+            { id: "long", cells: { title: LONG, status: <Badge tone="muted">Draft</Badge>, lessons: 12, actions: actions("the long course") } },
+          ]}
+        />
+        <Table caption={named("No courses")} columns={columns} rows={[]} empty="You haven't written a course yet." />
+      </Stack>
+    );
+  },
+
+  text: () => (
+    <Stack gap="sm">
+      <Text size="lg">Large text for an opening line.</Text>
+      <Text>A commit saves a snapshot of your project. You can always go back to it later.</Text>
+      <Text size="sm" tone="muted">
+        Small text for hints, meta and captions.
+      </Text>
+      <Text tone="danger" weight="bold">
+        Something needs your attention.
+      </Text>
+    </Stack>
+  ),
+
+  "text-link": () => (
+    <Text>
+      Read <TextLink href={HERE}>how publishing works</TextLink> before you start.
+    </Text>
+  ),
+
+  textarea: () => (
+    <Stack gap="sm">
+      <Textarea label="Short description" placeholder="What will people be able to do after this course?" />
+      <Textarea label="Turned off" defaultValue={LONG} disabled />
+    </Stack>
+  ),
+
+  toast: () => {
+    const named = useNamed();
+    return (
+      <Toaster label={named("Notifications")}>
+        <ToastButtons />
+      </Toaster>
+    );
+  },
+
+  "topic-filter": () => {
+    const named = useNamed();
+    return (
+      <TopicFilter
+        label={named("Topics")}
+        topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work"].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
+      />
+    );
+  },
+};

@@ -11,6 +11,14 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 3. **The kit only knows how things look.** It never loads data and never depends on the site.
 4. **Every part has a live preview** on the `/kit` page, in light and dark. That page is the reference. The moodboard was only the starting point.
 
+## Light and dark
+
+The site follows the device. There is no switch. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. `ModeScope` forces one mode for a piece of a page.
+
+## Not built yet
+
+These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code, cover picker.
+
 ## The shape
 
 - **The leaf corner** (three round corners, one sharp) comes from the logo. It marks the one main thing: the primary button, a course card, the current lesson, a callout. Everything else has plain round corners.
