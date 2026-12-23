@@ -1,0 +1,336 @@
+/** What a reader does with the three pages, on the content of sample-data.sql and Intro to Git. */
+import { expect, test, type Page } from "@playwright/test";
+import { courseId, isSound, lessonId, topicId, watchErrors } from "./helpers";
+
+test.describe.configure({ mode: "parallel" });
+const errors = watchErrors();
+
+const cards = (page: Page) => page.locator("article h2");
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const topic = (page: Page, name: string) => page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name, exact: true });
+const search = async (page: Page, words: string) => {
+  const box = page.getByRole("searchbox", { name: "Search courses" });
+  await box.fill(words);
+  await box.press("Enter");
+};
+/** The address is the catalog with exactly this in it. */
+const asks = (page: Page, query: Record<string, string>) => expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(query);
+const coursePage = (title: string) => `/courses/${courseId(title)}`;
+const lessonPage = (course: string, lesson: string) => `/courses/${courseId(course)}/${lessonId(course, lesson)}`;
+
+test("the catalog has three pages, the newest course first", async ({ page }) => {
+  await page.goto("/");
+  const first = (await cards(page).allTextContents()).filter((title) => title !== "Intro to Git");
+  expect(first.slice(0, 5)).toEqual(["Responsive layouts with CSS Grid", "Figma auto layout", "REST APIs with Express", "Design tokens in practice", "React state, simply"]);
+  await page.getByRole("link", { name: "Page 3" }).click();
+  await asks(page, { page: "3" });
+  await expect(cards(page)).toHaveCount(6);
+  // Two courses of the same moment keep one order, the later one first.
+  expect((await cards(page).allTextContents()).slice(-2)).toEqual(["Published at the same moment, two", "Published at the same moment, one"]);
+});
+
+test("a course is found with a topic, a search and the pages", async ({ page }) => {
+  const frontend = String(topicId("Frontend"));
+  await page.goto("/");
+  await topic(page, "Frontend").click();
+  await asks(page, { topic: frontend });
+  await expect(page).toHaveTitle("Frontend courses · Patria Learn");
+  await expect(cards(page)).toHaveCount(4);
+  await search(page, "rina");
+  await asks(page, { topic: frontend, q: "rina" });
+  await expect(page).toHaveTitle("Search: rina · Patria Learn");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(topic(page, "Frontend")).toHaveAttribute("aria-current", "page");
+  // Another topic keeps the words.
+  await topic(page, "Backend").click();
+  await asks(page, { topic: String(topicId("Backend")), q: "rina" });
+  await expect(heading(page, "Nothing in Backend matches “rina”")).toBeVisible();
+  await page.getByRole("link", { name: "Search all topics" }).click();
+  await asks(page, { q: "rina" });
+  await expect(page.getByRole("searchbox")).toHaveValue("rina");
+  // So do the pages.
+  await search(page, "e");
+  await asks(page, { q: "e" });
+  await page.getByRole("link", { name: "Page 2" }).click();
+  await asks(page, { q: "e", page: "2" });
+  await topic(page, "All").click();
+  await asks(page, { q: "e" });
+  await page.goto(`/?topic=${topicId("Other")}`);
+  await page.getByRole("link", { name: "Page 2" }).click();
+  await asks(page, { topic: String(topicId("Other")), page: "2" });
+  await expect(cards(page)).toHaveCount(1);
+  await topic(page, "All").click();
+  await asks(page, {});
+  await search(page, "grid rina");
+  await asks(page, { q: "grid rina" });
+  const words = "Build layouts that work on a phone and a wide screen without media query soup.";
+  await expect(page.locator("article")).toContainText(words);
+  await page.getByRole("link", { name: "Responsive layouts with CSS Grid" }).click();
+  await expect(page.locator('[data-page="course"]')).toContainText(words);
+  await expect(page.getByRole("heading", { level: 1, name: "Responsive layouts with CSS Grid" })).toBeVisible();
+});
+
+test("a topic without courses and a search without results say so and lead back", async ({ page }) => {
+  await page.goto("/");
+  await topic(page, "Mobile").click();
+  await expect(heading(page, "No Mobile courses yet")).toBeVisible();
+  await expect(page.locator('[data-page="catalog"]')).toContainText("They show up here once a member publishes one.");
+  await isSound(page, errors);
+  await page.getByRole("link", { name: "Show all courses" }).click();
+  await expect(cards(page)).toHaveCount(12);
+  await search(page, "xyzzy");
+  await expect(heading(page, "Nothing matches “xyzzy”")).toBeVisible();
+  await expect(page.locator('[data-page="catalog"]')).toContainText("Try a shorter or a different word.");
+  await isSound(page, errors);
+  await page.getByRole("link", { name: "Clear search" }).click();
+  await asks(page, {});
+  await expect(cards(page)).toHaveCount(12);
+});
+
+test("no search shows a draft or an unpublished course", async ({ page }) => {
+  await page.goto("/?q=git");
+  await expect(cards(page)).toHaveText(["Intro to Git"]);
+  await expect(page.getByText("1 course", { exact: true })).toBeVisible();
+  await expect(page.locator("article")).toContainText(/Backend\s*Beginner[\s\S]*Patria Developer, 5 lessons/);
+  await page.goto("/?q=about+git");
+  await expect(cards(page)).toHaveCount(0);
+  // The level on a card is searched too.
+  await page.goto("/?q=advanced+dewi");
+  await expect(cards(page)).toHaveText(["Lessons that test the reader"]);
+});
+
+test("odd values in the catalog's address never break it", async ({ page, request }) => {
+  // Many addresses one after another. The server of `bun run dev` needs longer than the default.
+  test.slow();
+  const frontend = topicId("Frontend");
+  for (const value of ["abc", "-1", "0", "1e3", "99999999999", "", String(topicId("Data")), `abc&topic=${frontend}`]) {
+    expect((await request.get(`/?topic=${value}`)).status(), `topic=${value}`).toBe(404);
+  }
+  expect((await request.get(`/?topic=${frontend}&topic=abc`)).status()).toBe(200);
+  for (const [value, shown] of [["0", 1], ["-1", 1], ["1.5", 1], ["abc", 1], ["1e9", 3], ["99", 3], ["2&page=3", 2]] as const) {
+    await page.goto(`/?page=${value}`);
+    await expect(page.locator('nav[aria-label="Pages"] [aria-current="page"]'), `page=${value}`).toHaveText(String(shown));
+  }
+  const words = ["%25", "_", "%5C", "'", "%22", "%00", "+++", "a".repeat(99) + encodeURIComponent("😀"), "%E3%81%AF", "%3Cscript%3E", "rina&q=xyzzy"];
+  for (const q of words) expect((await request.get(`/?q=${q}`)).status(), `q=${q}`).toBe(200);
+  // nginx may refuse an address this long, which is fine too.
+  expect((await request.get(`/?q=${"a".repeat(10_000)}`)).status()).toBeLessThan(500);
+  await page.goto(`/?q=${"a".repeat(150)}`);
+  await expect(page.getByRole("searchbox")).toHaveValue("a".repeat(100));
+  await page.goto("/?q=100%25");
+  await expect(cards(page)).toHaveText(['100% <b>&"quotes"']);
+  await page.goto("/?q=_");
+  await expect(cards(page)).toHaveCount(0);
+  await page.goto("/?q=rina&q=xyzzy");
+  await expect(page.getByRole("searchbox")).toHaveValue("rina");
+});
+
+test("a course is read from its start to its finish", async ({ page }) => {
+  const id = courseId("Intro to Git");
+  await page.goto(`/courses/${id}-intro-to-git`);
+  await expect(page).toHaveTitle("Intro to Git · Patria Learn");
+  await expect(page.locator('[data-page="course"]')).toContainText(/Backend[\s\S]*Beginner[\s\S]*Patria Developer[\s\S]*5 lessons[\s\S]*Getting started[\s\S]*Working with others/);
+  await page.getByRole("link", { name: "Start course" }).click();
+  const lessons = ["What Git is", "Your first commit", "Undo a mistake", "Branches", "Pull requests"];
+  let before = "";
+  for (const [index, title] of lessons.entries()) {
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page).toHaveTitle(`${title} · Intro to Git · Patria Learn`);
+    await expect(page).toHaveURL(new RegExp(`/courses/${id}-intro-to-git/\\d+-${title.toLowerCase().replaceAll(" ", "-")}$`));
+    await expect(page.locator('[data-page="lesson"]')).toContainText(`Lesson ${index + 1} of 5 · ${index < 3 ? "Getting started" : "Working with others"}`);
+    await expect(page.getByRole("navigation", { name: "Lessons" }).locator('[aria-current="page"]')).toHaveText(`${index + 1}${title}`);
+    const next = lessons[index + 1];
+    const nav = page.getByRole("navigation", { name: "Previous and next lesson" });
+    const previous = nav.getByRole("link", { name: /^Previous/ });
+    await expect(previous).toHaveCount(index ? 1 : 0);
+    if (index) await expect(previous).toHaveAttribute("href", before);
+    before = new URL(page.url()).pathname;
+    await nav.getByRole("link", { name: next ? `Next: ${next}` : "Finish course" }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the lists of lessons lead to each lesson, and back to the course", async ({ page }) => {
+  const list = page.getByRole("navigation", { name: "Lessons" });
+  const title = (name: string) => page.getByRole("heading", { level: 1, name });
+  await page.goto(coursePage("Intro to Git"));
+  await list.getByRole("link", { name: "Undo a mistake" }).click();
+  await expect(title("Undo a mistake")).toBeVisible();
+  await list.getByRole("link", { name: "Branches" }).click();
+  await expect(title("Branches")).toBeVisible();
+  await list.getByRole("link", { name: "Intro to Git" }).click();
+  await expect(title("Intro to Git")).toBeVisible();
+  await page.getByRole("link", { name: "Start course" }).click();
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await crumbs.getByRole("link", { name: "Intro to Git" }).click();
+  await expect(title("Intro to Git")).toBeVisible();
+  await crumbs.getByRole("link", { name: "Backend" }).click();
+  await asks(page, { topic: String(topicId("Backend")) });
+});
+
+test("by keyboard, a reader can skip the list on every next lesson", async ({ page }) => {
+  await page.goto(lessonPage("Intro to Git", "What Git is"));
+  await page.getByRole("link", { name: "Next: Your first commit" }).press("Enter");
+  await expect(heading(page, "Your first commit")).toBeVisible();
+  const skip = page.locator("[data-sidebar-layout]").getByRole("link", { name: "Skip to the content" });
+  await skip.focus();
+  await skip.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Catalog" })).toBeFocused();
+});
+
+test("an old or missing name in an address is sent on to the current one", async ({ page, request }) => {
+  const id = courseId("Intro to Git");
+  const lesson = lessonId("Intro to Git", "Branches");
+  const course = `/courses/${id}-intro-to-git`;
+  const full = `${course}/${lesson}-branches`;
+  for (const [from, to] of [
+    [`/courses/${id}`, course],
+    [`/courses/${id}-`, course],
+    [`/courses/${id}-old-title`, course],
+    [`/courses/${id}/${lesson}`, full],
+    [`${course}/${lesson}-old-title`, full],
+    [`/courses/${id}-old-title/${lesson}-branches`, full],
+  ] as const) {
+    const answer = await request.get(from, { maxRedirects: 0 });
+    expect([answer.status(), answer.headers().location], from).toEqual([307, to]);
+  }
+  await page.goto(`/courses/${id}-old-title/${lesson}`);
+  await expect(page).toHaveURL(new RegExp(`${full}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Branches" })).toBeVisible();
+  // A title without Latin letters leaves only the number.
+  const japanese = await request.get(`${coursePage("はじめてのプログラミング")}-x`, { maxRedirects: 0 });
+  expect(japanese.headers().location).toBe(coursePage("はじめてのプログラミング"));
+});
+
+test("what isn't public, or isn't there, is the same 404", async ({ page, request }) => {
+  const git = courseId("Intro to Git");
+  const lesson = lessonId("Intro to Git", "Branches");
+  const hidden = ["Draft about Git", "Taken down course about Git"];
+  const gone = [
+    ...hidden.map(coursePage),
+    lessonPage("Draft about Git", "Draft lesson"),
+    lessonPage("Taken down course about Git", "Old lesson"),
+    `/courses/${git}/${lessonId("Draft about Git", "Draft lesson")}`,
+    `/courses/${git}/${lessonId("Figma auto layout", "A button")}`,
+    `/courses/${courseId("Draft about Git")}/${lesson}`,
+    `/courses/${git}/999999`,
+    ...["999999", "0", "abc", "-1", `0${git}-x`, `${git}abc`, "99999999999", "..%2f"].flatMap((part) => [`/courses/${part}`, `/courses/${git}/${part}`]),
+  ];
+  for (const address of gone) {
+    const answer = await request.get(address, { maxRedirects: 0 });
+    expect(answer.status(), address).toBe(404);
+    expect(await answer.text(), address).not.toMatch(/about Git|Draft lesson|Old lesson/);
+  }
+  // Not readable addresses, so they may be refused before the site sees them.
+  for (const address of ["/courses/%00", `/courses/${git}/%00`, "/courses/%E0%A4%A", `/courses/${git}/%E0%A4%A`]) {
+    expect([400, 404], address).toContain((await request.get(address)).status());
+  }
+  const seen = new Set<string>();
+  for (const address of ["/courses/999999", ...hidden.map(coursePage)]) {
+    await page.goto(address);
+    await expect(page).toHaveTitle("Page not found · Patria Learn");
+    await expect(heading(page, "This page doesn't exist")).toBeVisible();
+    seen.add(await page.locator("body").innerText());
+  }
+  expect([...seen]).toHaveLength(1);
+});
+
+test("a lesson shows every kind of block, and copes with what it doesn't know", async ({ page }) => {
+  const course = "Lessons that test the reader";
+  const body = page.locator('[data-page="lesson"]');
+  await page.goto(lessonPage(course, "Every kind of block"));
+  await expect(page.getByRole("heading", { level: 2, name: "A heading" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "A smaller heading" })).toBeVisible();
+  await expect(body.locator("ol[start='3'] li")).toHaveText(["Third", "Fourth"]);
+  await expect(body.getByRole("link", { name: "a web link" })).toHaveAttribute("href", "https://git-scm.com/");
+  await expect(body.getByRole("link", { name: "an email link" })).toHaveAttribute("href", "mailto:hello@example.com");
+  await expect(body).not.toContainText("can't be shown");
+  await isSound(page, errors);
+
+  await page.goto(lessonPage(course, "A block from the future"));
+  await expect(body).toContainText(/Before the unknown block\.[\s\S]*This part can't be shown yet\.[\s\S]*Which command saves a snapshot\?[\s\S]*After the unknown block\./);
+
+  await page.goto(lessonPage(course, "A link that runs code"));
+  await expect(body).toContainText("Do not press here.");
+  await expect(body.getByRole("link", { name: "press here" })).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript" i]')).toHaveCount(0);
+
+  await page.goto(lessonPage(course, "Nothing at all"));
+  await expect(body).toContainText("This lesson is empty.");
+  await isSound(page, errors);
+});
+
+test("odd courses are shown as they are", async ({ page }) => {
+  await page.goto(coursePage("A course without lessons yet"));
+  await expect(page.locator('[data-page="course"]')).toContainText("No lessons yet.");
+  await expect(page.getByRole("link", { name: "Start course" })).toHaveCount(0);
+  await isSound(page, errors);
+
+  await page.goto(coursePage("A course with an empty chapter"));
+  await expect(page.locator('[data-page="course"]')).toContainText(/1\. First[\s\S]*2\. Last/);
+  await expect(page.locator("body")).not.toContainText("Nothing here yet");
+
+  await page.goto(coursePage('100% <b>&"quotes"'));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText('100% <b>&"quotes"');
+  await expect(page).toHaveTitle('100% <b>&"quotes" · Patria Learn');
+  await page.getByRole("link", { name: "Start course" }).click();
+  await expect(page.locator('[data-page="lesson"]')).toContainText("<img src=x onerror=alert(1)> is text here");
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+
+  // A hidden topic is named, but has nothing to link to.
+  await page.goto(coursePage("Reading a spreadsheet"));
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Data");
+  await expect(page.getByRole("link", { name: "Data", exact: true })).toHaveCount(0);
+
+  await page.goto(coursePage("A cover the kit does not know"));
+  const cover = () => page.locator('[data-page="course"] [aria-hidden="true"].overflow-hidden').first().innerHTML();
+  const unknown = await cover();
+  await page.goto(coursePage("Intro to Git"));
+  expect(unknown).toBe(await cover());
+  expect(errors).toEqual([]);
+});
+
+test("nothing is wider than the narrowest phone", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 320, height: 640 });
+  const long = 'A very long title that keeps going to see what a card, a page header and a breadcrumb do with it, including a word like Pneumonoultramicroscopicsilicovolcanoconiosisantidisestablishmentarianism';
+  const longLesson = "Pneumonoultramicroscopicsilicovolcanoconiosisantidisestablishmentarianism";
+  for (const address of [
+    "/",
+    "/?page=3",
+    `/?q=${longLesson.slice(0, 60)}`,
+    coursePage("Intro to Git"),
+    coursePage(long),
+    lessonPage("Intro to Git", "Your first commit"),
+    lessonPage(long, longLesson),
+    lessonPage("Lessons that test the reader", "Every kind of block"),
+    coursePage("はじめてのプログラミング"),
+  ]) {
+    await page.goto(address);
+    await expect(page.locator("[data-page]"), address).toBeVisible();
+    await isSound(page, errors);
+    // A card cuts off what doesn't fit, so look inside the cards too.
+    expect(await page.locator("article").evaluateAll((all) => all.filter((card) => card.scrollWidth > card.clientWidth).map((card) => card.textContent)), address).toEqual([]);
+  }
+});
+
+test("everything can be read without JavaScript", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(12);
+  await page.getByRole("link", { name: "Page 2" }).click();
+  await expect(cards(page)).toHaveCount(12);
+  await topic(page, "Backend").click();
+  await search(page, "intro");
+  await page.getByRole("link", { name: "Intro to Git" }).click();
+  await page.getByRole("link", { name: "Start course" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "What Git is" })).toBeVisible();
+  await page.getByRole("link", { name: "Next: Your first commit" }).click();
+  await expect(page.locator("pre").filter({ hasText: "git commit" }).first()).toBeVisible();
+  // A missing course needs JavaScript to say so (decision 8), but its status is right without.
+  expect((await page.goto(coursePage("Draft about Git")))?.status()).toBe(404);
+  await page.close();
+});

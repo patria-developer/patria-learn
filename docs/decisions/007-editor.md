@@ -25,6 +25,8 @@ Both passed the rest: five kinds of block by keyboard and by touch, undo, saving
 2. **Show lessons with our own renderer.** It checks every address, and shows the rest of a lesson when one block is unknown. Tiptap's own renderer lets a `javascript:` image address through.
 3. **Save only the YouTube video id,** never a whole address or embed code.
 4. **Ask for a description of each image.** The trial had none, and it was the only accessibility error.
+5. **Turn on the `code` mark.** The trial had it off, but lessons already use inline code. Without it, the content check refuses Intro to Git.
+6. **`packages/web/src/lesson-blocks.tsx` is the one renderer.** Add the image and video blocks there, with their kit parts.
 
 **Not tried:** real phones, Safari, Firefox, a real screen reader, and pasting from the real apps. W4 tries them.
 

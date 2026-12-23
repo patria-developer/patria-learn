@@ -19,7 +19,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 ## Ask the owner first
 
-- Before you start a new milestone. Milestone 1 hasn't started.
+- Before you start a new milestone. Milestone 2 hasn't started.
 - Before you push to GitHub or put anything online.
 - Before you release a version.
 - Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/` and `docs/trials/`.
@@ -39,7 +39,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 ## Commands
 
-You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once. It also turns on the Git hooks. For tests that open pages, run `bunx playwright install chromium --only-shell` once.
+You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). Run `bun install` once. It also turns on the Git hooks. For tests that open pages, run `bunx playwright install chromium --only-shell` once.
 
 | Command | What it does |
 |---|---|
@@ -47,8 +47,9 @@ You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once
 | `bun run up` | Builds and starts the whole site in Docker, at http://127.0.0.1:4100. `bun run down` stops it |
 | `bun run docs` | The docs and the progress board, at http://127.0.0.1:4180 |
 | `bun run check` | The automatic checks. Git runs them, and the tests, before every commit |
+| `bun run sample` | Puts "Intro to Git" and made-up courses into an empty database on your PC |
 | `bun run test` | The quick tests |
-| `bun run test:site` | Starts a throwaway copy of the site and clicks through it in light, dark and on a phone |
+| `bun run test:site` | Starts a throwaway copy of the site, fills it with the same courses and clicks through it in light, dark and on a phone |
 | `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last release's |
 | `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
 | `bun run release 0.2.0` | Releases a version |

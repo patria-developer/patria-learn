@@ -1,0 +1,152 @@
+import { createElement as h } from "react";
+import { renderToStaticMarkup as html } from "react-dom/server";
+import { describe, expect, test } from "vitest";
+import { LessonBlocks } from "./lesson-blocks";
+
+const show = (body: unknown) => html(h(LessonBlocks, { body }));
+const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+const tags = (markup: string) => [...markup.matchAll(/<([a-z0-9]+)\b/g)].map((match) => match[1]);
+const doc = (...content: unknown[]) => ({ type: "doc", content });
+const words = (value: string, ...marks: unknown[]) => ({ type: "text", text: value, marks });
+const node = (type: string, ...content: unknown[]) => ({ type, content });
+const p = (...content: unknown[]) => node("paragraph", ...content);
+const link = (href: unknown) => ({ type: "link", attrs: { href } });
+const notice = "This part can't be shown yet.";
+const empty = "This lesson is empty.";
+
+describe("blocks and marks", () => {
+  test("each block is its own element", () => {
+    const item = node("listItem", p(words("item")));
+    const body = doc(p(words("one"), { type: "hardBreak" }, words("two")), node("bulletList", item), node("orderedList", item), node("codeBlock", words("git add .\ngit status")));
+    const markup = show(body);
+    expect(tags(markup).filter((tag) => tag !== "div")).toEqual(["p", "br", "ul", "li", "p", "ol", "li", "p", "pre", "code"]);
+    expect(markup).toContain("<code>git add .\ngit status</code>");
+  });
+
+  test("a line break in a code block is a new line", () => {
+    expect(show(doc(node("codeBlock", words("a"), { type: "hardBreak" }, words("b"))))).toContain("<code>a\nb</code>");
+  });
+
+  test("a numbered list starts where it says", () => {
+    const list = (start: unknown) => show(doc({ type: "orderedList", attrs: { start }, content: [node("listItem", p(words("a")))] }));
+    expect(list(3)).toContain('start="3"');
+    for (const wrong of ["x", 1.5, {}, { toString: 1 }]) expect(list(wrong)).not.toContain("start=");
+  });
+
+  test("a callout holds its words", () => {
+    const markup = show(doc(node("callout", words("Watch out"))));
+    expect(markup).toContain("rounded-leaf");
+    expect(text(markup)).toBe("Watch out");
+  });
+
+  test("bold, italic and code", () => {
+    const markup = show(doc(p(words("b", { type: "bold" }), words("i", { type: "italic" }), words("c", { type: "code" }))));
+    expect(markup).toMatch(/<strong[^>]*>b<\/strong>/);
+    expect(markup).toMatch(/<em[^>]*>i<\/em>/);
+    expect(markup).toMatch(/<code[^>]*>c<\/code>/);
+  });
+
+  test("code keeps its other marks around it", () => {
+    expect(show(doc(p(words("c", { type: "bold" }, { type: "code" }))))).toMatch(/<strong[^>]*><code[^>]*>c<\/code><\/strong>/);
+  });
+
+  test.each([[1, "h2"], [2, "h2"], [3, "h3"], [6, "h3"], ["x", "h2"], [undefined, "h2"], [{ toString: 1 }, "h2"]])("a heading of level %s is an %s", (level, tag) => {
+    expect(tags(show(doc({ type: "heading", attrs: { level }, content: [words("T")] })))).toContain(tag);
+  });
+});
+
+describe("links", () => {
+  test.each(["https://git-scm.com/", "http://example.com/", "mailto:a@example.com"])("%s is a link", (href) => {
+    const markup = show(doc(p(words("here", link(href)))));
+    expect(markup).toContain(`href="${href}"`);
+    expect(markup).toContain('rel="nofollow noopener noreferrer"');
+  });
+
+  test("two link marks make one link, the first that is safe", () => {
+    const markup = show(doc(p(words("here", link("javascript:1"), link("https://a.example/"), link("https://b.example/")))));
+    expect(markup.match(/<a /g)).toHaveLength(1);
+    expect(markup).toContain('href="https://a.example/"');
+  });
+
+  test.each(["javascript:alert(1)", "data:text/html,<script>", "JaVaScRiPt:alert(1)", "java\tscript:alert(1)", " javascript:alert(1)", "/relative", "", 7, null])(
+    "%j leaves only the words",
+    (href) => {
+      const markup = show(doc(p(words("here", link(href)))));
+      expect(tags(markup)).not.toContain("a");
+      expect(text(markup)).toBe("here");
+    },
+  );
+});
+
+describe("what we don't know", () => {
+  test("a block says so and shows its text, and the rest shows", () => {
+    const markup = show(doc(node("table", words("cell "), words("two", { type: "bold" })), p(words("after"))));
+    expect(text(markup)).toBe(`${notice} cell two after`);
+    expect(markup).toMatch(/<strong[^>]*>two/);
+  });
+
+  test("loose text and paragraphs keep their order, and loose text shares a paragraph", () => {
+    const markup = show(doc(node("table", words("one "), words("two"), p(words("three")), words("four"))));
+    expect(text(markup)).toBe(`${notice} one two three four`);
+    expect(markup).toMatch(/<p[^>]*>one two<\/p>/);
+  });
+
+  test("an unknown node inside a line shows its own text", () => {
+    expect(text(show(doc(p({ type: "mention", text: "@sam" }))))).toBe(`${notice} @sam`);
+  });
+
+  test("a block with text of its own shows it", () => {
+    expect(text(show(doc({ type: "formula", text: "held" })))).toBe(`${notice} held`);
+  });
+
+  test("a block without text still says so", () => {
+    expect(text(show(doc({ type: "image", attrs: { src: "javascript:1" } })))).toBe(notice);
+  });
+
+  test.each([
+    ["a paragraph", p(node("mention", words("held")))],
+    ["a list item", node("bulletList", node("listItem", node("video", words("held"))))],
+    ["a list", node("bulletList", node("video", words("held")))],
+    ["a callout", node("callout", node("video", words("held")))],
+    ["a heading", node("heading", node("video", words("held")))],
+    ["a code block", node("codeBlock", node("video", words("held")))],
+  ])("also inside %s", (_, block) => {
+    const shown = text(show(doc(block)));
+    expect(shown).toContain(notice);
+    expect(shown).toContain("held");
+  });
+
+  test("inside a line it doesn't start a new paragraph", () => {
+    expect(tags(show(doc(p(node("mention", words("held")))))).filter((tag) => tag === "p")).toHaveLength(1);
+  });
+
+  test("an unknown mark, or one without a type, shows the plain text", () => {
+    expect(show(doc(p(words("plain", { type: "blink" }, {}, null))))).toMatch(/<p[^>]*>plain<\/p>/);
+  });
+});
+
+describe("hostile bodies", () => {
+  test.each([null, undefined, {}, "text", 3, [], doc(), { type: "doc", content: "x" }, { type: "paragraph", content: [words("x")] }, doc(p()), doc(p(words("  "))), doc(null, 4, "x"), doc(node("bulletList", node("listItem", p())))])(
+    "%j is an empty lesson",
+    (body) => {
+      expect(text(show(body))).toBe(empty);
+    },
+  );
+
+  test("wrong types anywhere don't throw", () => {
+    const body = doc({ type: "heading", attrs: null }, { type: "orderedList", content: {} }, p({ type: "text", text: 5 }, { type: "text", text: "ok", marks: "bold" }), { content: [null] });
+    expect(text(show(body))).toBe(`ok ${notice}`);
+  });
+
+  test.each([200, 50_000])("%i levels deep still shows the text at the bottom", (levels) => {
+    for (const type of ["bulletList", "paragraph", "mystery"]) {
+      let block: unknown = words("bottom");
+      for (let i = 0; i < levels; i++) block = node(type, block);
+      expect(text(show(doc(block)))).toContain("bottom");
+    }
+  });
+
+  test("markup in text stays text", () => {
+    expect(show(doc(p(words("<script>x</script>"))))).not.toContain("<script>");
+  });
+});

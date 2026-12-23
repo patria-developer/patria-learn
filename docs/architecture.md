@@ -76,14 +76,20 @@ On a PC there are separate copies of the whole setup, each with its own database
 | Table | What it holds | State |
 |---|---|---|
 | `topics` | The topic list an admin edits: name, position, hidden | Built. Starts with six topics |
-| `courses`, `chapters`, `lessons` | What authors write | Planned, R1 to R3 |
+| `courses` | What authors write: title, description, level, topic, cover, author's name, status (draft, published, unpublished) and when it was published | Built. Writing comes in W2 |
+| `chapters` | A course's chapters: title and position | Built |
+| `lessons` | A chapter's lessons: title, position and body | Built |
 | Members and sessions | Better Auth's own tables | Planned, W1 |
 | Images | Who uploaded what, and its size. The files are in the image storage | Planned, W5 |
 
 Rules:
 
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
-- A public page reads courses only through one shared "published courses" query, which can't return a draft. R1 makes it, in `packages/web/src/server/courses.ts`.
+- A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
+- The catalog shows the newest published course first, 12 a page.
+- Search looks at the title, description, level, author's name and topic. Every word has to be in one of them. Accents count.
+- A card shows the course's `author_name`. When W1 links a course to a member, that member's name wins.
+- On your PC, `bun run sample` puts "Intro to Git" and the made-up courses of `packages/web/sample-data.sql` into an empty database.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).
 
 ## Permissions
@@ -101,22 +107,29 @@ Checked on the server, in one place. If it isn't sure, it refuses.
 
 "Author" here is any signed-in member. An admin is also a member, and has an author's rights on their own courses. Admins are named in the server settings, so nobody can become one from the site.
 
-State: planned. W1 brings sign-in and P1 to P4 bring the rest.
+State: reading published courses is built, and nothing else can be read. W1 brings sign-in and P1 to P4 bring the rest.
 
 ## Page addresses
 
 | Address | Page | State |
 |---|---|---|
-| `/` | Catalog | Built, without courses. R1 adds them |
+| `/` | Catalog. `?topic=` takes a topic's number, `?q=` searches, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
-| Course and lesson pages | R1 decides the course address, because the cards in the catalog link to it. A link must keep working after the course is renamed | Planned, R2 and R3 |
+| `/courses/12-intro-to-git` | Course | Built |
+| `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
 
-## Open until R1
+Only the numbers find the page, so a link keeps working after a rename. [Decision 9](decisions/009-addresses.md)
 
-Settle these at the start of R1, and write the answers in this file:
+## Before members can write
 
-1. The address of a course.
-2. The columns of `courses`, and which of them search looks in.
-3. What a card shows as the author, because members only arrive with W1.
-4. How a builder gets a few courses into the database on their PC. `sample-data.sql` is only for the migration test, and the real sample course is R4.
+The tables above can stay as they are. These points get costly when they are decided late:
+
+1. **What is in the tables of a published course is what readers see at once.** So the server refuses to save by itself on a published course (W6, P2). Edits that aren't saved yet live somewhere else.
+2. **Save updates chapters and lessons, and never deletes and adds them again.** Their numbers are their addresses.
+3. **"Taken off by an admin" is a new column, and it comes with the Publish button (P1), not with the admin page (P4).** Otherwise going back a version lets an author publish again what an admin took off.
+4. **`created_at` and `updated_at` come before the first member writes (W2).** Added later, every older course shows the day of that release.
+5. **`author_name` has to stay filled in after W1 links a course to a member.** The version before it reads only that column. A member who changes their name, or leaves, needs both changed.
+6. **Take the character NUL and half an emoji out of a lesson before saving (W4).** The database refuses both, and a paste would stop the draft from saving.
+7. **A link in a lesson must not pretend to be another one (before P1).** Words such as `https://github.com` can lead to another site today. Show them without the link when they are an address on another site, and refuse an address with a user name in it.
+8. **P1 decides whether publishing again changes the date.** If it does, anyone can put an old course back on top of the catalog.

@@ -33,18 +33,38 @@ export function linux(command: string[], options: SpawnSyncOptions & { mayFail?:
   const result = spawnSync(program, args, { cwd: deploy, stdio: "inherit", maxBuffer: 1e9, ...rest });
   if (result.error) throw result.error;
   if (result.status !== 0 && !mayFail) {
-    if (result.stderr) console.error(String(result.stderr));
-    throw new Error(`"${command.join(" ")}" failed`);
+    // wsl says what is wrong with itself on stdout, in UTF-16.
+    const said = `${result.stdout ?? ""}${result.stderr ?? ""}`.replaceAll("\0", "").trim();
+    throw new Error([said, `"${command.join(" ")}" failed (${result.signal ?? result.status})`].filter(Boolean).join("\n"));
   }
   return result;
 }
 
+const composeCommand = (stack: Stack, version: string, args: string[]) => [
+  "env", `APP_VERSION=${version}`, `SETTINGS_FILE=${stack.settings}`,
+  "docker", "compose", "--progress", "quiet", "--project-name", stack.project, "--env-file", stack.settings, ...stack.files.flatMap((file) => ["--file", file]),
+  ...args,
+];
+
 export function compose(stack: Stack, version: string, ...args: string[]) {
-  return linux([
-    "env", `APP_VERSION=${version}`, `SETTINGS_FILE=${stack.settings}`,
-    "docker", "compose", "--progress", "quiet", "--project-name", stack.project, "--env-file", stack.settings, ...stack.files.flatMap((file) => ["--file", file]),
-    ...args,
-  ]);
+  return linux(composeCommand(stack, version, args));
+}
+
+/** Runs SQL in the stack's running database and returns the rows as psql prints them. All of it happens, or nothing. */
+export function sql(stack: Stack, version: string, text: string) {
+  const psql = ["psql", "--username=patria", "--dbname=patria", "--single-transaction", "--quiet", "--no-align", "--tuples-only", "--set=ON_ERROR_STOP=1"];
+  return String(linux(composeCommand(stack, version, ["exec", "-T", "db", ...psql]), { stdio: ["pipe", "pipe", "pipe"], input: text }).stdout).trim();
+}
+
+/** The settings of the site you build, with its database and image storage as seen from outside Docker. */
+export function devSettings() {
+  const settings = parseEnv(readFileSync(join(deploy, devStack.settings), "utf8"));
+  return {
+    ...settings,
+    // The ports are in deploy/compose.dev.yml.
+    DATABASE_URL: `postgres://patria:${settings.POSTGRES_PASSWORD}@127.0.0.1:4110/patria`,
+    S3_ENDPOINT: "http://127.0.0.1:4120",
+  };
 }
 
 /** Makes the settings file with random passwords. When it's there already, it only gets the settings that are new. */

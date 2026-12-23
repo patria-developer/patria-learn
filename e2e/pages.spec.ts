@@ -1,27 +1,33 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { courseId, isSound, watchErrors } from "./helpers";
 
-/** What every page must be: readable by everyone, no wider than the screen, and without errors. */
-async function isSound(page: Page, errors: string[]) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  expect(errors).toEqual([]);
-}
+const errors = watchErrors();
 
-let errors: string[];
-test.beforeEach(({ page }) => {
-  errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-});
-
-test("the catalog shows the topics and says there are no courses yet", async ({ page }) => {
+test("the catalog shows the topics and the newest courses", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("Patria Learn");
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
-  await expect(page.locator('[data-page="catalog"]')).toContainText(/Frontend\s*Backend\s*Mobile\s*Design\s*English\s*Other/);
-  await expect(page.getByRole("heading", { name: "No courses yet" })).toBeVisible();
+  // Hidden topics have no place in the filter.
+  await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link")).toHaveText(["All", "Frontend", "Backend", "Mobile", "Design", "English", "Bahasa Indonesia", "Other"]);
+  await expect(page.getByRole("searchbox", { name: "Search courses" })).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(12);
+  await expect(page.locator('[data-page="catalog"]')).toContainText("30 courses");
+  await isSound(page, errors);
+});
+
+test("a course page and a lesson page are sound", async ({ page }, { project }) => {
+  await page.goto(`/courses/${courseId("Intro to Git")}-intro-to-git`);
+  await expect(page.locator('[data-page="course"]')).toBeVisible();
+  await isSound(page, errors);
+  await page.getByRole("link", { name: "Start course" }).click();
+  await expect(page.locator('[data-page="lesson"]')).toBeVisible();
+  // On a phone the list of lessons is folded away.
+  const list = page.getByRole("navigation", { name: "Lessons" });
+  if (project.name === "phone") {
+    await expect(list).toBeHidden();
+    await page.getByText("All lessons").click();
+  }
+  await expect(list.locator('[aria-current="page"]')).toContainText("What Git is");
   await isSound(page, errors);
 });
 
@@ -54,14 +60,6 @@ test("the health page says which version runs and that everything works", async 
   const answer = await request.get("/api/health");
   expect(answer.status()).toBe(200);
   expect(await answer.json()).toEqual({ ok: true, version: process.env.SITE_VERSION ?? "dev", database: true, images: true });
-});
-
-test("the catalog can be read without JavaScript", async ({ browser, baseURL }) => {
-  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No courses yet" })).toBeVisible();
-  await page.close();
 });
 
 test("the first Tab offers to skip the header, and the focus follows", async ({ page }) => {
@@ -132,9 +130,10 @@ test("on a phone the list of lessons starts folded", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/kit");
   const layout = page.locator("#sidebar-layout .light");
-  await expect(layout.getByRole("link")).toHaveCount(0);
+  const lessons = layout.locator("li").getByRole("link");
+  await expect(lessons).toHaveCount(0);
   await layout.getByText("All lessons").click();
-  await expect(layout.getByRole("link")).not.toHaveCount(0);
+  await expect(lessons).not.toHaveCount(0);
 });
 
 test("the kit page fits the narrowest phone", async ({ page }) => {
@@ -158,4 +157,25 @@ test("in high contrast mode the focus and the chosen option can be seen", async 
   const dot = page.locator('#radio-group .light [role="radio"][aria-checked="true"] > *').first();
   expect(await dot.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe("4px");
   await page.close();
+});
+
+test("on a phone everything to tap is big enough, and a long title leaves room for the lesson", async ({ page }, { project }) => {
+  test.skip(project.name !== "phone", "only where people tap");
+  const low = (links: string) => page.locator(links).evaluateAll((all) => all.filter((link) => link.checkVisibility() && Math.round(link.getBoundingClientRect().height) < 44).map((link) => link.textContent));
+  await page.goto("/");
+  expect(await low('nav[aria-label="Topics"] a, nav[aria-label="Pages"] a')).toEqual([]);
+  // Below 16 px, Safari on an iPhone zooms in on the field.
+  await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "16px");
+
+  await page.goto(`/courses/${courseId("Intro to Git")}`);
+  await page.getByRole("link", { name: "Start course" }).click();
+  await page.getByText("All lessons").click();
+  await expect(page.getByRole("navigation", { name: "Lessons" })).toBeVisible();
+  expect(await low('summary, nav[aria-label="Lessons"] li a, nav[aria-label="Previous and next lesson"] a')).toEqual([]);
+
+  await page.goto("/?q=pneumono");
+  await page.locator("article a").click();
+  await page.getByRole("link", { name: "Start course" }).click();
+  await expect(page.locator('[data-page="lesson"]')).toBeVisible();
+  expect((await page.getByRole("navigation", { name: "Breadcrumb" }).boundingBox())!.height).toBeLessThan(80);
 });

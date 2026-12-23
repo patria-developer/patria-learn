@@ -31,12 +31,18 @@ The project runs locally and has its rules written down.
 
 Anyone can find a course and read it.
 
-- [ ] **R1** Catalog with topic filter and search
-- [ ] **R2** Course page
-- [ ] **R3** Lesson page with previous and next
-- [ ] **R4** "Intro to Git" as sample content
-- [ ] **R5** Phone layout
+- [x] **R1** Catalog with topic filter and search
+  - Proof: 100 quick tests run the course query and the addresses on a real Postgres. Some of them try to get a draft or an unpublished course out, with filters, searches and numbers, and can't. With each of 60 guards taken out, a test fails. On the real site a course is found with a topic, a search and the pages, over 30 courses.
+- [x] **R2** Course page
+  - Proof: opened in light, dark and on a phone without accessibility errors. A draft, an unpublished course and one that never existed give the same answer: status, headers, page and time were compared.
+- [x] **R3** Lesson page with previous and next
+  - Proof: the site tests read a course from its first lesson to "Finish course", also without JavaScript. Broken and hostile lessons still show, 50,000 levels deep too. Eight mistakes planted in a copy of the site, such as "Previous" leading to the catalog, each made a test fail.
+- [x] **R4** "Intro to Git" as sample content
+  - Proof: a reviewer followed all five lessons, command by command, in an empty folder with Git 2.54 on Windows. Every step worked in the order given. Not tried: a Mac, and GitHub itself.
+- [x] **R5** Phone layout
+  - Proof: measured at 390 px with touch: lesson rows, topics, page numbers and the previous and next buttons are 44 px high, and nothing is wider than the screen at 390 or 320 px. Tried in Chromium with a phone's size, not on a real phone.
 - [ ] **R6** First version on the server, at a test address
+  - Next: the owner chooses a VPS and a domain, and a GitHub account for the first push.
 
 ## M2. Write
 

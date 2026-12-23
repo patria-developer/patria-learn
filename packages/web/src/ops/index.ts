@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { settingsProblems } from "../server/settings";
 import { ensureBucket } from "./bucket";
 import { applyMigrations, missingMigrations } from "./migrations";
+import { addIntroToGit } from "./sample";
 import { smoke } from "./smoke";
 
 const migrations = resolve(process.env.MIGRATIONS_DIR ?? "drizzle");
@@ -31,6 +32,7 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
     return `Every migration of this version is in the database (${total}).`;
   },
   storage: () => ensureBucket(),
+  sample: () => addIntroToGit(),
   async smoke(address) {
     if (!address) throw new Error("Say which address to open: smoke http://nginx");
     return smoke(address);

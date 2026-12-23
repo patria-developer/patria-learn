@@ -10,6 +10,7 @@
     "dev": "bun scripts/dev.ts",
     "up": "bun scripts/up.ts",
     "down": "bun scripts/up.ts down",
+    "sample": "bun scripts/sample.ts",
     "docs": "bun scripts/docs-server.ts",
     "check": "bun scripts/check.ts",
     "test": "vitest run",
