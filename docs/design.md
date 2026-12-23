@@ -1,0 +1,36 @@
+# Design
+
+The look is called **Classroom**: calm, bright and friendly, in light and dark. It comes from the Patria Developer logo.
+
+Everything visual lives in the kit, `packages/platform-kit`. Pages only choose which parts to use.
+
+## The rules
+
+1. **Pages never style their own parts.** No color codes, no class names, no home-made buttons outside the kit.
+2. **Something missing?** Add it to the kit first, then use it.
+3. **The kit only knows how things look.** It never loads data and never depends on the site.
+4. **Every part has a live preview** on the `/kit` page, in light and dark. That page is the reference. The moodboard was only the starting point.
+
+## The shape
+
+- **The leaf corner** (three round corners, one sharp) comes from the logo. It marks the one main thing: the primary button, a course card, the current lesson, a callout. Everything else has plain round corners.
+- **One primary button per screen.** The others are outline or ghost.
+- **Color never carries meaning alone.** A status has a word next to it.
+
+## Every screen has four more states
+
+| State | What it says |
+|---|---|
+| Empty | What will be here, and the one thing you can do about it |
+| Loading | Nothing in words. A grey shape of what's coming |
+| Error | What didn't work and what to do next. Never a code or a stack trace |
+| Refused | What you can't open, and who can |
+
+## How we word things
+
+- Short, plain sentences. Write for someone who has never used the site.
+- Buttons say what happens: "Publish", "Save draft". Not "OK" or "Submit".
+- Messages are true. Don't say "Saved" before it is.
+- Use the names in [product.md](product.md). A lesson is never an article.
+- No exclamation marks, no "Oops", no blame.
+- Capital letter on the first word only: "Write a course".

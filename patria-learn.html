@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patria Learn: concept</title>
+<meta name="description" content="Patria Learn: Patria Developer members write free courses, publish them, and anyone can read them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F5F7FA;
+  --surface: #FFFFFF;
+  --ink: #172231;
+  --muted: #4D5868;
+  --line: #D6DCE4;
+  --soft: #EBEFF4;
+  --mark: #FFE34D;
+  --mark-ink: #172231;
+  --ok: #1B7A50;
+  --focus: #2B5FD9;
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #11161E;
+    --surface: #18202B;
+    --ink: #E6EBF2;
+    --muted: #A3AEBD;
+    --line: #2E3947;
+    --soft: #1F2935;
+    --mark: #E8C93A;
+    --mark-ink: #11161E;
+    --ok: #5CC593;
+    --focus: #7FA6FF;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.65 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+h2[tabindex="-1"]:focus { outline: none; }
+
+/* layout */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  border-right: 1px solid var(--line);
+  padding: 28px 20px 28px 24px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+.brand { font: 800 21px/1.1 var(--display); letter-spacing: -0.01em; }
+.brand small { display: block; font: 400 14px/1.4 var(--body); color: var(--muted); margin-top: 4px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; text-decoration: none; font-size: 15px; color: var(--muted); }
+.toc a:hover { background: var(--soft); color: var(--ink); }
+.toc a[aria-current="location"] { background: var(--soft); color: var(--ink); font-weight: 700; }
+.tick { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; }
+.tick svg { width: 11px; height: 11px; opacity: 0; }
+.toc li.done .tick { background: var(--ok); border-color: var(--ok); }
+.toc li.done .tick svg { opacity: 1; }
+.topbar { display: none; }
+
+main { padding: 0 56px 120px; width: 100%; max-width: 1080px; margin-inline: auto; }
+
+/* hero */
+.hero { padding: 64px 0 48px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; align-items: center; border-bottom: 1px solid var(--line); }
+.hero h1 { font: 800 clamp(44px, 6vw, 68px)/0.98 var(--display); letter-spacing: -0.025em; margin: 0 0 18px; }
+.hero .lead { font-size: 21px; line-height: 1.5; margin: 0 0 20px; max-width: 30ch; }
+.meta { font-size: 15px; color: var(--muted); margin: 0; }
+.flow { width: 100%; max-width: 340px; height: auto; justify-self: center; }
+.flow text { font-family: var(--body); }
+
+/* sections */
+section { padding: 56px 0 8px; }
+h2 { font: 700 32px/1.15 var(--display); letter-spacing: -0.015em; margin: 0 0 16px; }
+h3 { font: 700 20px/1.3 var(--display); margin: 0 0 6px; }
+section p, section ul { max-width: 64ch; }
+.note { color: var(--muted); font-size: 16px; }
+
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 28px 0 0; max-width: 64ch; }
+.roles div { padding: 18px 20px; }
+.roles div + div { border-left: 1px solid var(--line); }
+.roles b { display: block; font: 700 18px/1.3 var(--display); margin-bottom: 4px; }
+.roles p { margin: 0; font-size: 16px; color: var(--muted); }
+
+.features { list-style: none; padding: 0; margin: 20px 0 0; border-top: 1px solid var(--line); }
+.features li { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.features li.core { background: color-mix(in srgb, var(--mark) 24%, transparent); margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+.pill { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: var(--mark); color: var(--mark-ink); margin-left: 8px; vertical-align: 2px; }
+
+.mock { display: grid; grid-template-columns: 220px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; margin-top: 24px; max-width: 760px; font-size: 15px; line-height: 1.5; }
+.mock-side { border-right: 1px solid var(--line); padding: 16px; background: var(--soft); }
+.mock-course { display: block; font: 700 16px/1.3 var(--display); margin-bottom: 4px; }
+section .mock-ch { margin: 14px 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.mock-side ol { list-style: none; padding: 0; margin: 0; }
+.mock-side li { padding: 5px 8px; border-radius: 6px; }
+.mock-side li.on { background: var(--mark); color: var(--mark-ink); font-weight: 700; }
+.mock-main { padding: 20px 24px; }
+.mock-crumb { font-size: 13px; color: var(--muted); }
+.mock-main h3 { margin: 2px 0 14px; }
+.bar { height: 10px; border-radius: 5px; background: var(--soft); margin-bottom: 9px; }
+.code { margin: 14px 0; padding: 10px 14px; border-radius: 8px; background: #172231; color: #E6EBF2; border: 1px solid var(--line); font: 14px/1.4 ui-monospace, Consolas, monospace; }
+.mock-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.mock-nav span:last-child { color: var(--ink); font-weight: 700; }
+
+.chips { list-style: none; padding: 0; margin: 18px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 5px 14px; font-size: 15px; color: var(--muted); }
+
+.rules { display: grid; gap: 22px; margin-top: 22px; max-width: 64ch; }
+.rules p { margin: 0; }
+
+.questions { padding-left: 22px; }
+.questions li { margin-bottom: 10px; }
+
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+/* responsive */
+@media (max-width: 980px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 20; background: var(--paper); transform: translateX(-102%); transition: transform .25s ease; visibility: hidden; }
+  .side.open { transform: none; visibility: visible; box-shadow: 0 0 0 100vmax rgba(10, 14, 20, .45); }
+  .topbar { display: flex; position: sticky; top: 0; z-index: 10; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .topbar b { font: 800 17px/1 var(--display); }
+  .topbar button { font: 700 14px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 9px 14px; cursor: pointer; }
+  html { scroll-padding-top: 72px; }
+  main { padding: 0 24px 96px; }
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 36px; gap: 28px; }
+  .flow { justify-self: start; max-width: 300px; }
+}
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  main { padding: 0 18px 80px; }
+  h2 { font-size: 27px; }
+  .roles { grid-template-columns: minmax(0, 1fr); }
+  .roles div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .mock { grid-template-columns: minmax(0, 1fr); }
+  .mock-side { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+@media print { .side, .topbar { display: none !important; } .shell { display: block; } main { max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <b>Patria Learn</b>
+  <button type="button" id="navToggle" aria-controls="side" aria-expanded="false">Contents</button>
+</div>
+
+<div class="shell">
+  <aside class="side" id="side" aria-label="Contents">
+    <div class="brand">Patria Learn<small>Concept draft</small></div>
+    <nav class="toc">
+      <ol id="toc">
+        <li data-for="idea"><a href="#idea"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>The idea</a></li>
+        <li data-for="shape"><a href="#shape"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>How a course looks</a></li>
+        <li data-for="v1"><a href="#v1"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>What's in v1</a></li>
+        <li data-for="later"><a href="#later"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Not yet</a></li>
+        <li data-for="rules"><a href="#rules"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Ground rules</a></li>
+        <li data-for="ask"><a href="#ask"><span class="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>What we need to know</a></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <main id="main">
+    <header class="hero">
+      <div>
+        <h1>Patria Learn</h1>
+        <p class="lead">Members write free courses and publish them. Anyone can read them.</p>
+        <p class="meta">Concept draft. Tell us what you think in the group.</p>
+      </div>
+      <svg class="flow" viewBox="0 0 300 300" role="img" aria-label="How it works: a member writes a course, publishes it to the course list, and anyone can read it without signing in.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+        <g style="color: var(--muted)" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M150 70 V 110" marker-end="url(#arr)"/>
+          <path d="M150 188 V 228" marker-end="url(#arr)"/>
+        </g>
+        <rect x="20" y="4" width="260" height="64" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="150" y="31" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">Write</text>
+        <text x="150" y="52" text-anchor="middle" font-size="14" fill="var(--muted)">a member writes a course</text>
+        <rect x="20" y="118" width="260" height="64" rx="10" fill="var(--mark)" stroke="var(--mark)" stroke-width="1.5"/>
+        <text x="150" y="145" text-anchor="middle" font-size="16" font-weight="700" fill="var(--mark-ink)">Publish</text>
+        <text x="150" y="166" text-anchor="middle" font-size="14" fill="var(--mark-ink)">it shows up on the course list</text>
+        <rect x="20" y="232" width="260" height="64" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="150" y="259" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">Read</text>
+        <text x="150" y="280" text-anchor="middle" font-size="14" fill="var(--muted)">anyone, no sign-in needed</text>
+      </svg>
+    </header>
+
+    <section id="idea">
+      <h2>The idea</h2>
+      <p>Plenty of people in Patria know something worth teaching. Right now it ends up in a chat thread that's gone in a week.</p>
+      <p>Patria Learn gives it a home. You write a course, hit publish, and it's on the list for everyone. That's the whole first version.</p>
+      <div class="roles">
+        <div><b>Author</b><p>Any member. Signs in, writes a course, publishes it.</p></div>
+        <div><b>Reader</b><p>Anyone. Opens a course and reads it. No account.</p></div>
+      </div>
+    </section>
+
+    <section id="shape">
+      <h2>How a course looks</h2>
+      <p>Like Dicoding or any other course site. A course is split into chapters, each chapter has a few lessons, and you read them in order.</p>
+      <div class="mock" role="img" aria-label="Example of a course page: a lesson list on the left grouped by chapter, the current lesson on the right with text, a code block, and previous and next buttons.">
+        <div class="mock-side">
+          <b class="mock-course">Intro to Git</b>
+          <p class="mock-ch">1. Getting started</p>
+          <ol><li>What Git is</li><li class="on">Your first commit</li></ol>
+          <p class="mock-ch">2. Working with others</p>
+          <ol><li>Branches</li><li>Pull requests</li></ol>
+        </div>
+        <div class="mock-main">
+          <span class="mock-crumb">Chapter 1, lesson 2</span>
+          <h3>Your first commit</h3>
+          <div class="bar" style="width: 94%"></div>
+          <div class="bar" style="width: 88%"></div>
+          <div class="bar" style="width: 60%"></div>
+          <div class="code">git commit -m "first commit"</div>
+          <div class="bar" style="width: 90%"></div>
+          <div class="bar" style="width: 72%"></div>
+          <div class="mock-nav"><span>Previous: What Git is</span><span>Next: Branches</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v1">
+      <h2>What's in v1</h2>
+      <ul class="features">
+        <li>Sign in with Google (only to write)</li>
+        <li>Write lessons in an editor like Notion: type / to add a heading, code, an image, a YouTube video or a callout</li>
+        <li>Split a course into chapters and lessons, and drag to reorder them</li>
+        <li>A course page: cover, short description, level, topic, chapter list</li>
+        <li>Save as a draft until it's ready</li>
+        <li class="core">Publish it <span class="pill">core</span></li>
+        <li class="core">A catalog anyone can open, filtered by topic: frontend, backend, mobile, design, English and more <span class="pill">core</span></li>
+        <li class="core">Read lesson by lesson, with the lesson list and next and previous buttons <span class="pill">core</span></li>
+        <li>Edit or unpublish your own course</li>
+      </ul>
+      <p class="note">If time runs short, the editor gets simpler. Publish and read stay.</p>
+    </section>
+
+    <section id="later">
+      <h2>Not yet</h2>
+      <p>None of these are needed to find out whether people will write and read:</p>
+      <ul class="chips">
+        <li>Tasks and reviews</li><li>Progress tracking</li><li>Comments</li><li>Certificates</li><li>Badges</li>
+        <li>Quizzes</li><li>Leaderboards</li><li>Video hosting</li><li>Mobile app</li>
+      </ul>
+      <p>We'll add one when two people ask for it.</p>
+    </section>
+
+    <section id="rules">
+      <h2>Ground rules</h2>
+      <div class="rules">
+        <div><h3>Any member can publish</h3><p>No approval step. If a course is broken or spam, an admin unpublishes it.</p></div>
+        <div><h3>Your course is yours</h3><p>Only you can edit or unpublish it.</p></div>
+        <div><h3>Build it when two people ask</h3><p>The first time someone needs something extra, we do it by hand.</p></div>
+      </div>
+    </section>
+
+    <section id="ask">
+      <h2>What we need to know</h2>
+      <p>A course site with no courses is nothing. Before anyone writes code, we'd like to hear:</p>
+      <ol class="questions">
+        <li>What could you teach in five or so short lessons?</li>
+        <li>Would you write it in the next month?</li>
+        <li>What do you want someone else to write?</li>
+      </ol>
+      <footer>Patria Learn, concept draft for the Patria Developer community.</footer>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  const ids = ["idea", "shape", "v1", "later", "rules", "ask"];
+  const read = new Set();
+  function render() {
+    document.querySelectorAll("#toc li").forEach(li => {
+      const done = read.has(li.dataset.for);
+      li.classList.toggle("done", done);
+      const a = li.querySelector("a");
+      if (done) a.setAttribute("aria-label", a.textContent.trim() + " (read)"); else a.removeAttribute("aria-label");
+    });
+  }
+  const ends = ids.map(id => {
+    const s = document.createElement("span");
+    s.setAttribute("aria-hidden", "true");
+    s.dataset.section = id;
+    s.style.display = "block";
+    s.style.height = "1px";
+    document.getElementById(id).appendChild(s);
+    return s;
+  });
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) read.add(e.target.dataset.section); });
+      render();
+    });
+    ends.forEach(s => io.observe(s));
+    const links = new Map([...document.querySelectorAll("#toc a")].map(a => [a.getAttribute("href").slice(1), a]));
+    const spy = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        links.forEach(a => a.removeAttribute("aria-current"));
+        const a = links.get(e.target.id);
+        if (a) a.setAttribute("aria-current", "location");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    ids.forEach(id => spy.observe(document.getElementById(id)));
+  }
+  window.addEventListener("scroll", () => {
+    if (window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 2) return;
+    ends.forEach(s => { if (s.getBoundingClientRect().top < window.innerHeight) read.add(s.dataset.section); });
+    render();
+  }, { passive: true });
+
+  const side = document.getElementById("side");
+  const toggle = document.getElementById("navToggle");
+  const main = document.getElementById("main");
+  function setOpen(open) {
+    side.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    main.inert = open;
+    if (open) { const first = side.querySelector("a"); if (first) first.focus(); }
+  }
+  toggle.addEventListener("click", () => setOpen(!side.classList.contains("open")));
+  side.addEventListener("click", e => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    if (side.classList.contains("open")) setOpen(false);
+    const h = document.querySelector(a.getAttribute("href") + " h2");
+    if (h) { h.setAttribute("tabindex", "-1"); requestAnimationFrame(() => h.focus({ preventScroll: true })); }
+  });
+  document.addEventListener("click", e => {
+    if (side.classList.contains("open") && !side.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && side.classList.contains("open")) { setOpen(false); toggle.focus(); } });
+  render();
+})();
+</script>
+</body>
+</html>

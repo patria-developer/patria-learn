@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patria Learn: building plan</title>
+<meta name="description" content="Milestones, features, docs, principles and tech stack for Patria Learn v1.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 640 640%27%3E%3Crect width=%27640%27 height=%27640%27 rx=%27100%27 fill=%27%234254A6%27/%3E%3Cpath d=%27M198 385V229a90 90 0 0 1 90-90h110a46 46 0 0 1 46 46v114a86 86 0 0 1-86 86z%27 fill=%27%2324B9FD%27/%3E%3Cpath d=%27M198 453a44 44 0 0 1 44-44h78v82a40 40 0 0 1-40 40h-42a40 40 0 0 1-40-40z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #F6F7FB; --fg: #161B33; --card: #FFFFFF; --primary: #4254A6; --on-primary: #FFFFFF;
+  --muted: #EEF1F7; --muted-fg: #565E76; --accent: #E1F4FF; --on-accent: #0B4F75; --border: #E1E5EE; --box: #8791AE; --ring: #4254A6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14182B; --fg: #E9ECF7; --card: #1C2239; --primary: #9DABF2; --on-primary: #10142A;
+    --muted: #242B47; --muted-fg: #A9B1CE; --accent: #1D4060; --on-accent: #CDEDFF; --border: #323A5B; --box: #7682B0; --ring: #24B9FD;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.65 "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin: 0; }
+p { margin: 0; }
+code { font: 0.88em ui-monospace, Consolas, monospace; background: var(--muted); padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a { color: inherit; text-underline-offset: 3px; }
+
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); max-width: 1180px; margin-inline: auto; }
+nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 40px 16px 40px 28px; }
+nav b { display: block; font-size: 16px; font-weight: 800; margin: 0 0 14px 10px; }
+nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav a { display: block; padding: 6px 10px; border-radius: 7px; font-size: 15px; color: var(--muted-fg); text-decoration: none; }
+nav a:hover { background: var(--muted); color: var(--fg); }
+main { padding: 40px 40px 120px; min-width: 0; }
+
+header h1 { font-size: clamp(38px, 6vw, 60px); margin-bottom: 14px; }
+header .lead { font-size: 20px; line-height: 1.5; max-width: 46ch; }
+.ask { margin-top: 28px; padding: 22px 24px; background: var(--primary); color: var(--on-primary); border-radius: 18px 18px 18px 4px; }
+.ask h2 { font-size: 21px; margin-bottom: 10px; }
+.ask ul { margin: 0; padding-left: 20px; }
+.ask li + li { margin-top: 6px; }
+.ask p { margin-top: 12px; }
+
+section { padding-top: 60px; }
+section > h2 { font-size: 31px; margin-bottom: 10px; }
+.intro { color: var(--muted-fg); max-width: 64ch; margin-bottom: 22px; }
+
+.ms { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; }
+.ms + .ms { margin-top: 14px; }
+.ms h3 { font-size: 20px; }
+.ms .goal { color: var(--muted-fg); font-size: 15.5px; margin-top: 4px; }
+.todo { list-style: none; margin: 14px 0 0; padding: 0; }
+.todo li { display: grid; grid-template-columns: 18px 32px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 0; }
+.todo li + li { border-top: 1px solid var(--border); }
+.todo .box { width: 17px; height: 17px; border: 1.5px solid var(--box); border-radius: 5px; align-self: center; }
+.todo .id { font: 600 13px/1 ui-monospace, Consolas, monospace; color: var(--muted-fg); }
+
+.not { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.not li { background: var(--muted); color: var(--muted-fg); border-radius: 99px; padding: 4px 14px; font-size: 15px; }
+
+.run { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 26px; }
+.hop { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.hop b, .hop span { display: block; line-height: 1.4; }
+.hop span { font-size: 14.5px; color: var(--muted-fg); }
+.vps { grid-column: 1 / -1; background: var(--muted); border: 1.5px solid var(--primary); border-radius: 18px 18px 18px 4px; padding: 16px; }
+.vps > b { display: block; margin-bottom: 12px; }
+.in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.run > .hop:last-child { grid-column: 1 / -1; }
+
+dl { margin: 0; }
+.docs > div { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 6px 20px; padding: 13px 0; border-top: 1px solid var(--border); align-items: baseline; }
+.docs dd { margin: 0; }
+.aside { margin-top: 18px; padding: 14px 18px; background: var(--accent); color: var(--on-accent); border-radius: 14px 14px 14px 3px; font-size: 16px; max-width: 70ch; }
+
+.note { margin: 20px 0 0; max-width: 70ch; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; }
+.note figcaption { font-size: 15px; color: var(--muted-fg); margin-bottom: 10px; }
+.note ul { margin: 0; padding-left: 20px; }
+.note li + li { margin-top: 6px; }
+
+.rules { margin: 0; padding-left: 28px; max-width: 68ch; }
+.rules li { padding: 5px 0 5px 6px; }
+.rules li::marker { font-weight: 700; color: var(--primary); }
+
+.dec > div { display: grid; grid-template-columns: 34px 170px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--border); align-items: baseline; }
+.dec .n { font-weight: 800; color: var(--primary); }
+.dec dt { font-weight: 700; }
+.dec dd { margin: 0; }
+.dec .why { display: block; color: var(--muted-fg); font-size: 15.5px; margin-top: 3px; }
+.dec .you { display: table; margin-top: 5px; font-size: 13px; font-weight: 700; line-height: 1.3; padding: 3px 9px; border-radius: 99px; background: var(--accent); color: var(--on-accent); }
+
+.open { margin: 0; padding-left: 22px; max-width: 68ch; }
+.open li + li { margin-top: 10px; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 14.5px; color: var(--muted-fg); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav { position: static; height: auto; padding: 20px 20px 0; }
+  nav b { margin-left: 0; margin-bottom: 8px; }
+  nav ul { display: flex; flex-wrap: wrap; gap: 6px; }
+  nav a { background: var(--muted); padding: 8px 12px; font-size: 14px; }
+  main { padding: 32px 20px 90px; }
+}
+@media (max-width: 620px) {
+  .in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body { font-size: 16px; }
+  .ms { padding: 18px 16px; }
+  .docs > div { grid-template-columns: minmax(0, 1fr); }
+  .dec > div { grid-template-columns: 28px minmax(0, 1fr); }
+  .dec dd { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Contents">
+    <b>Patria Learn</b>
+    <ul>
+      <li><a href="#milestones">Milestones</a></li>
+      <li><a href="#stack">Tech stack</a></li>
+      <li><a href="#product">Product decisions</a></li>
+      <li><a href="#kit">Platform kit</a></li>
+      <li><a href="#principles">Principles</a></li>
+      <li><a href="#docs">Docs</a></li>
+      <li><a href="#releases">Releases</a></li>
+      <li><a href="#unknown">Not known yet</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Building plan</h1>
+      <p class="lead">A member writes a course, publishes it, and anyone can read it. The look is Classroom, in light and dark.</p>
+      <div class="ask">
+        <h2>Before building</h2>
+        <p style="margin-top: 0">This is the plan from before building started. The progress board shows where things stand now.</p>
+        <p style="margin-bottom: 6px"><b>Needed later:</b></p>
+        <ul>
+          <li>A GitHub account, before the first push (15)</li>
+          <li>A VPS and a domain, before R6 (18)</li>
+          <li>A sign-in key from Google, before W1</li>
+        </ul>
+      </div>
+    </header>
+
+    <section id="milestones">
+      <h2>Milestones</h2>
+      <p class="intro">Each line becomes one checkbox on the progress board. Nothing has started yet.</p>
+
+      <div class="ms"><h3>M0. Foundation</h3><p class="goal">The project runs on your PC and has its rules written down.</p>
+        <ul class="todo">
+          <li><span class="box"></span><span class="id">F1</span><span>Docs</span></li>
+          <li><span class="box"></span><span class="id">F2</span><span>Progress board</span></li>
+          <li><span class="box"></span><span class="id">F3</span><span>Platform kit: Classroom colors and components, in light and dark</span></li>
+          <li><span class="box"></span><span class="id">F4</span><span>App skeleton that uses the kit</span></li>
+          <li><span class="box"></span><span class="id">F5</span><span>Automatic checks: every change has its note, and all styling comes from the kit</span></li>
+          <li><span class="box"></span><span class="id">F6</span><span>Editor trial: Tiptap against BlockNote</span></li>
+          <li><span class="box"></span><span class="id">F7</span><span>Docker setup: app, database and image storage start with one command</span></li>
+          <li><span class="box"></span><span class="id">F8</span><span>Release command, tried on your PC: back up, migrate, check, go back</span></li>
+        </ul></div>
+
+      <div class="ms"><h3>M1. Read</h3><p class="goal">Anyone can find a course and read it.</p>
+        <ul class="todo">
+          <li><span class="box"></span><span class="id">R1</span><span>Catalog with topic filter and search</span></li>
+          <li><span class="box"></span><span class="id">R2</span><span>Course page (missing from the UI kit today)</span></li>
+          <li><span class="box"></span><span class="id">R3</span><span>Lesson page with previous and next</span></li>
+          <li><span class="box"></span><span class="id">R4</span><span>"Intro to Git" as sample content</span></li>
+          <li><span class="box"></span><span class="id">R5</span><span>Phone layout</span></li>
+          <li><span class="box"></span><span class="id">R6</span><span>First version on your VPS, at a test address</span></li>
+        </ul></div>
+
+      <div class="ms"><h3>M2. Write</h3><p class="goal">A member can write a whole course.</p>
+        <ul class="todo">
+          <li><span class="box"></span><span class="id">W1</span><span>Sign in with Google</span></li>
+          <li><span class="box"></span><span class="id">W2</span><span>Create a course: title, description, level, topic, cover</span></li>
+          <li><span class="box"></span><span class="id">W3</span><span>Add, rename, delete and drag chapters and lessons</span></li>
+          <li><span class="box"></span><span class="id">W4</span><span>Editor with a <code>/</code> menu: heading, code, image, YouTube, callout</span></li>
+          <li><span class="box"></span><span class="id">W5</span><span>Image upload, with limits</span></li>
+          <li><span class="box"></span><span class="id">W6</span><span>Drafts save by themselves</span></li>
+        </ul></div>
+
+      <div class="ms"><h3>M3. Publish</h3><p class="goal">A finished course goes public, and stays under its author's control.</p>
+        <ul class="todo">
+          <li><span class="box"></span><span class="id">P1</span><span>Publish and unpublish</span></li>
+          <li><span class="box"></span><span class="id">P2</span><span>Edit a published course</span></li>
+          <li><span class="box"></span><span class="id">P3</span><span>"My courses" list</span></li>
+          <li><span class="box"></span><span class="id">P4</span><span>Admin page: newest courses with unpublish, and topics to add, rename or hide</span></li>
+        </ul></div>
+
+      <div class="ms"><h3>M4. Launch</h3><p class="goal">It's safe to share, and there's something to read.</p>
+        <ul class="todo">
+          <li><span class="box"></span><span class="id">L1</span><span>Empty, error and "not allowed" screens</span></li>
+          <li><span class="box"></span><span class="id">L2</span><span>Link previews and search engines</span></li>
+          <li><span class="box"></span><span class="id">L3</span><span>Nightly backup outside the VPS, with one restore tested</span></li>
+          <li><span class="box"></span><span class="id">L4</span><span>Three real courses by members</span></li>
+          <li><span class="box"></span><span class="id">L5</span><span>An alert when the site goes down, and automatic security updates on the VPS</span></li>
+          <li><span class="box"></span><span class="id">L6</span><span>Privacy page</span></li>
+          <li><span class="box"></span><span class="id">L7</span><span>Open to everyone</span></li>
+        </ul></div>
+
+      <h3 style="font-size: 20px; margin: 32px 0 12px">Not in v1</h3>
+      <ul class="not"><li>Progress tracking</li><li>Comments</li><li>Certificates</li><li>Badges</li><li>Quizzes</li><li>Leaderboards</li><li>Video hosting</li><li>Mobile app</li><li>Co-authors</li></ul>
+    </section>
+
+    <section id="stack">
+      <h2>Tech stack</h2>
+      <p class="intro"><b>The rule:</b> build against standards, not vendors. Changing the database host, image storage or server means changing settings, not code.</p>
+      <div class="run">
+        <div class="hop"><b>Visitor</b><span>opens your domain</span></div>
+        <div class="hop"><b>Cloudflare</b><span>DNS, HTTPS and caching</span></div>
+        <div class="vps"><b>Your VPS, all in Docker</b>
+          <div class="in"><div class="hop"><b>nginx</b><span>the only way in</span></div><div class="hop"><b>App</b><span>Next.js</span></div><div class="hop"><b>Database</b><span>Postgres</span></div><div class="hop"><b>Images</b><span>S3-compatible</span></div></div>
+        </div>
+        <div class="hop"><b>Backup</b><span>every night, outside the VPS</span></div>
+      </div>
+      <dl class="dec">
+        <div><span class="n">1</span><dt>App</dt><dd>Next.js 16 with TypeScript, in one container<span class="why">No separate backend. Next.js says Docker supports all its features.</span></dd></div>
+        <div><span class="n">2</span><dt>Look</dt><dd>Tailwind 4 and shadcn<span class="why">The UI kit already gives us the theme code.</span></dd></div>
+        <div><span class="n">3</span><dt>Editor</dt><dd>Tiptap<span class="why">We build the <code>/</code> menu ourselves. BlockNote has that menu built in but is still version 0.59, so M0 tries both.</span></dd></div>
+        <div><span class="n">4</span><dt>Database</dt><dd>Any Postgres. By default, the official Postgres container on your VPS.<span class="why">The app only knows a connection address. Drizzle handles the tables and changes to them.</span></dd></div>
+        <div><span class="n">5</span><dt>Sign-in</dt><dd>Google only, using Better Auth<span class="why">Not every member is a programmer, so GitHub isn't needed. Accounts stay in our own database, and another option can be added later.</span></dd></div>
+        <div><span class="n">6</span><dt>Images</dt><dd>Any S3-compatible storage. By default, a SeaweedFS container on your VPS.<span class="why">MinIO, the usual choice, was archived in 2026. Uploads and downloads go through the app, so the storage is never open to the internet. Videos stay on YouTube.</span></dd></div>
+        <div><span class="n">7</span><dt>Hosting</dt><dd>One VPS running Docker Compose, with nginx in front of the app and your domain on Cloudflare<span class="why">nginx only accepts web traffic that comes through Cloudflare. The app, database and image storage have no open ports. If you ever leave Cloudflare, nginx stays.</span></dd></div>
+        <div><span class="n">8</span><dt>Tools</dt><dd>Bun, Vitest and Playwright<span class="why">Vitest tests the logic and Playwright clicks through the real pages. Docker runs on a PC and on the server, so both places use the same setup.</span></dd></div>
+        <div><span class="n">16</span><dt>Releases</dt><dd>GitHub builds the app image, and the VPS only downloads it<span class="why">One command does the whole release, and it goes back to the previous version if a check fails. See <a href="#releases">Releases</a>.</span></dd></div>
+        <div><span class="n">17</span><dt>Backups</dt><dd>Database and images, every night, to storage outside the VPS<span class="why">If the VPS dies, everything on it dies too. We test a restore before launch.</span></dd></div>
+        <div><span class="n">18</span><dt>VPS and domain<span class="you">Chosen later</span></dt><dd>Choose the size after M0<span class="why">How much memory the whole setup uses is measured first, so the server is neither too big nor too small.</span></dd></div>
+      </dl>
+      <p class="aside">The tradeoff: with your own VPS, backups, security updates and downtime are ours to handle. That's why L3 and L5 are on the list.</p>
+    </section>
+
+    <section id="product">
+      <h2>Product decisions</h2>
+      <dl class="dec">
+        <div><span class="n">9</span><dt>Approval</dt><dd>None for now. Any signed-in member can publish.<span class="why">An approval step can be added later. An admin can unpublish any course.</span></dd></div>
+        <div><span class="n">10</span><dt>Who is a member</dt><dd>Anyone who signs in with Google<span class="why">An invite list can come later.</span></dd></div>
+        <div><span class="n">11</span><dt>Who can edit</dt><dd>Only the author<span class="why">An admin can only unpublish, and only an admin can undo that.</span></dd></div>
+        <div><span class="n">12</span><dt>Editing a live course</dt><dd>Changes go live when the author presses Save<span class="why">Only drafts save by themselves, so half-written text never goes public.</span></dd></div>
+        <div><span class="n">13</span><dt>Language</dt><dd>English interface<span class="why">Authors can still write their courses in any language.</span></dd></div>
+        <div><span class="n">14</span><dt>Name</dt><dd>"Patria Learn" for now<span class="why">Stored in one place, so a rename is one change.</span></dd></div>
+        <div><span class="n">15</span><dt>Where the code lives<span class="you">Chosen later</span></dt><dd>A Git repository of its own<span class="why">The GitHub account, and whether it's public or private, are chosen before the first push.</span></dd></div>
+        <div><span class="n">19</span><dt>First admin</dt><dd>You<span class="why">Set in the server settings, so nobody can make themselves an admin from the site.</span></dd></div>
+        <div><span class="n">20</span><dt>Spotting spam</dt><dd>An admin page with the newest published courses<span class="why">Without approval, someone has to be able to see what just went live. A "Report" button can come later.</span></dd></div>
+        <div><span class="n">21</span><dt>Personal data</dt><dd>Only the author's name and picture are public<span class="why">We also store the email for sign-in, but never show it. A short privacy page goes up before launch.</span></dd></div>
+        <div><span class="n">22</span><dt>Upload limits</dt><dd>A limit per image and per member<span class="why">Images sit on the same VPS as the database, so one person must not be able to fill the disk. The numbers are set in M2.</span></dd></div>
+        <div><span class="n">23</span><dt>Topics</dt><dd>A list in the database that an admin can change at any time<span class="why">Members come from many fields. It starts with Frontend, Backend, Mobile, Design, English and Other. "Other" means nobody has to wait for a new topic before publishing.</span></dd></div>
+      </dl>
+    </section>
+
+    <section id="kit">
+      <h2>Platform kit</h2>
+      <p class="intro">One folder holds the whole look. Every page uses it.</p>
+      <dl class="docs">
+        <div><dt><code>packages/platform-kit</code></dt><dd>Classroom colors and fonts, basic parts (buttons, inputs, dialogs), and bigger parts made from them (course card, lesson list, empty state)</dd></div>
+        <div><dt><code>packages/web</code></dt><dd>The site itself: pages, data and sign-in. It takes everything visual from the kit.</dd></div>
+      </dl>
+      <ol class="rules" style="margin-top: 20px">
+        <li><b>Pages never style their own parts.</b> A color code or a home-made button outside the kit fails the automatic check.</li>
+        <li><b>Something missing?</b> Add it to the kit first, then use it.</li>
+        <li><b>The kit only knows how things look.</b> It never loads data and never depends on the site.</li>
+        <li><b>Every part has a live preview</b> on a <code>/kit</code> page, in light and dark. It's built from the real parts and replaces the moodboard as the reference.</li>
+      </ol>
+    </section>
+
+    <section id="principles">
+      <h2>Principles</h2>
+      <p class="intro">The rules every change has to follow, for people and for AI agents. They go in <code>AGENTS.md</code>.</p>
+      <ol class="rules">
+        <li>Reading never needs an account.</li>
+        <li>Drafts never leak. Public pages can only load published courses.</li>
+        <li>Permissions are checked on the server, in one place. If unsure, refuse.</li>
+        <li>Every fact has one home: one schema, one set of colors, one checklist.</li>
+        <li>A course link keeps working after a rename.</li>
+        <li>Lessons are stored as blocks and shown by one renderer, never as raw HTML.</li>
+        <li>Every screen has a designed empty, loading, error and refused state.</li>
+        <li>Words on screen are part of the product. Every message is true.</li>
+        <li>"Done" needs proof: a test or a real run, in light, dark and on a phone.</li>
+        <li>Add a feature when two people ask for it.</li>
+        <li>Depend on standards, not vendors. Changing a provider changes settings, not code.</li>
+        <li>Leave work so the next person can pick it up without asking you.</li>
+      </ol>
+    </section>
+
+    <section id="docs">
+      <h2>Docs</h2>
+      <p class="intro">A small structure, with one place for each thing.</p>
+      <dl class="docs">
+        <div><dt><code>AGENTS.md</code></dt><dd>Folder map, rules, commands, and what "done" means. Under 150 lines. <code>CLAUDE.md</code> just points to it.</dd></div>
+        <div><dt><code>docs/product.md</code></dt><dd>Who it's for, what's in v1, what we won't build, and one agreed name for each thing</dd></div>
+        <div><dt><code>docs/architecture.md</code></dt><dd>The source of truth for data, permissions and page addresses</dd></div>
+        <div><dt><code>docs/design.md</code></dt><dd>How to use the kit, when to use which part, and how we word things</dd></div>
+        <div><dt><code>docs/decisions/</code></dt><dd>One short file per big decision, with the reason</dd></div>
+        <div><dt><code>docs/next-release/</code></dt><dd>One small note per change that isn't released yet</dd></div>
+        <div><dt><code>docs/changes.md</code></dt><dd>Everything released so far, newest first</dd></div>
+        <div><dt><code>docs/progress.md</code></dt><dd>The feature checklist, also shown as a To do, Doing and Done page. A feature in Doing always has its next step written down, and nothing gets ticked without a line of proof.</dd></div>
+      </dl>
+      <h3 style="font-size: 20px; margin: 32px 0 10px">Next-release notes</h3>
+      <p class="intro">How everyone, people and agents, knows what was just added.</p>
+      <ol class="rules">
+        <li>Every change adds its own note file, so two agents never edit the same one.</li>
+        <li>The note says what's new, how other builders use it, and what changed in the database, if anything.</li>
+        <li>If the change affects a main doc, such as <code>architecture.md</code>, that doc is updated in the same change.</li>
+        <li>Agents read this folder before they start, so they know what landed since the last release.</li>
+        <li>A release moves all the notes to <code>changes.md</code> under a version number, then empties the folder.</li>
+      </ol>
+      <figure class="note"><figcaption>Example: <code>docs/next-release/R1-catalog.md</code></figcaption>
+        <ul>
+          <li><b>New:</b> a catalog of all published courses, with a topic filter and search.</li>
+          <li><b>Database:</b> adds the <code>courses</code> table. Nothing is removed.</li>
+          <li><b>For builders:</b> use the shared "published courses" list for any public page. It never returns drafts.</li>
+        </ul>
+      </figure>
+      <p class="intro" style="margin: 16px 0 0">A change without a note fails the automatic check, unless it gives a reason, such as "no note: only fixes a typo".</p>
+    </section>
+
+    <section id="releases">
+      <h2>Releases</h2>
+      <p class="intro">One command runs these steps in order and stops at the first problem.</p>
+      <ol class="rules">
+        <li><b>Check:</b> all tests passed, every change has its note, and the VPS has every setting the new version needs.</li>
+        <li><b>Back up</b> the database. No backup, no release.</li>
+        <li><b>Migrate:</b> apply the database changes while the old version keeps running. If one fails, all of them are undone and the release stops.</li>
+        <li><b>Confirm</b> that every migration in the release was really applied.</li>
+        <li><b>Switch</b> to the new version, then open the catalog, a lesson and the sign-in page to see that they work.</li>
+        <li><b>Go back</b> to the previous version if any of those pages fail. The database stays as it is, so nothing people wrote is lost.</li>
+      </ol>
+      <h3 style="font-size: 20px; margin: 32px 0 10px">Migration rules</h3>
+      <ol class="rules">
+        <li><b>Add now, remove later.</b> A release only adds to the database. Removing or renaming waits for a later release, so the previous version always still works.</li>
+        <li><b>Never edit a released migration.</b> Write a new one.</li>
+        <li><b>Test each one twice:</b> on an empty database, and on a copy of the last release's database with sample data.</li>
+        <li><b>Keep them in order.</b> Our database tool silently skips a migration dated earlier than the last one applied. That can happen when two agents work at once, so the automatic check refuses it.</li>
+        <li><b>Can't be done safely?</b> Then it needs planned downtime, and the owner's OK first.</li>
+      </ol>
+      <p class="aside">Restoring the backup is the last resort, for a broken database. It loses everything written since the backup.</p>
+    </section>
+
+    <section id="unknown">
+      <h2>Not known yet</h2>
+      <ul class="open">
+        <li><b>Build time.</b> Not estimated. M1 gets measured, and that is used for the rest.</li>
+        <li><b>Whether members will write.</b> Ask the three questions from the concept page during M1. If nobody says yes, stop before M2.</li>
+        <li><b>Cost.</b> The VPS and the domain. Prices aren't looked up yet, because the size comes after M0.</li>
+      </ul>
+      <footer>Checked while planning: <a href="https://github.com/minio/minio">MinIO is archived</a>, <a href="https://github.com/seaweedfs/seaweedfs">SeaweedFS is active</a>, <a href="https://nextjs.org/docs/app/guides/self-hosting">Next.js self-hosting</a>, <a href="https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/">Cloudflare origin certificates</a>.</footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

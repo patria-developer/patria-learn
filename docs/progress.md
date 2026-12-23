@@ -1,0 +1,64 @@
+# Progress
+
+One line per feature, in building order.
+
+- **To do:** an empty box.
+- **Doing:** an empty box with a `Next:` line that says the next step.
+- **Done:** a ticked box with a `Proof:` line that says what was run and what it showed.
+
+## M0. Foundation
+
+The project runs locally and has its rules written down.
+
+- [x] **F1** Docs
+  - Proof: compared with all 23 decisions and 12 principles in the plan. Each has a home in the docs, or a feature on this board that brings it. Every link between the docs opens.
+- [ ] **F2** Progress board
+- [ ] **F3** Platform kit: Classroom colors and components, in light and dark
+- [ ] **F4** App skeleton that uses the kit
+- [ ] **F5** Automatic checks: every change has its note, and all styling comes from the kit
+- [ ] **F6** Editor trial: Tiptap against BlockNote
+- [ ] **F7** Docker setup: app, database and image storage start with one command
+- [ ] **F8** Release command: back up, migrate, check, go back
+
+## M1. Read
+
+Anyone can find a course and read it.
+
+- [ ] **R1** Catalog with topic filter and search
+- [ ] **R2** Course page
+- [ ] **R3** Lesson page with previous and next
+- [ ] **R4** "Intro to Git" as sample content
+- [ ] **R5** Phone layout
+- [ ] **R6** First version on the server, at a test address
+
+## M2. Write
+
+A member can write a whole course.
+
+- [ ] **W1** Sign in with Google
+- [ ] **W2** Create a course: title, description, level, topic, cover
+- [ ] **W3** Add, rename, delete and drag chapters and lessons
+- [ ] **W4** Editor with a `/` menu: heading, code, image, YouTube, callout
+- [ ] **W5** Image upload, with limits
+- [ ] **W6** Drafts save by themselves
+
+## M3. Publish
+
+A finished course goes public, and stays under its author's control.
+
+- [ ] **P1** Publish and unpublish
+- [ ] **P2** Edit a published course
+- [ ] **P3** "My courses" list
+- [ ] **P4** Admin page: newest courses with unpublish, and topics to add, rename or hide
+
+## M4. Launch
+
+It's safe to share, and there's something to read.
+
+- [ ] **L1** Empty, error and "not allowed" screens
+- [ ] **L2** Link previews and search engines
+- [ ] **L3** Nightly backup outside the server, with one restore tested
+- [ ] **L4** Three real courses by members
+- [ ] **L5** An alert when the site goes down, and automatic security updates on the server
+- [ ] **L6** Privacy page
+- [ ] **L7** Open to everyone
