@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { gaps, type Gap } from "#lib/gap";
 import { cn } from "#lib/utils";
 
+export type { Gap };
+
 export type StackProps = { gap?: Gap; align?: "stretch" | "start" | "center"; children: ReactNode };
 
 const aligns = { stretch: "items-stretch", start: "items-start", center: "items-center text-center" };

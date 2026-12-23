@@ -22,7 +22,10 @@
   --destructive: light-dark(#c2343b, #ff8080);
   --destructive-foreground: light-dark(#ffffff, #2a0808);
   --border: light-dark(#e1e5ee, #323a5b);
-  --input: light-dark(#cdd3e1, #4a5480);
+  /* Edges of form fields: at least 3:1 against what they sit on. */
+  --input: light-dark(#898fa1, #6a7298);
+  /* The softer edge of outline buttons, outline badges and frames. */
+  --outline: light-dark(#cdd3e1, #4a5480);
   --ring: light-dark(#4254a6, #24b9fd);
   /* The picked item in a set of choices, such as the topic filter. */
   --selected: light-dark(#ffffff, #333c63);

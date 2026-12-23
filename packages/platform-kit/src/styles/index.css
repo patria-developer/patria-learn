@@ -28,6 +28,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-outline: var(--outline);
   --color-ring: var(--ring);
   --color-selected: var(--selected);
   --color-overlay: var(--overlay);

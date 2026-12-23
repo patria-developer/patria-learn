@@ -2,6 +2,7 @@
 **/.next
 **/dist
 **/*.env
+**/.env*
 .git
 docs
 trials

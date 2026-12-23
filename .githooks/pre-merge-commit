@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git runs this instead of pre-commit for a merge without conflicts.
+exec "$(dirname "$0")/pre-commit"

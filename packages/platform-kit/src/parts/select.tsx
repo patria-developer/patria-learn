@@ -44,7 +44,7 @@ export function Select({ label, options, placeholder = "Choose one", name, value
         aria-describedby={field?.describedBy}
         aria-invalid={field?.invalid || undefined}
         className={cn(controlClasses, "flex min-h-[38px] items-center justify-between gap-2 px-3 py-1 text-left data-placeholder:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50")}>
-        <Base.Value placeholder={placeholder} />
+        <Base.Value placeholder={placeholder} className="min-w-0" />
         <Base.Icon render={<ChevronDown aria-hidden="true" className="size-4 shrink-0" />} />
       </Base.Trigger>
       <Base.Portal container={container}>
@@ -53,7 +53,7 @@ export function Select({ label, options, placeholder = "Choose one", name, value
             <Base.List>
               {options.map((option) => (
                 <Base.Item key={option.value} value={option.value} disabled={option.disabled} className={cn(itemClasses, "justify-between")}>
-                  <Base.ItemText>{option.label}</Base.ItemText>
+                  <Base.ItemText className="min-w-0">{option.label}</Base.ItemText>
                   <Base.ItemIndicator render={<Check aria-hidden="true" className="size-3.5 shrink-0" />} />
                 </Base.Item>
               ))}

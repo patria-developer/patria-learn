@@ -10,7 +10,10 @@ import { Button } from "#parts/button";
 import type { DialogTrigger } from "#parts/dialog";
 
 export type ConfirmDialogProps = {
-  trigger: DialogTrigger;
+  /** The button that opens it. Leave out when `open` is controlled, such as from a menu item. */
+  trigger?: DialogTrigger;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** The question, naming the thing: "Delete this course?" */
   title: string;
   /** What happens, and whether it can be undone. */
@@ -24,9 +27,13 @@ export type ConfirmDialogProps = {
   errorMessage?: string;
 };
 
-export function ConfirmDialog({ trigger, title, description, confirmLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
+export function ConfirmDialog({ trigger, open, onOpenChange, title, description, confirmLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
   const container = usePortalContainer();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -45,17 +52,21 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, cance
 
   return (
     <Base.Root
-      open={open}
+      open={open ?? ownOpen}
       onOpenChange={(next) => {
-        if (busy) return;
-        setOpen(next);
-        setFailed(false);
+        if (!busy) setOpen(next);
+      }}
+      // However it was closed, the next opening starts without the old error.
+      onOpenChangeComplete={(next) => {
+        if (!next) setFailed(false);
       }}
     >
-      <Base.Trigger className={buttonClasses({ variant: trigger.variant, size: trigger.size })}>
-        {trigger.icon && <Icon name={trigger.icon} />}
-        {trigger.label}
-      </Base.Trigger>
+      {trigger && (
+        <Base.Trigger className={buttonClasses({ variant: trigger.variant, size: trigger.size })}>
+          {trigger.icon && <Icon name={trigger.icon} />}
+          {trigger.label}
+        </Base.Trigger>
+      )}
       <Base.Portal container={container}>
         <Base.Backdrop className={backdropClasses} />
         <Base.Popup className={dialogClasses}>

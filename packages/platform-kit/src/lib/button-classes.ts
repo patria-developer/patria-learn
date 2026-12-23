@@ -6,7 +6,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 const variants: Record<ButtonVariant, string> = {
   primary: "rounded-leaf bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_88%,var(--foreground))]",
   secondary: "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_srgb,var(--secondary)_85%,var(--foreground))]",
-  outline: "border-input bg-card text-card-foreground hover:bg-muted",
+  outline: "border-outline bg-card text-card-foreground hover:bg-muted",
   ghost: "text-foreground hover:bg-muted",
   link: "px-1! text-primary underline underline-offset-4",
   destructive: "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive)_88%,var(--foreground))]",

@@ -1,6 +1,8 @@
 import type { CoverKind } from "#lib/covers";
 import { cn } from "#lib/utils";
 
+export { coverKinds, type CoverKind } from "#lib/covers";
+
 export type CourseCoverProps = { kind?: CoverKind };
 
 /* The two logo shapes: a background, the big leaf, the small one, and where they sit. */

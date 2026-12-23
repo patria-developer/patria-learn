@@ -6,60 +6,54 @@
  */
 import { useId, useState, type ComponentType } from "react";
 import { useForcedMode } from "#lib/mode";
-import {
-  Alert,
-  Avatar,
-  Badge,
-  Breadcrumb,
-  BulletList,
-  Button,
-  ButtonLink,
-  Callout,
-  Card,
-  CodeBlock,
-  ConfirmDialog,
-  CourseCard,
-  CourseCover,
-  CourseGrid,
-  Dialog,
-  Field,
-  Heading,
-  IconButton,
-  InlineCode,
-  Input,
-  LessonBody,
-  LessonList,
-  LessonNav,
-  Logo,
-  Menu,
-  ModeScope,
-  Page,
-  PageHeader,
-  Pagination,
-  RadioGroup,
-  Row,
-  SearchBox,
-  Section,
-  Select,
-  SidebarLayout,
-  SiteFooter,
-  SiteHeader,
-  Skeleton,
-  Stack,
-  StateMessage,
-  Table,
-  Text,
-  TextLink,
-  Textarea,
-  Toaster,
-  TopicFilter,
-  coverKinds,
-  useToast,
-} from "../index";
+import { Alert } from "#parts/alert";
+import { Avatar } from "#parts/avatar";
+import { Badge } from "#parts/badge";
+import { Breadcrumb } from "#parts/breadcrumb";
+import { Button, ButtonLink, IconButton } from "#parts/button";
+import { Callout } from "#parts/callout";
+import { Card } from "#parts/card";
+import { CodeBlock, InlineCode } from "#parts/code-block";
+import { ConfirmDialog } from "#parts/confirm-dialog";
+import { CourseCard } from "#parts/course-card";
+import { CourseCover, coverKinds } from "#parts/course-cover";
+import { CourseGrid } from "#parts/course-grid";
+import { Dialog } from "#parts/dialog";
+import { Field } from "#parts/field";
+import { Heading } from "#parts/heading";
+import { Input } from "#parts/input";
+import { BulletList, LessonBody } from "#parts/lesson-body";
+import { LessonList } from "#parts/lesson-list";
+import { LessonNav } from "#parts/lesson-nav";
+import { Logo } from "#parts/logo";
+import { Menu } from "#parts/menu";
+import { ModeScope } from "#parts/mode-scope";
+import { Page } from "#parts/page";
+import { PageHeader } from "#parts/page-header";
+import { Pagination } from "#parts/pagination";
+import { RadioGroup } from "#parts/radio-group";
+import { Row } from "#parts/row";
+import { SearchBox } from "#parts/search-box";
+import { Section } from "#parts/section";
+import { Select } from "#parts/select";
+import { SidebarLayout } from "#parts/sidebar-layout";
+import { SiteFooter } from "#parts/site-footer";
+import { SiteHeader } from "#parts/site-header";
+import { Skeleton } from "#parts/skeleton";
+import { SkipLink } from "#parts/skip-link";
+import { Stack } from "#parts/stack";
+import { StateMessage } from "#parts/state-message";
+import { Table } from "#parts/table";
+import { Text } from "#parts/text";
+import { TextLink } from "#parts/text-link";
+import { Textarea } from "#parts/textarea";
+import { Toaster, useToast } from "#parts/toast";
+import { TopicFilter } from "#parts/topic-filter";
 
 const SITE = "Patria Learn";
 const HERE = "#top";
-const LONG = "Working with other people on GitHub without overwriting each other's work";
+// The last word is 80 letters with nowhere to break, to show that no part makes a page too wide.
+const LONG = `Working with other people on GitHub without overwriting each other's work ${"unbreakable".repeat(8).slice(0, 80)}`;
 const PICTURE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='silver'/%3E%3Ccircle cx='20' cy='16' r='8' fill='dimgray'/%3E%3Cpath d='M4 40a16 14 0 0 1 32 0z' fill='dimgray'/%3E%3C/svg%3E";
 
 const topicOptions = [
@@ -119,6 +113,17 @@ function ToastButtons() {
       <Button onClick={() => toast({ title: "Course unpublished", description: "It's hidden from the catalog.", action: { label: "Undo", onClick: () => toast({ title: "Course published again" }) } })}>With undo</Button>
       <Button onClick={() => toast({ title: "Couldn't publish", description: "Add at least one lesson first.", tone: "error" })}>Error</Button>
     </Row>
+  );
+}
+
+/** A menu item asks for confirmation. The focus goes back to the menu button. */
+function DeleteFromMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Menu label="Lesson options" items={[{ label: "Delete", icon: "delete", tone: "danger", onSelect: () => setOpen(true) }]} />
+      <ConfirmDialog open={open} onOpenChange={setOpen} title="Delete this lesson?" description="This can't be undone." confirmLabel="Delete" tone="danger" onConfirm={wait} />
+    </>
   );
 }
 
@@ -280,6 +285,7 @@ export const previews: Record<string, ComponentType> = {
       <ConfirmDialog trigger={{ label: "Unpublish" }} title="Unpublish this course?" description="It disappears from the catalog. You can publish it again any time." confirmLabel="Unpublish" onConfirm={wait} />
       <ConfirmDialog trigger={{ label: "Delete course", variant: "destructive" }} title="Delete this course?" description="All its lessons are deleted too. This can't be undone." confirmLabel="Delete" tone="danger" onConfirm={wait} />
       <ConfirmDialog trigger={{ label: "One that fails" }} title="Publish Intro to Git?" description="Confirm to see the error message." confirmLabel="Publish" onConfirm={fail} />
+      <DeleteFromMenu />
     </Row>
   ),
 
@@ -418,6 +424,7 @@ export const previews: Record<string, ComponentType> = {
           { label: "Not open yet", disabled: true },
         ]}
       />
+      <Menu label={LONG} items={[{ label: "Edit" }]} />
       <Menu
         label="Course actions"
         trigger="icon"
@@ -536,6 +543,7 @@ export const previews: Record<string, ComponentType> = {
     <Stack gap="sm">
       <Select label="Topic" options={topicOptions} placeholder="Choose a topic" />
       <Select label="Topic, picked" options={topicOptions} defaultValue="backend" />
+      <Select label="Topic, a long one" options={[{ value: "long", label: LONG }]} defaultValue="long" />
       <Select label="Topic, turned off" options={topicOptions} defaultValue="mobile" disabled />
     </Stack>
   ),
@@ -585,6 +593,15 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "skip-link": () => (
+    <Stack gap="sm">
+      <Text size="sm" tone="muted">
+        Hidden until Tab reaches it. It shows in the top left corner.
+      </Text>
+      <SkipLink />
+    </Stack>
+  ),
+
   stack: () => (
     <Stack gap="sm">
       <Badge>First</Badge>
@@ -598,6 +615,7 @@ export const previews: Record<string, ComponentType> = {
       <StateMessage kind="empty" headingLevel={3} title="No Mobile courses yet" description="Know Flutter or Kotlin? Be the first to write one." action={<Button variant="primary">Write a course</Button>} />
       <StateMessage kind="error" headingLevel={3} title="The courses didn't load" description="Check your connection, then try again." action={<Button>Try again</Button>} />
       <StateMessage kind="refused" headingLevel={3} title="You can't open this draft" description="Only its author can see it." />
+      <StateMessage kind="empty" headingLevel={3} title={LONG} description={LONG} />
       <StateMessage kind="not-found" headingLevel={3} title="This course isn't here" description="The link may be old, or the course was unpublished." action={<ButtonLink href={HERE}>Go to the catalog</ButtonLink>} />
     </Stack>
   ),
@@ -666,7 +684,7 @@ export const previews: Record<string, ComponentType> = {
     return (
       <TopicFilter
         label={named("Topics")}
-        topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work"].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
+        topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
       />
     );
   },

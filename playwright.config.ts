@@ -5,6 +5,8 @@ const look = { baseURL: process.env.SITE ?? "http://127.0.0.1:4100" };
 /** Every page test runs in light, in dark and on a phone. */
 export default defineConfig({
   testDir: "e2e",
+  // Playwright empties this folder at the start. The release test keeps its files next to it.
+  outputDir: "test-results/site",
   reporter: "list",
   forbidOnly: true,
   use: look,

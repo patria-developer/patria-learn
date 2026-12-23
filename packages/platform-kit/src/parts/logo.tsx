@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import { cn } from "#lib/utils";
 
 export type LogoProps = {
@@ -24,7 +24,7 @@ export function Logo({ name, href, size = "sm", markOnly }: LogoProps) {
       <span className={cn("min-w-0 truncate font-extrabold tracking-[-0.025em]", words[size], markOnly && "sr-only")}>{name}</span>
     </>
   );
-  const className = "inline-flex min-w-0 items-center gap-2 rounded-md";
+  const className = "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md";
   return href ? (
     <Link href={href} className={className}>
       {content}

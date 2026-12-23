@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { useId } from "react";
+import Link from "#lib/link";
 import { cn } from "#lib/utils";
 
 export type Lesson = { id: string; title: string; href: string; current?: boolean };
@@ -14,7 +13,6 @@ export type LessonListProps = {
 
 /** A course's chapters and lessons. Lessons are numbered through the whole course. */
 export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons" }: LessonListProps) {
-  const id = useId();
   const before = chapters.map((_, index) => chapters.slice(0, index).reduce((sum, chapter) => sum + chapter.lessons.length, 0));
   return (
     <nav aria-label={label} className="min-w-0">
@@ -32,10 +30,11 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
       {chapters.length === 0 && <p className="px-2 py-2 text-sm text-muted-foreground">No lessons yet.</p>}
       {chapters.map((chapter, chapterIndex) => (
         <div key={chapter.id}>
-          <p id={`${id}-${chapterIndex}`} className="px-2 pt-3.5 pb-1 text-[12.5px] font-semibold text-muted-foreground">
+          <p className="px-2 pt-3.5 pb-1 text-[12.5px] font-semibold text-muted-foreground">
             {chapterIndex + 1}. {chapter.title}
           </p>
-          <ol aria-labelledby={`${id}-${chapterIndex}`}>
+          {/* Named without an id: a SidebarLayout draws this list twice, and server parts would repeat the id. */}
+          <ol aria-label={`${chapterIndex + 1}. ${chapter.title}`}>
             {chapter.lessons.map((lesson, index) => (
               <li key={lesson.id}>
                 <Link
@@ -43,7 +42,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
                   aria-current={lesson.current ? "page" : undefined}
                   className={cn(
                     "flex items-baseline gap-2 px-2 py-[7px] text-[14.5px] leading-snug",
-                    lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground" : "rounded-md hover:bg-accent/50",
+                    lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground forced-colors:underline" : "rounded-md hover:bg-accent/50",
                   )}
                 >
                   <span className="w-5 shrink-0 text-[12.5px] tabular-nums">{(before[chapterIndex] ?? 0) + index + 1}</span>

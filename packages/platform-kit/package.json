@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
+    "./parts/*": "./src/parts/*.tsx",
+    "./theme-colors": "./src/lib/theme-colors.ts",
     "./styles.css": "./src/styles/index.css",
     "./icon.svg": "./src/icon.svg",
     "./preview": "./src/preview/kit-page.tsx"
@@ -13,6 +14,8 @@
     "#parts/*": "./src/parts/*.tsx",
     "#lib/icons": "./src/lib/icons.tsx",
     "#lib/mode": "./src/lib/mode.tsx",
+    "#lib/link": "./src/lib/link.tsx",
+    "#lib/link-pending": "./src/lib/link-pending.tsx",
     "#lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {
@@ -23,7 +26,6 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
     "tailwind-merge": "^3.7.3",

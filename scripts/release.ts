@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { addRelease, isNewer } from "./lib/changes";
+import { recordRelease } from "./lib/record";
 import { ensureSettings, linux, root, serverStack } from "./lib/stack";
 
 const notesDir = join(root, "docs/next-release");
@@ -58,16 +59,8 @@ const changes = join(root, "docs/changes.md");
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }).format(new Date());
 writeFileSync(changes, addRelease(readFileSync(changes, "utf8"), wanted, date, notes.map((file) => ({ file, text: readFileSync(join(notesDir, file), "utf8") }))));
 for (const file of notes) rmSync(join(notesDir, file));
-const record = () => {
-  for (const args of [
-    ["add", "docs/changes.md", "docs/next-release"],
-    ["commit", "--quiet", "--message", `Release ${wanted}`, "--message", "no note: the notes of this release moved to docs/changes.md"],
-    ["tag", "--annotate", `v${wanted}`, "--message", `Release ${wanted}`],
-  ]) {
-    if (spawnSync("git", args, { cwd: root, stdio: "inherit" }).status !== 0) {
-      stop(`Version ${wanted} is online, but Git didn't record it. Fix the problem above, then run: git ${args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ")}`);
-    }
-  }
-};
-record();
+const left = recordRelease(root, wanted);
+if (left.length) {
+  stop(`Version ${wanted} is online, but Git didn't record it. Until it has the tag, the checks don't know it was released. Fix the problem above, then run:\n  ${left.join("\n  ")}`);
+}
 console.log(`\nReleased ${wanted}. The site is at http://${serverStack.address}`);

@@ -9,7 +9,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 1. **Pages never style their own parts.** No color codes, no class names, no home-made buttons outside the kit.
 2. **Something missing?** Add it to the kit first, then use it.
 3. **The kit only knows how things look.** It never loads data and never depends on the site.
-4. **Every part has a live preview** on the `/kit` page, in light and dark. That page is the reference. The moodboard was only the starting point.
+4. **Import each part from its own file:** `@patria/platform-kit/parts/button`. Then a page only downloads what it uses.
+5. **Every part has a live preview** on the `/kit` page, in light and dark. That page is the reference. The moodboard was only the starting point.
 
 ## Which part to use
 
@@ -25,15 +26,16 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Nothing here, an error, not allowed, or not found | `StateMessage` |
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog` |
+| A way past the header for people who use a keyboard | `SkipLink`, once, first in the root layout |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup` |
 
 ## Light and dark
 
-The site follows the device. There is no switch. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. `ModeScope` forces one mode for a piece of a page.
+The site follows the device. There is no switch. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. A form field uses `--input`, a border dark enough to find the field by (3 to 1). An outline button or badge has words in it, so it uses the softer `--outline`. `ModeScope` forces one mode for a piece of a page.
 
 ## Not built yet
 
-These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code, cover picker.
+These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code, cover picker, and the image and video parts for lessons (W4).
 
 ## The shape
 
@@ -46,7 +48,7 @@ These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar 
 | State | What it says |
 |---|---|
 | Empty | What will be here, and the one thing you can do about it |
-| Loading | Nothing in words. A grey shape of what's coming |
+| Loading | Nothing in words. A clicked link shows a bar at the top. A part that loads later shows a grey shape of what's coming |
 | Error | What didn't work and what to do next. Never a code or a stack trace |
 | Refused | What you can't open, and who can |
 

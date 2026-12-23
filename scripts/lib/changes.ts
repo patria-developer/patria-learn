@@ -1,3 +1,6 @@
+import { posix } from "node:path";
+import { isNote } from "./docs";
+
 export interface Note {
   file: string;
   text: string;
@@ -12,9 +15,12 @@ export function addRelease(changes: string, version: string, date: string, notes
         // One level down twice: the version is the ## heading.
         .replace(/^(#+) /gm, "##$1 ")
         // The notes sat one folder deeper. A link to another note leads nowhere now, so only its words stay.
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (link, words, to) =>
-          to.startsWith("../") ? `[${words}](${to.slice(3)})` : /^([a-z]+:|#)/i.test(to) ? link : words,
-        ),
+        .replace(/\[([^\]]*)\]\(([^)]+)\)/g, (link, words, to) => {
+          if (/^([a-z]+:|#)/i.test(to)) return link;
+          // "../next-release/x.md" is a note too, and it is gone after this.
+          const gone = isNote(posix.join("docs/next-release", to.split("#")[0]!));
+          return to.startsWith("../") && !gone ? `[${words}](${to.slice(3)})` : words;
+        }),
     )
     .join("\n\n");
   const start = changes.search(/^## |^Nothing has been released yet\./m);

@@ -1,4 +1,7 @@
-import { Badge, Page, PageHeader, StateMessage } from "@patria/platform-kit";
+import { Badge } from "@patria/platform-kit/parts/badge";
+import { Page } from "@patria/platform-kit/parts/page";
+import { PageHeader } from "@patria/platform-kit/parts/page-header";
+import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { listTopics } from "@/server/topics";
 
 // Read on every visit, so a change by an admin shows at once.

@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu as Base } from "@base-ui/react/menu";
-import Link from "next/link";
+import Link from "#lib/link";
 import { ChevronDown } from "lucide-react";
 import { buttonClasses, type ButtonSize, type ButtonVariant } from "#lib/button-classes";
 import { itemClasses, popupClasses } from "#lib/control-classes";
@@ -9,6 +9,8 @@ import { Icon, type IconName } from "#lib/icons";
 import { usePortalContainer } from "#lib/mode";
 import { cn } from "#lib/utils";
 import { Avatar } from "#parts/avatar";
+
+export type { ButtonSize, ButtonVariant, IconName };
 
 export type MenuItem = {
   label: string;
@@ -74,12 +76,13 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
         {trigger === "icon" && <Icon name={icon} />}
         {trigger === "button" && (
           <>
-            {label}
+            <span className="min-w-0 wrap-anywhere">{label}</span>
             <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </>
         )}
       </Base.Trigger>
-      <Base.Portal container={container}>
+      {/* Kept in the page when closed, so a link in it can still show that its page is loading. */}
+      <Base.Portal container={container} keepMounted>
         <Base.Positioner sideOffset={4} align="end" className="z-50">
           <Base.Popup className={cn(popupClasses, "min-w-[200px] max-w-[min(340px,calc(100vw-16px))]")}>
             {heading ? (

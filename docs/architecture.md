@@ -20,7 +20,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 - Everything from nginx on runs in Docker on one server.
 - nginx is the only way in. The app, the database and the image storage have no open ports.
 - The database and the image storage are on a network of their own. nginx can't reach them, and they can't reach the internet. The copy for building is looser: both have a port on the PC, for `bun run dev`.
-- Uploads and downloads go through the app, so the image storage is never open to the internet.
+- Uploads and downloads go through the app, so the image storage is never open to the internet. nginx refuses anything over 1 MB until W5 sets the limits.
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
 - Cloudflare, the server and the domain come with R6. Until then everything runs locally.
 - The server's size is chosen in R6. Everything together used about 210 MB of memory when idle, and 470 MB after 3,000 catalog pages at 180 a second.
@@ -54,19 +54,19 @@ On a PC there are separate copies of the whole setup, each with its own database
 |---|---|---|
 | For building | http://127.0.0.1:4100, or http://127.0.0.1:4000 with instant reload | `bun run up`, `bun run dev` |
 | Stands in for the server until R6 | http://127.0.0.1:4200 | `bun run release` |
-| Thrown away after a test | 4300 and 4400 | `bun run test:site`, `bun run test:release` |
+| Thrown away after a test | 4300, and 4400 to 4405 | `bun run test:site`, `bun run test:release` |
 
 ## Releases
 
 `bun run release 0.2.0` does all of this and stops at the first problem:
 
 1. **Check:** the automatic checks, the quick tests, the migration tests, and a click-through of the exact app image that goes out. It's built from the commit, not from the folder. This doesn't include `bun run test:release`: run that yourself after a change in `deploy/`.
-2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there.
-3. **Back up** the database, and read the backup back. No backup, no release.
+2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx whether it can read its file.
+3. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
 4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
 5. **Confirm** that every migration of the version is in the database.
-6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`.
-7. **Go back** to the previous version if a page fails. The database stays as it is.
+6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 2 seconds, visitors wait or get an error.
+7. **Go back** to the previous version if a page fails, with the `compose.yml` and `nginx.conf` it was released with. The database keeps its data and its new columns. Each version's two files are kept in `deploy/state/`.
 8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
 
 `bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings nightly ones of the database and the images, outside the server.

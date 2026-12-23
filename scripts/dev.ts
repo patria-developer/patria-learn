@@ -1,12 +1,15 @@
 /** `bun run dev`: the site with instant reload, on the database and image storage from Docker. */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
-import { compose, devStack, ensureSettings, root } from "./lib/stack";
+import { compose, devStack, ensureSettings, root, sleepyLinux } from "./lib/stack";
 
 ensureSettings(devStack);
 compose(devStack, "dev", "up", "--detach", "--no-build", "--wait", "db", "storage");
+// Something has to run in WSL, or it takes the database down with it. This waits for as long as the database runs.
+const awake = sleepyLinux ? spawn("wsl", ["-e", "docker", "wait", `${devStack.project}-db-1`], { stdio: "ignore" }) : undefined;
+process.on("exit", () => awake?.kill());
 
 const settings = parseEnv(readFileSync(join(root, "deploy", devStack.settings), "utf8"));
 const env = {

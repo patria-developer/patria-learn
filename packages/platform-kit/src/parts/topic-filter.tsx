@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import { cn } from "#lib/utils";
 
 export type TopicFilterProps = {
@@ -17,8 +17,8 @@ export function TopicFilter({ topics, label = "Topics" }: TopicFilterProps) {
               href={topic.href}
               aria-current={topic.current ? "page" : undefined}
               className={cn(
-                "flex min-h-8 items-center rounded-md px-3 py-1 text-sm leading-tight",
-                topic.current ? "bg-selected font-semibold text-foreground shadow-card" : "font-medium text-muted-foreground hover:text-foreground",
+                "flex min-h-8 items-center wrap-anywhere rounded-md px-3 py-1 text-sm leading-tight",
+                topic.current ? "bg-selected font-semibold text-foreground shadow-card forced-colors:underline" : "font-medium text-muted-foreground hover:text-foreground",
               )}
             >
               {topic.label}

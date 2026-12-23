@@ -17,7 +17,8 @@ test("without a database the site says so, and works again after a retry", async
   expect(health.status()).toBe(503);
   expect(await health.json()).toMatchObject({ ok: false, database: false, images: true });
 
-  await page.goto("/");
+  // A real error for search engines and alarms, not a friendly 200.
+  expect((await page.goto("/"))?.status()).toBe(500);
   await expect(page.getByRole("heading", { name: "This page didn't load" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-page="catalog"]')).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/ECONN|postgres|select/i);

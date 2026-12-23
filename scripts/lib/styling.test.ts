@@ -35,6 +35,29 @@ test.each([
   ["a hex color", `<Cover color="#fff" />`, "color code"],
   ["a long hex color", `({ themeColor: "#4254A6" })`, "color code"],
   ["a color in a template", "`1px solid #4254a6`", "color code"],
+  ["a color list", `"#fff, #000"`, "color code"],
+  ["a shadow with a size in a hole", "`0 0 ${size}px #000`", "color code"],
+  ["a color with a hole after it", "`#4254a6${alpha}`", "color code"],
+  ["a gradient", `"linear-gradient(to right, #fff 0%, rgb(0 0 0 / 50%) 100%)"`, "color code"],
+  ["a mix of colors", `"color-mix(in oklab, var(--a) 50%, white)"`, "color code"],
+  ["the css attribute", `<Button css="margin: 0" />`, "sets css"],
+  ["a computed class name", `<Button {...{ ["class" + "Name"]: "mt-4" }} />`, "sets className"],
+  ["a class name from a constant key", `() => { const key = "className"; props[key] = "mt-4"; }`, "sets className"],
+  ["a style in a variable that is spread", `() => { const props = { style: look }; return <Button {...props} />; }`, "sets style"],
+  ["a style set on spread props", `() => { props.style = look; return <Button {...props} />; }`, "sets style"],
+  ["a style through createElement", `createElement(Button, { style: look })`, "sets style"],
+  ["a tag in a variable", `() => { const Box = "section"; return <Box />; }`, "plain <section>"],
+  ["a tag chosen by a condition", `() => { const Box = wide ? "article" : "aside"; return <Box />; }`, "plain <article>"],
+  ["a tag as a default", `({ as: Box = "nav" }) => <Box />`, "plain <nav>"],
+  ["createElement with a variable", `() => { const tag = "button"; return createElement(tag); }`, "plain <button>"],
+  ["a style on an element", `(el.style.color = "red")`, "sets style"],
+  ["a whole style on an element", `(el.style = "color: red")`, "sets style"],
+  ["setProperty", `el.style.setProperty("color", "red")`, "sets style"],
+  ["classList", `el.classList.add("a")`, "uses .classList"],
+  ["innerHTML", `(el.innerHTML = x)`, "uses .innerHTML"],
+  ["outerHTML", `(el.outerHTML = x)`, "uses .outerHTML"],
+  ["insertAdjacentHTML", `el.insertAdjacentHTML("beforeend", x)`, "uses .insertAdjacentHTML"],
+  ["cssText", `(sheet.cssText = x)`, "uses .cssText"],
   ["rgb", `({ a: "rgb(1 2 3)" })`, "color code"],
   ["oklch", `({ a: "oklch(0.5 0.1 200)" })`, "color code"],
 ])("refuses %s", (_, code, words) => {
@@ -47,12 +70,36 @@ test.each([
   ["its own style sheet", `import "./page.css";`, "loads the style sheet"],
   ["a style module", `import styles from "./page.module.css";`, "loads the style sheet"],
   ["a font", `import { Inter } from "next/font/google";`, "loads a font"],
+  ["a font package", `import "@fontsource-variable/inter";`, "loads a font"],
+  ["a PostCSS file", `import "./page.pcss";`, "loads the style sheet"],
+  ["a style sheet as text", `import css from "./page.pcss?inline";`, "loads the style sheet"],
+  ["the kit's style sheet as text", `import css from "@patria/platform-kit/styles.css?inline";`, "loads the style sheet"],
 ])("refuses %s", (_, source, words) => {
   expect(site(source)).toContain(words);
 });
 
 test("refuses a style sheet in the site", () => {
   expect(site("", "packages/web/src/app/page.module.css")).toContain("is a style sheet");
+  expect(site("", "packages/web/src/app/page.pcss")).toContain("is a style sheet");
+  expect(site("", "packages/web/src/app/page.mdx")).toContain("is an .mdx file");
+});
+
+test.each([
+  ["an issue number in a sentence", `"See issue #123 for details"`],
+  ["a lesson number in a template", "`Lesson #100 of ${n}`"],
+  ["a link to #add", `<Link href="#add">Add</Link>`],
+  ["a link to #fee", `<Link href={open ? "#fee" : "#add"}>Fee</Link>`],
+  ["a link in data", `({ href: "#bad" })`],
+  ["a sentence about rgb", `"In CSS you write rgb(255 0 0)"`],
+  ["a lab", `"The lab(s) are open"`],
+  ["a schema", `z.object({ style: z.enum(["a", "b"]) })`],
+  ["a database column", `pgTable("t", { style: text() })`],
+  ["a number format", `<Text>{new Intl.NumberFormat("en", { style }).format(n)}</Text>`],
+  ["a row", `{ const row = { style: input.style }; row.style = input.style; return save(row); }`],
+  ["a computed tag that is a part", `{ const Box = Card; return <Box />; }`],
+  ["the page's own tags", `{ const Root = "html"; return <Root />; }`],
+])("accepts %s", (_, code) => {
+  expect(site(`export const x = () => ${code.startsWith("{") ? code : `(${code})`};`)).toBe("");
 });
 
 test("the kit's own style sheet is the one that may be loaded", () => {
@@ -76,4 +123,31 @@ test("the kit may style, and nothing else", () => {
   expect(kit(`fetch("/api");`)).toContain("never loads data");
   expect(kit(`new WebSocket("wss://x");`)).toContain("never loads data");
   expect(kit(`"use server";`)).toContain("never loads data");
+});
+
+test.each([
+  ["not-dark:", `"not-dark:bg-card"`, "light or dark by hand"],
+  ["a media query in a class", `"[@media(prefers-color-scheme:dark)]:hidden"`, "light or dark by hand"],
+  ["a named color", `"bg-[red]"`, "names a color"],
+  ["a named color in a template", "`p-2 text-[white]/50 ${a}`", "names a color"],
+  ["a named color as a property", `"[color:rebeccapurple]"`, "names a color"],
+  ["globalThis.fetch", `globalThis.fetch("/api")`, "calls fetch"],
+  ["window.fetch", `window["fetch"]("/api")`, "calls fetch"],
+])("the kit may not use %s", (_, code, words) => {
+  expect(kit(`export const x = () => ${code};`)).toContain(words);
+});
+
+test.each(["axios", "swr", "swr/mutation", "fs", "fs/promises", "pg", "drizzle-orm/pg-core"])("the kit may not import %s", (path) => {
+  expect(kit(`import x from "${path}";`)).toContain("never loads data");
+});
+
+test("only tokens.css asks which mode the reader wants", () => {
+  const css = "@media (prefers-color-scheme: dark) { a { color: red } }";
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", css).join()).toContain("prefers-color-scheme");
+  expect(kitProblems("packages/platform-kit/src/styles/tokens.css", css)).toEqual([]);
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", "/* no prefers-color-scheme here */")).toEqual([]);
+});
+
+test("the kit may use brackets for sizes and its own colors", () => {
+  expect(kit(`export const x = "text-[12.5px] bg-[var(--card)] rounded-[22%] grid-cols-[auto_1fr] dark:hidden";`)).toBe("");
 });

@@ -19,13 +19,13 @@ export function StateMessage({ kind, title, description, action, headingLevel = 
   const Title = `h${headingLevel}` as const;
   const Mark = marks[kind];
   return (
-    <div role={kind === "error" ? "alert" : undefined} className="flex w-full min-w-0 flex-col items-center rounded-lg border border-dashed border-input px-5 py-9 text-center">
+    <div role={kind === "error" ? "alert" : undefined} className="flex w-full min-w-0 flex-col items-center rounded-lg border border-dashed border-outline px-5 py-9 text-center">
       <span aria-hidden="true" className="mb-3 grid size-11 place-items-center rounded-[16px_8px_15px_0] bg-accent text-accent-foreground">
         <Mark className="size-5" />
       </span>
       <Title className="max-w-full text-lg">{title}</Title>
-      {description && <p className="mt-1.5 max-w-[52ch] text-[14.5px] text-muted-foreground">{description}</p>}
-      {action && <div className="mt-3.5 flex flex-wrap justify-center gap-2">{action}</div>}
+      {description && <p className="mt-1.5 max-w-[min(52ch,100%)] text-[14.5px] text-muted-foreground">{description}</p>}
+      {action && <div className="mt-3.5 flex max-w-full flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
 }

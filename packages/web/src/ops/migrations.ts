@@ -40,21 +40,31 @@ export function applyMigrations(folder: string): Promise<{ applied: string[]; sk
   });
 }
 
-/** The migrations of this version that the database doesn't have, however quiet Drizzle was about it. */
+/**
+ * The migrations of this version that the database doesn't have, however quiet Drizzle was about it.
+ * `edited` ones did run here, but with other text.
+ */
 export function missingMigrations(folder: string) {
-  return connected(async (db) => ({ missing: (await missing(db, folder)).map(({ tag }) => tag), total: named(folder).length }));
+  return connected(async (db) => {
+    const all = await missing(db, folder);
+    const tags = (edited: boolean) => all.filter((migration) => migration.edited === edited).map(({ tag }) => tag);
+    return { skipped: tags(false), edited: tags(true), total: named(folder).length };
+  });
 }
 
 async function missing(db: NodePgDatabase, folder: string) {
   const { rows: tables } = await db.execute(sql`select to_regclass('drizzle.__drizzle_migrations') as name`);
-  const { rows } = tables[0]?.name ? await db.execute(sql`select hash from drizzle.__drizzle_migrations`) : { rows: [] };
+  const { rows } = tables[0]?.name ? await db.execute(sql`select hash, created_at from drizzle.__drizzle_migrations`) : { rows: [] };
   const applied = new Set(rows.map((row) => row.hash));
-  return named(folder).filter(({ hash }) => !applied.has(hash));
+  const dates = new Set(rows.map((row) => Number(row.created_at)));
+  return named(folder)
+    .filter(({ hash }) => !applied.has(hash))
+    .map((migration) => ({ ...migration, edited: dates.has(migration.when) }));
 }
 
 function named(folder: string) {
   const { entries } = JSON.parse(readFileSync(`${folder}/meta/_journal.json`, "utf8")) as { entries: { tag: string }[] };
-  return readMigrationFiles({ migrationsFolder: folder }).map((file, index) => ({ tag: entries[index]!.tag, hash: file.hash, statements: file.sql }));
+  return readMigrationFiles({ migrationsFolder: folder }).map((file, index) => ({ tag: entries[index]!.tag, when: file.folderMillis, hash: file.hash, statements: file.sql }));
 }
 
 function reason(error: unknown): string {

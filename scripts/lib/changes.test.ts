@@ -21,6 +21,11 @@ test("links still work from the new place", () => {
   expect(text).toContain("[b](design.md) c [d](https://x.dev) [e](#top)");
 });
 
+test("a link to a note keeps only its words, however it is written", () => {
+  const text = addRelease(empty, "0.1.0", "x", [note("# A\n\n[b](../next-release/b.md) [c](./c.md#top) [](d.md)e [f](../next-release/README.md)")]);
+  expect(text).toContain("\nb c e [f](next-release/README.md)\n");
+});
+
 test("compares versions by number, not by letter", () => {
   expect(isNewer("0.10.0", "0.9.9")).toBe(true);
   expect(isNewer("1.0.0", "0.9.9")).toBe(true);

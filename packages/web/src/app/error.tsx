@@ -1,6 +1,8 @@
 "use client";
 
-import { Button, Page, StateMessage } from "@patria/platform-kit";
+import { Button } from "@patria/platform-kit/parts/button";
+import { Page } from "@patria/platform-kit/parts/page";
+import { StateMessage } from "@patria/platform-kit/parts/state-message";
 
 /** Any page that can't load. The reason is in the server log, not on screen. */
 export default function PageError({ retry }: { retry: () => void }) {

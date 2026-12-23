@@ -1,4 +1,6 @@
-import { ButtonLink, Page, StateMessage } from "@patria/platform-kit";
+import { ButtonLink } from "@patria/platform-kit/parts/button";
+import { Page } from "@patria/platform-kit/parts/page";
+import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Page not found" };

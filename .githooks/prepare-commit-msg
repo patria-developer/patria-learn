@@ -1,0 +1,3 @@
+#!/bin/sh
+# `git revert` runs no other hook.
+exec bun scripts/check.ts --prepared "$1"

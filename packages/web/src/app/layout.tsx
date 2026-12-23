@@ -1,6 +1,9 @@
 import "@patria/platform-kit/styles.css";
-import { SiteFooter, SiteHeader, themeColors } from "@patria/platform-kit";
 import icon from "@patria/platform-kit/icon.svg";
+import { SiteFooter } from "@patria/platform-kit/parts/site-footer";
+import { SiteHeader } from "@patria/platform-kit/parts/site-header";
+import { SkipLink } from "@patria/platform-kit/parts/skip-link";
+import { themeColors } from "@patria/platform-kit/theme-colors";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { siteName } from "@/site";
@@ -20,8 +23,10 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The attribute tells Next to jump to the top of a new page. The kit's smooth scrolling is for links within a page.
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
+        <SkipLink />
         <SiteHeader siteName={siteName} />
         {children}
         <SiteFooter siteName={siteName} note="Free courses, written by members of Patria Developer." />

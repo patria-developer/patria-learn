@@ -15,4 +15,6 @@ One small note per change that isn't released yet. Read this folder before you s
 - **For builders:** use the shared "published courses" query for any public page. It never returns drafts.
 ```
 
-A change that needs no note says why in its commit message, on its own line: `no note: only fixes a typo`.
+A change that needs no note says why in its commit message, on its own line: `no note: only fixes a typo`. A merge needs none: the commits inside it have their own.
+
+A commit that slipped through without a note is made good by a later one, with the line `no note for 1a2b3c4: <reason>`.

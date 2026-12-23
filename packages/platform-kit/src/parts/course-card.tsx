@@ -1,8 +1,10 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import type { CoverKind } from "#lib/covers";
 import { Avatar } from "#parts/avatar";
 import { Badge } from "#parts/badge";
 import { CourseCover } from "#parts/course-cover";
+
+export type { CoverKind };
 
 export type CourseCardProps = {
   title: string;

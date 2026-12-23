@@ -3,6 +3,7 @@ import { spawnSync, type SpawnSyncOptions } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 
 export const root = join(import.meta.dirname, "../..");
 const deploy = join(root, "deploy");
@@ -46,24 +47,37 @@ export function compose(stack: Stack, version: string, ...args: string[]) {
   ]);
 }
 
-/** Makes the settings file with random passwords, unless it's there already. */
-export function ensureSettings(stack: Stack) {
-  const file = join(deploy, stack.settings);
-  if (existsSync(file)) return;
-  const example = readFileSync(join(deploy, "settings.example.env"), "utf8");
-  const text = example
+/** Makes the settings file with random passwords. When it's there already, it only gets the settings that are new. */
+export function ensureSettings(stack: Stack, folder = deploy) {
+  const file = join(folder, stack.settings);
+  const text = readFileSync(join(deploy, "settings.example.env"), "utf8")
     .replace(/^WEB_ADDRESS=.*$/m, `WEB_ADDRESS=${stack.address}`)
     .replace(/^(POSTGRES_PASSWORD|S3_SECRET_ACCESS_KEY)=$/gm, (_, name) => `${name}=${randomBytes(24).toString("hex")}`)
     .replace(/^# The settings of one server\.[\s\S]*?\n\n/, `# Made by the scripts for ${stack.project}. Not in Git.\n\n`);
-  writeFileSync(file, text, { mode: 0o600 });
-  console.log(`Made deploy/${stack.settings} with random passwords.`);
+  if (!existsSync(file)) {
+    writeFileSync(file, text, { mode: 0o600 });
+    console.log(`Made deploy/${stack.settings} with random passwords.`);
+    return;
+  }
+  const old = readFileSync(file, "utf8");
+  const known = new Set(Object.keys(parseEnv(old)));
+  const added = text.split("\n").filter((line) => /^\w+=/.test(line) && !known.has(line.split("=")[0]!));
+  if (!added.length) return;
+  writeFileSync(file, `${old.trimEnd()}\n\n# New settings\n${added.join("\n")}\n`);
+  console.log(`Added to deploy/${stack.settings}: ${added.map((line) => line.split("=")[0]).join(", ")}.`);
 }
 
 /** Starts the database and the image storage, and brings both up to date. */
 export function prepare(stack: Stack, version: string) {
   ensureSettings(stack);
   compose(stack, version, "up", "--detach", "--no-build", "--wait", "db", "storage");
-  for (const step of ["settings", "migrate", "confirm", "storage"]) compose(stack, version, "run", "--rm", "--no-deps", "-T", "ops", step);
+  const ops = (step: string) => compose(stack, version, "run", "--rm", "--no-deps", "-T", "ops", step);
+  try {
+    ops("settings");
+  } catch {
+    throw new Error(`Fix these settings in deploy/${stack.settings}.`);
+  }
+  for (const step of ["migrate", "confirm", "storage"]) ops(step);
 }
 
 /** Starts everything and opens the pages to see that they work. */
@@ -72,6 +86,9 @@ export function start(stack: Stack, version: string) {
   compose(stack, version, "up", "--detach", "--no-build", "--wait", "--wait-timeout", "90", "app", "nginx");
   compose(stack, version, "run", "--rm", "--no-deps", "-T", "ops", "smoke", "http://nginx");
 }
+
+/** WSL stops soon after its last window or `wsl` command ends, also while containers run in it. */
+export const sleepyLinux = inLinux.length > 0;
 
 /** Builds the app image from this folder, as it is now. */
 export function buildFromFolder(version: string) {

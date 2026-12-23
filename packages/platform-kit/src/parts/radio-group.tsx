@@ -37,7 +37,7 @@ export function RadioGroup({ label, options, name, value, defaultValue, onValueC
       }}
       required={required}
       disabled={disabled}
-      className="grid gap-2.5"
+      className="grid grid-cols-1 gap-2.5"
     >
       {options.map((option, index) => (
         <label key={option.value} className="flex cursor-pointer items-start gap-2.5 text-[15px] leading-snug has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
@@ -48,7 +48,7 @@ export function RadioGroup({ label, options, name, value, defaultValue, onValueC
             aria-describedby={option.hint ? `${id}-${index}-hint` : undefined}
             className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full border border-primary bg-card"
           >
-            <Radio.Indicator className="size-2 rounded-full bg-primary" />
+            <Radio.Indicator className="size-2 rounded-full border-4 border-primary" />
           </Radio.Root>
           <span className="min-w-0">
             <span id={`${id}-${index}`}>{option.label}</span>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import { buttonClasses } from "#lib/button-classes";
 import { Icon } from "#lib/icons";
 import { pageNumbers } from "#lib/page-numbers";
@@ -50,7 +50,7 @@ export function Pagination({ page, pageCount, hrefFor, label = "Pages" }: Pagina
                 href={hrefFor(number)}
                 aria-label={`Page ${number}`}
                 aria-current={number === page ? "page" : undefined}
-                className={cn(buttonClasses({ variant: "ghost", size: "sm", square: true }), number === page && "border-input bg-card")}
+                className={cn(buttonClasses({ variant: "ghost", size: "sm", square: true }), number === page && "border-outline bg-card forced-colors:underline")}
               >
                 {number}
               </Link>

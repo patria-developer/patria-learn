@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import * as kit from "../src/index";
 import { pageNumbers } from "../src/lib/page-numbers";
 import { themeColors } from "../src/lib/theme-colors";
 import { previews } from "../src/preview/previews";
@@ -20,11 +19,18 @@ describe("parts", () => {
     expect(Object.keys(previews).sort()).toEqual(parts);
   });
 
-  test.each(parts)("%s is exported from src/index.ts", async (name) => {
-    const module: Record<string, unknown> = await import(`../src/parts/${name}.tsx`);
-    const exported = kit as Record<string, unknown>;
-    expect(Object.keys(module).length).toBeGreaterThan(0);
-    for (const [key, value] of Object.entries(module)) expect(exported[key], `${key} from ${name}`).toBe(value);
+  // Through the package's own name, the way the site imports it.
+  test.each(parts)("%s can be imported as a part of the package", async (name) => {
+    expect(Object.keys(await import(`@patria/platform-kit/parts/${name}`)).length).toBeGreaterThan(0);
+  });
+
+  test("tsc checks every part for className and style", () => {
+    const checked = readFileSync(join(src, "../test/no-class-name.ts"), "utf8");
+    expect(parts.filter((name) => !checked.includes(`/parts/${name}"`))).toEqual([]);
+  });
+
+  test("parts use the kit's link, which shows a slow click", () => {
+    expect(parts.filter((name) => readFileSync(join(src, "parts", `${name}.tsx`), "utf8").includes('from "next/link"'))).toEqual([]);
   });
 });
 
@@ -98,6 +104,13 @@ const mixed: [string, string, number, string][] = [
   ["foreground", "accent", 0.5, "muted"],
 ];
 
+/** Edges of fields and the focus ring need 3:1, not 4.5. */
+const edges: [string, string][] = [
+  ...["card", "background", "popover"].map((on): [string, string] => ["input", on]),
+  ["ring", "background"],
+  ["ring", "card"],
+];
+
 describe.each(["light", "dark"] as const)("contrast in %s", (mode) => {
   const color = (name: string) => {
     const value = colors[mode].get(name);
@@ -107,6 +120,10 @@ describe.each(["light", "dark"] as const)("contrast in %s", (mode) => {
 
   test.each(pairs)("%s on %s is at least 4.5", (text, on) => {
     expect(contrast(color(text), color(on))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.each(edges)("%s on %s is at least 3", (edge, on) => {
+    expect(contrast(color(edge), color(on))).toBeGreaterThanOrEqual(3);
   });
 
   test.each(mixed)("%s on %s mixed %d with %s is at least 4.5", (text, top, share, under) => {

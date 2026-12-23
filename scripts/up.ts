@@ -1,5 +1,5 @@
 /** `bun run up`: builds the site and starts it with its database and image storage. `bun run down` stops it. */
-import { buildFromFolder, compose, devStack, ensureSettings, start } from "./lib/stack";
+import { buildFromFolder, compose, devStack, ensureSettings, sleepyLinux, start } from "./lib/stack";
 
 if (process.argv[2] === "down") {
   ensureSettings(devStack);
@@ -10,4 +10,5 @@ if (process.argv[2] === "down") {
   buildFromFolder("dev");
   start(devStack, "dev");
   console.log(`\nThe site is at http://${devStack.address}`);
+  if (sleepyLinux) console.log("Keep a WSL window open, or the site stops.");
 }

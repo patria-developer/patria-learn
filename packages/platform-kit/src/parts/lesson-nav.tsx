@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import { buttonClasses, type ButtonVariant } from "#lib/button-classes";
 import { Icon } from "#lib/icons";
 

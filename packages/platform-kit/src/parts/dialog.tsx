@@ -8,6 +8,8 @@ import { dialogClasses, backdropClasses } from "#lib/dialog-classes";
 import { Icon, type IconName } from "#lib/icons";
 import { usePortalContainer } from "#lib/mode";
 
+export type { ButtonSize, ButtonVariant, IconName };
+
 export type DialogTrigger = { label: string; variant?: ButtonVariant; size?: ButtonSize; icon?: IconName };
 
 export type DialogProps = {

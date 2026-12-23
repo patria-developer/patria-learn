@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "#lib/link";
 import type { ReactNode } from "react";
 import { buttonClasses } from "#lib/button-classes";
 import { cn } from "#lib/utils";
@@ -24,8 +24,8 @@ export function SiteHeader({ siteName, homeHref = "/", links = [], actions, navL
           <nav aria-label={navLabel} className="order-last w-full sm:order-none sm:w-auto">
             <ul className="flex flex-wrap gap-0.5">
               {links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} aria-current={link.current ? "page" : undefined} className={cn(buttonClasses({ variant: "ghost", size: "sm" }), link.current && "bg-muted")}>
+                <li key={link.href} className="min-w-0">
+                  <Link href={link.href} aria-current={link.current ? "page" : undefined} className={cn(buttonClasses({ variant: "ghost", size: "sm" }), "wrap-anywhere", link.current && "bg-muted forced-colors:underline")}>
                     {link.label}
                   </Link>
                 </li>

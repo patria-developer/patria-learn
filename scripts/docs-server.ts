@@ -154,7 +154,7 @@ function respond(request: Request) {
   const inside = relative(docs, file).split(sep);
   if (inside.some((part) => part.startsWith(".") || resolve(part) === part)) return missing();
   if (statSync(file).isDirectory()) {
-    return path.endsWith("/") ? folder(file, path) : Response.redirect(`/${inside.join("/")}/`, 302);
+    return path.endsWith("/") ? folder(file, inside.length ? `/${inside.join("/")}/` : "/") : Response.redirect(`/${inside.join("/")}/`, 302);
   }
   if (!file.endsWith(".md")) return new Response(Bun.file(file));
   const text = markdown(file);

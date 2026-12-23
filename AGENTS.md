@@ -62,7 +62,7 @@ You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once
 4. Every fact has one home: one schema, one set of colors, one checklist.
 5. A course link keeps working after a rename.
 6. Lessons are stored as blocks and shown by one renderer, never as raw HTML.
-7. Every screen has a designed empty, loading, error and refused state.
+7. Every screen has a designed empty, loading, error and refused state. A page arrives complete, so only what loads later needs a loading state.
 8. Words on screen are part of the product. Every message is true.
 9. "Done" needs proof: a test or a real run, in light, dark and on a phone.
 10. Add a feature when two people ask for it.
@@ -74,12 +74,12 @@ You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once
 1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.
 2. Build it. Anything visual goes in the kit first.
    - Database change: edit `packages/web/src/server/db/schema.ts`, then run `bun run --cwd packages/web db:generate --name <what>`. Read [decision 6](docs/decisions/006-releases-only-add.md) first, and add rows for a new table to `packages/web/sample-data.sql`.
-   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. Settings files that already exist don't change by themselves, so add it to `dev.env`, `test.env` and `server.env` in `deploy/` too.
+   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. The files in `deploy/` on your PC get it the next time they're used. On a server, add it by hand.
    - Next.js: what you remember may be out of date. The docs of the installed version are in `packages/web/node_modules/next/dist/docs/`.
    - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.
 4. Update the main doc if your change made it wrong.
-5. Commit. One change per commit. A change that needs no note says why in its message: `no note: only fixes a typo`.
+5. Commit. One change per commit, with everything you changed staged. A change that needs no note says why in its message: `no note: only fixes a typo`.
 6. When it's done, tick the box and replace `Next:` with `Proof:`.
 
 ## What "done" means

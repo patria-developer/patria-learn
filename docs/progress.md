@@ -11,21 +11,21 @@ One line per feature, in building order.
 The project runs locally and has its rules written down.
 
 - [x] **F1** Docs
-  - Proof: all 23 decisions and 12 principles in the plan were looked up in the docs one by one. An outside review found gaps in five of them, now filled. The automatic check opens every link between the docs.
+  - Proof: all 23 decisions and 12 principles in the plan were looked up in the docs one by one. The first comparison had missed five of them. They are filled now. The automatic check opens every link between the docs.
 - [x] **F2** Progress board
   - Proof: 26 tests on the docs server pass, 12 of them asking for a file it must not show. With that guard removed, 6 fail. A review sent it about 70 more odd requests and got nothing from outside the docs folder. Opened in light, dark and at 390 px wide: nothing too wide, no errors.
 - [x] **F3** Platform kit: Classroom colors and components, in light and dark
-  - Proof: 144 kit tests pass; with a rule broken on purpose, they fail. The kit page opens in light, dark and on a phone with no accessibility errors. The parts were compared by eye with the Classroom moodboard.
+  - Proof: 167 kit tests pass; with a rule broken on purpose, they fail. The kit page opens in light, dark, high contrast and on a phone 320 px wide, with no accessibility errors. The parts were compared by eye with the Classroom moodboard.
 - [x] **F4** App skeleton that uses the kit
-  - Proof: 16 click-through tests pass on the real site, in light, dark and on a phone. One stops the database: the page says it didn't load, and works again after a retry. No accessibility errors.
+  - Proof: 34 click-through tests pass on the real site, in light, dark and on a phone. The catalog can be read without JavaScript. One test stops the database: the page says it didn't load, and works again after a retry. No accessibility errors.
 - [x] **F5** Automatic checks: every change has its note, and all styling comes from the kit
-  - Proof: 20 real commits against a released version. All 18 bad ones were refused, such as a class name on a page, a missing note, or a migration dated too early. Both good ones were taken.
+  - Proof: 20 real commits against a released version. All 18 bad ones were refused, such as a class name on a page, a missing note, or a migration dated too early. Both good ones were taken. 11 more tests make real commits, among them a merge, a revert and an amended one.
 - [x] **F6** Editor trial: Tiptap against BlockNote
   - Proof: the same lesson in both editors: five kinds of block by keyboard and by touch, paste, undo, 300 blocks, and hostile content. Tiptap's page is half the size. The numbers are in decision 7.
 - [x] **F7** Docker setup: app, database and image storage start with one command
   - Proof: one command starts all four services, in 90 seconds the first time and 13 after that. Data is still there after a stop and a start. The database and the image storage can't be reached from nginx.
 - [x] **F8** Release command: back up, migrate, check, go back
-  - Proof: `bun run test:release` passes: 35 results over 15 cases, among them a failed migration, one dated too early, a crash, a release killed halfway, and going back. With three guards taken out, 15 of them fail. A whole release takes about 75 seconds, and visitors miss about 0.1 seconds of it. Going back takes 4 seconds.
+  - Proof: `bun run test:release` passes: 56 results over 26 cases, among them a failed migration, one dated too early, a crash, a release killed halfway, and going back. A whole release takes about 75 seconds. While it switches, visitors wait up to about 2 seconds, and some get an error: 13 of 239 requests in one try. Going back takes 4 seconds.
 
 ## M1. Read
 

@@ -22,10 +22,12 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
     return skipped.length ? `${did} Skipped ${skipped.join(", ")}.` : did;
   },
   async confirm() {
-    const { missing, total } = await missingMigrations(migrations);
-    if (missing.length) {
-      throw new Error(`Not in the database: ${missing.join(", ")}. Drizzle skips a migration dated before the last applied one. Generate it again so it gets a new date.`);
-    }
+    const { skipped, edited, total } = await missingMigrations(migrations);
+    const problems = [
+      skipped.length && `Not in the database: ${skipped.join(", ")}. Drizzle skips a migration dated before the last applied one. Generate it again so it gets a new date.`,
+      edited.length && `Changed after it ran on this database: ${edited.join(", ")}. Put the file back as it was, and write a new migration for the change.`,
+    ].filter(Boolean);
+    if (problems.length) throw new Error(problems.join("\n"));
     return `Every migration of this version is in the database (${total}).`;
   },
   async storage() {

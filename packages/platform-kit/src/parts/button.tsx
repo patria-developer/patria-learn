@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link from "#lib/link";
 import { LoaderCircle } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { buttonClasses, type ButtonSize, type ButtonVariant } from "#lib/button-classes";
 import { Icon, type IconName } from "#lib/icons";
 
-export type { ButtonSize, ButtonVariant };
+export type { ButtonSize, ButtonVariant, IconName };
 
 type Common = {
   variant?: ButtonVariant;
@@ -57,10 +57,12 @@ export type IconButtonProps = {
   icon: IconName;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  disabled?: boolean;
-  href?: string;
   onClick?: () => void;
-};
+} & (
+  | { href?: never; disabled?: boolean }
+  // A link can't be turned off.
+  | { href: string; disabled?: never }
+);
 
 export function IconButton({ label, icon, variant = "ghost", size, disabled, href, onClick }: IconButtonProps) {
   const className = buttonClasses({ variant, size, square: true });
