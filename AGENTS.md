@@ -17,6 +17,13 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | [docs/changes.md](docs/changes.md) | Everything released so far |
 | [docs/planning/](docs/planning/) | The plan, concept page and moodboard from before building started |
 
+## Ask the owner first
+
+- Before you start a new milestone. Milestone 1 hasn't started.
+- Before you push to GitHub or put anything online.
+- Before you release a version.
+- Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/` and `docs/trials/`.
+
 ## Folders
 
 | Folder | What it holds |
@@ -32,7 +39,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 ## Commands
 
-You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once. It also turns on the Git hooks.
+You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once. It also turns on the Git hooks. For tests that open pages, run `bunx playwright install chromium --only-shell` once.
 
 | Command | What it does |
 |---|---|
@@ -44,8 +51,8 @@ You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once
 | `bun run test:site` | Starts a throwaway copy of the site and clicks through it in light, dark and on a phone |
 | `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last release's |
 | `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
-| `bun run release 0.2.0` | Releases a version. Only the owner decides when |
-| `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page, to look at |
+| `bun run release 0.2.0` | Releases a version |
+| `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page and puts them in `docs/screens/` |
 
 ## Principles
 
@@ -67,7 +74,7 @@ You need Bun, and Docker (on Windows: Docker inside WSL). Run `bun install` once
 1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.
 2. Build it. Anything visual goes in the kit first.
    - Database change: edit `packages/web/src/server/db/schema.ts`, then run `bun run --cwd packages/web db:generate --name <what>`. Read [decision 6](docs/decisions/006-releases-only-add.md) first, and add rows for a new table to `packages/web/sample-data.sql`.
-   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`.
+   - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. Settings files that already exist don't change by themselves, so add it to `dev.env`, `test.env` and `server.env` in `deploy/` too.
    - Next.js: what you remember may be out of date. The docs of the installed version are in `packages/web/node_modules/next/dist/docs/`.
    - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.

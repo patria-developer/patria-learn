@@ -11,6 +11,22 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 3. **The kit only knows how things look.** It never loads data and never depends on the site.
 4. **Every part has a live preview** on the `/kit` page, in light and dark. That page is the reference. The moodboard was only the starting point.
 
+## Which part to use
+
+| You want to show | Use |
+|---|---|
+| A page with its title | `Page` with `PageHeader` |
+| Things below or next to each other | `Stack`, `Row` |
+| A list of courses | `CourseGrid` with `CourseCard` |
+| A way to narrow that list | `TopicFilter`, `SearchBox`, `Pagination` |
+| A lesson with its list of lessons beside it | `SidebarLayout` with `LessonList`, then `LessonBody` and `LessonNav` |
+| A tip inside a lesson | `Callout` |
+| Something about the page itself, such as "This course is a draft" | `Alert` |
+| Nothing here, an error, not allowed, or not found | `StateMessage` |
+| Something is loading | `Skeleton` |
+| "Are you sure?" | `ConfirmDialog` |
+| A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup` |
+
 ## Light and dark
 
 The site follows the device. There is no switch. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. `ModeScope` forces one mode for a piece of a page.

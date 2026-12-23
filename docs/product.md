@@ -2,7 +2,7 @@
 
 Patria Learn is a free course site for the Patria Developer community. A member writes a course, publishes it, and anyone can read it.
 
-"Patria Learn" is the name for now. It is stored in one place in the code, so a rename is one change.
+"Patria Learn" is the name for now. The site reads it from one place, `packages/web/src/site.ts`.
 
 ## Who it's for
 

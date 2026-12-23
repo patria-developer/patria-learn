@@ -11,5 +11,7 @@ next-env.d.ts
 /deploy/backups/
 /docs/screens/
 /docs/trials/
+/docs/test-link
 test-results/
 playwright-report/
+/docs/.test-hidden.md

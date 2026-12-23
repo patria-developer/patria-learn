@@ -15,12 +15,16 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
                                                 -> image storage (S3-compatible)
 ```
 
+- **nginx** is the program that receives every visit and passes it to the app.
+- **S3-compatible** means it works like Amazon's file storage. Many hosts offer a copy of it.
 - Everything from nginx on runs in Docker on one server.
 - nginx is the only way in. The app, the database and the image storage have no open ports.
 - The database and the image storage are on a network of their own. nginx can't reach them, and they can't reach the internet. The copy for building is looser: both have a port on the PC, for `bun run dev`.
 - Uploads and downloads go through the app, so the image storage is never open to the internet.
 - nginx will only accept web traffic that comes through Cloudflare. If we ever leave Cloudflare, nginx stays.
 - Cloudflare, the server and the domain come with R6. Until then everything runs locally.
+- The server's size is chosen in R6. Everything together used about 210 MB of memory when idle, and 470 MB after 3,000 catalog pages at 180 a second.
+- From R6, GitHub builds the app image (the packed-up site that Docker runs), and the server only downloads it.
 
 ## Built with
 
@@ -56,7 +60,7 @@ On a PC there are separate copies of the whole setup, each with its own database
 
 `bun run release 0.2.0` does all of this and stops at the first problem:
 
-1. **Check:** the automatic checks, every test, and a click-through of the exact image that goes out. The image is built from the commit, not from the folder.
+1. **Check:** the automatic checks, the quick tests, the migration tests, and a click-through of the exact app image that goes out. It's built from the commit, not from the folder. This doesn't include `bun run test:release`: run that yourself after a change in `deploy/`.
 2. `deploy/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there.
 3. **Back up** the database, and read the backup back. No backup, no release.
 4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
@@ -65,7 +69,7 @@ On a PC there are separate copies of the whole setup, each with its own database
 7. **Go back** to the previous version if a page fails. The database stays as it is.
 8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
 
-`bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings the ones outside it.
+`bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings nightly ones of the database and the images, outside the server.
 
 ## Data
 
@@ -79,7 +83,7 @@ On a PC there are separate copies of the whole setup, each with its own database
 Rules:
 
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
-- A public page reads courses only through the shared "published courses" query, which can't return a draft.
+- A public page reads courses only through one shared "published courses" query, which can't return a draft. R1 makes it, in `packages/web/src/server/courses.ts`.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).
 
 ## Permissions
@@ -106,4 +110,13 @@ State: planned. W1 brings sign-in and P1 to P4 bring the rest.
 | `/` | Catalog | Built, without courses. R1 adds them |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
-| Course and lesson pages | Address format is decided in R2. A link must keep working after the course is renamed | Planned, R2 and R3 |
+| Course and lesson pages | R1 decides the course address, because the cards in the catalog link to it. A link must keep working after the course is renamed | Planned, R2 and R3 |
+
+## Open until R1
+
+Settle these at the start of R1, and write the answers in this file:
+
+1. The address of a course.
+2. The columns of `courses`, and which of them search looks in.
+3. What a card shows as the author, because members only arrive with W1.
+4. How a builder gets a few courses into the database on their PC. `sample-data.sql` is only for the migration test, and the real sample course is R4.

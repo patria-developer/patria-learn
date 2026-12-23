@@ -8,7 +8,7 @@ import { join, relative, resolve, sep } from "node:path";
 import { parseProgress, type Feature } from "./lib/progress";
 
 const root = resolve(import.meta.dir, "..");
-const docs = realpathSync(join(root, "docs"));
+const docs = realpathSync.native(join(root, "docs"));
 const colors = join(root, "packages/platform-kit/src/styles/tokens.css");
 
 const pages: [path: string, name: string][] = [
@@ -81,7 +81,15 @@ function page(title: string, path: string, body: string, status = 200) {
     .join("");
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · Patria Learn docs</title><style>${readFileSync(colors, "utf8")}${style}</style></head><body><nav aria-label="Docs">${nav}</nav><main>${body}</main></body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+    {
+      status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        // The docs need no scripts, so one that slips into the Markdown doesn't run.
+        "content-security-policy": "script-src 'none'",
+      },
+    },
   );
 }
 
@@ -140,17 +148,18 @@ function respond(request: Request) {
 
   const wanted = resolve(docs, `.${path}`);
   if (!existsSync(wanted)) return missing();
-  // The real path, so neither ".." nor a link inside docs/ can lead out of it. Hidden files stay hidden.
-  const file = realpathSync(wanted);
+  // The real path, so neither ".." nor a link inside docs/ can lead out of it. Hidden files stay hidden,
+  // also under the short name Windows gives them (ENV~1).
+  const file = realpathSync.native(wanted);
   const inside = relative(docs, file).split(sep);
   if (inside.some((part) => part.startsWith(".") || resolve(part) === part)) return missing();
   if (statSync(file).isDirectory()) {
-    return path.endsWith("/") ? folder(file, path) : Response.redirect(`${path}/`, 302);
+    return path.endsWith("/") ? folder(file, path) : Response.redirect(`/${inside.join("/")}/`, 302);
   }
   if (!file.endsWith(".md")) return new Response(Bun.file(file));
   const text = markdown(file);
   return page(/<h1>(.*?)<\/h1>/.exec(text)?.[1]?.replace(/<[^>]+>/g, "") ?? path, path, text);
 }
 
-const server = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.DOCS_PORT ?? 4180), fetch: respond });
+const server = Bun.serve({ hostname: "127.0.0.1", port: Number(process.env.DOCS_PORT ?? 4180), fetch: respond, development: false });
 console.log(`Docs are at ${server.url}`);

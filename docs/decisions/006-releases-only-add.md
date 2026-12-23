@@ -6,6 +6,8 @@
 
 ## Migration rules
 
+A migration is a file with changes to the database. Each one runs once on every database.
+
 1. **Add now, remove later.**
 2. **Never edit a released migration.** Write a new one.
 3. **Test each one twice:** on an empty database, and on a copy of the last release's database with sample data.

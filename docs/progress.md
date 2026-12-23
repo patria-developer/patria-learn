@@ -11,9 +11,9 @@ One line per feature, in building order.
 The project runs locally and has its rules written down.
 
 - [x] **F1** Docs
-  - Proof: compared with all 23 decisions and 12 principles in the plan. Each has a home in the docs, or a feature on this board that brings it. Every link between the docs opens.
+  - Proof: all 23 decisions and 12 principles in the plan were looked up in the docs one by one. An outside review found gaps in five of them, now filled. The automatic check opens every link between the docs.
 - [x] **F2** Progress board
-  - Proof: 33 tests pass, 14 of them asking for files outside the docs folder. With that guard removed, 5 fail. Opened in light, dark and at 390 px wide: nothing too wide, no errors.
+  - Proof: 26 tests on the docs server pass, 12 of them asking for a file it must not show. With that guard removed, 6 fail. A review sent it about 70 more odd requests and got nothing from outside the docs folder. Opened in light, dark and at 390 px wide: nothing too wide, no errors.
 - [x] **F3** Platform kit: Classroom colors and components, in light and dark
   - Proof: 144 kit tests pass; with a rule broken on purpose, they fail. The kit page opens in light, dark and on a phone with no accessibility errors. The parts were compared by eye with the Classroom moodboard.
 - [x] **F4** App skeleton that uses the kit
@@ -64,7 +64,7 @@ It's safe to share, and there's something to read.
 
 - [ ] **L1** Empty, error and "not allowed" screens
 - [ ] **L2** Link previews and search engines
-- [ ] **L3** Nightly backup outside the server, with one restore tested
+- [ ] **L3** Nightly backup of the database and the images, outside the server, with one restore tested
 - [ ] **L4** Three real courses by members
 - [ ] **L5** An alert when the site goes down, and automatic security updates on the server
 - [ ] **L6** Privacy page
