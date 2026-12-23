@@ -20,7 +20,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Things below or next to each other | `Stack`, `Row` |
 | A list of courses | `CourseGrid` with `CourseCard` |
 | A way to narrow that list | `TopicFilter`, `SearchBox`, `Pagination` |
-| A lesson with its list of lessons beside it | `SidebarLayout` with `LessonList`, then `LessonBody` and `LessonNav` |
+| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `LessonBody` and `LessonNav` |
 | A tip inside a lesson | `Callout` |
 | Something about the page itself, such as "This course is a draft" | `Alert` |
 | Nothing here, an error, not allowed, or not found | `StateMessage` |

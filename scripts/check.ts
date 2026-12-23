@@ -51,10 +51,11 @@ function notes() {
 function staged() {
   // Each entry is "XY path": X is what is staged, Y is what changed after that.
   const entries = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all").split("\0").filter(Boolean);
-  const partly = entries.filter((e) => e[0] !== " " && e[0] !== "?" && e[1] !== " ").map((e) => e.slice(3));
+  // Docs that somebody else is still writing may stay behind: the code doesn't depend on them.
+  const left = entries.filter((e) => e[0] !== "?" && e[1] !== " " && (e[0] !== " " || !e.startsWith("docs/", 3))).map((e) => e.slice(3));
   const untracked = entries.filter((e) => /^\?\? (packages|scripts|e2e|deploy)\//.test(e)).map((e) => e.slice(3));
   return [
-    ...partly.map((path) => `${path} has changes that aren't staged. Stage them too (git add), or set them aside`),
+    ...left.map((path) => `${path} has changes that aren't staged. Stage them too (git add), or set them aside`),
     ...untracked.map((path) => `${path} isn't in Git yet. Add it (git add), ignore it in .gitignore, or move it away`),
   ];
 }

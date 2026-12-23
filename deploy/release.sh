@@ -43,7 +43,7 @@ works() { ops "$1" smoke http://nginx; }
 report_current() {
   local version
   if [[ -z $current$switching ]]; then
-    say "No version was online before, so there is still nothing to visit."
+    say "No version is known to be online."
     return
   fi
   # After a release that was cut off, either of the two can be the one that answers.
@@ -69,6 +69,11 @@ go_back_to() {
     rm -f "$state/switching"
     [[ $1 != "$previous" ]] || rm -f "$state/previous"
     return 0
+  fi
+  # Going back by hand leaves a version that may still work. After a cut-off switch that is the newer one.
+  local other=${switching:-$current}
+  if [[ $wanted == back && $1 != "$other" ]] && start_data "$other" && start "$other" && works "$other"; then
+    stop "Version $1 doesn't work, so version $other stays online."
   fi
   stop "Version $1 doesn't work either, so the site is down. Look at: docker logs $project-app-1, and docker logs $project-nginx-1"
 }
@@ -104,20 +109,32 @@ earlier=$current
 [[ -z $earlier ]] || has_image "$earlier" || stop "The image of version $earlier is gone, so there would be no way back. Nothing was changed."
 # Equal setup files share one folder, so Docker only replaces what changed.
 new_setup=$(cat compose.yml nginx.conf | sha256sum | cut -c1-12)
+# Otherwise the files that work with the online version would be lost, and with them the way back.
+[[ $current != "$wanted" || $new_setup == "$(saved "versions/$wanted")" ]] || stop "compose.yml or nginx.conf changed since version $wanted went online. Release the change under a new number. Nothing was changed."
 mkdir -p "$state/setups/$new_setup" "$state/versions"
 cp compose.yml nginx.conf "$state/setups/$new_setup/"
+compose "$wanted" config --quiet || stop "Docker can't read deploy/compose.yml with the settings in deploy/$settings_name. Nothing was changed."
 ops "$wanted" settings || stop "Fix these in deploy/$settings_name. Nothing was changed."
-compose "$wanted" run --rm --no-deps -T --entrypoint nginx nginx -t -q || stop "nginx can't read deploy/nginx.conf. Nothing was changed."
+compose "$wanted" run --rm --no-deps -T --entrypoint nginx nginx -t -q || stop "The check of deploy/nginx.conf failed. The reason is above. Nothing was changed."
 
 step "2. Back up"
 # Only starts what isn't running. Changes to the database container wait until the backup is made.
 running=${current:-$wanted}
-start_data "$running" --no-recreate || stop_before_switch "The database or the image storage doesn't start." "Look at: docker logs $project-db-1, and docker logs $project-storage-1"
+# One that doesn't start is made again from its file, or a mistake that was fixed there would never go away.
+start_data "$running" --no-recreate || start_data "$running" || stop_before_switch "The database or the image storage doesn't start." "Look at: docker logs $project-db-1, and docker logs $project-storage-1"
 backup=$backups/$(date -u +%Y%m%d-%H%M%S)-before-$wanted.dump
-if ! compose "$running" run --rm --no-deps -T backup sh -c 'pg_dump --format=custom "$DATABASE_URL"' >"$backup.part" ||
-  ! compose "$running" run --rm --no-deps -T backup pg_restore --file=/dev/null <"$backup.part"; then
+errors=$state/backup-errors
+if ! compose "$running" run --rm --no-deps -T backup sh -c 'pg_dump --format=custom "$DATABASE_URL"' >"$backup.part" 2>"$errors" ||
+  ! compose "$running" run --rm --no-deps -T backup pg_restore --file=/dev/null <"$backup.part" 2>"$errors"; then
+  cat "$errors" >&2
   rm -f "$backup.part"
-  stop_before_switch "The backup failed." "No backup, no release. The database wasn't changed."
+  hint=
+  # Postgres sets itself up on its first start. When that fails halfway, a later start doesn't finish it, and it lets nobody in.
+  # Only this error shows that. Any other one can come from a database that holds something.
+  if grep -q 'server at "db".*no pg_hba.conf entry' "$errors"; then
+    hint=" Its very first start went wrong, so it is only half made. When you are sure that it holds nothing, remove it and release again: docker rm --force $project-db-1 && docker volume rm ${project}_db"
+  fi
+  stop_before_switch "The backup failed." "No backup, no release. The database wasn't changed.$hint"
 fi
 mv "$backup.part" "$backup"
 say "deploy/$backup ($(du -h "$backup" | cut -f1)), and all of it can be read back."
@@ -129,10 +146,10 @@ fi
 
 step "3. Migrate"
 ops "$wanted" migrate || stop_before_switch "The migration failed." "Fix the migration and release again."
-ops "$wanted" storage || stop_before_switch "The image storage isn't ready." "The migrations stay in the database. They only add, so the old version still works."
+ops "$wanted" storage || stop_before_switch "The image storage isn't ready." "The migrations stay in the database. They only add, so nothing is broken by them."
 
 step "4. Confirm"
-ops "$wanted" confirm || stop_before_switch "A migration is missing from the database." "Migrations that did run stay. They only add, so the old version still works."
+ops "$wanted" confirm || stop_before_switch "A migration is missing from the database." "Migrations that did run stay. They only add, so nothing is broken by them."
 
 step "5. Switch to $wanted"
 save switching "$wanted"

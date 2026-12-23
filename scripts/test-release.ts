@@ -146,6 +146,23 @@ const groups: Record<string, () => Promise<void>> = {
     result = release("99.9.0");
     expect("it fails and says so", result.status !== 0 && result.text.includes("There is no image of version 99.9.0"), result.text);
 
+    console.log("\nA mistake in compose.yml");
+    result = changed("compose.yml", (text) => text.replace("  db:\n", "  db:\n  oops\n"), () => release("99.1.0"));
+    expect("it names the file", result.status !== 0 && result.text.includes("Docker can't read deploy/compose.yml"), result.text);
+
+    console.log("\nA first release whose database doesn't start");
+    result = changed("compose.yml", (text) => text.replace("  db:\n", "  db:\n    command: [postgres, -c, nonsense=1]\n"), () => release("99.1.0"));
+    expect("it stops before the migration", result.status !== 0 && result.text.includes("The database or the image storage doesn't start") && !result.text.includes("3. Migrate"), result.text);
+    result = release("99.1.0");
+    const advice = /release again: (docker rm .*)/.exec(result.text)?.[1];
+    expect("with the file fixed, it says how to remove the half-made database", result.status !== 0 && !!advice, result.text);
+    shell(advice ?? "true");
+
+    console.log("\nA first release whose image storage doesn't start");
+    result = changed("compose.yml", (text) => text.replace(/^ {4}command: .*$/m, "    command: [nonsense]"), () => release("99.1.0"));
+    expect("it stops before the migration", result.status !== 0 && result.text.includes("The database or the image storage doesn't start") && !result.text.includes("3. Migrate"), result.text);
+
+    // This also proves that a fixed compose.yml repairs what it broke.
     console.log("\nA first release that works");
     result = release("99.1.0");
     expect("it works", result.status === 0 && result.text.includes("Version 99.1.0 is online."), result.text);
@@ -219,10 +236,14 @@ const groups: Record<string, () => Promise<void>> = {
     expect("it stops before the migration", result.status !== 0 && result.text.includes("No backup, no release") && !result.text.includes("3. Migrate"), result.text);
     expect("no half-made backup is left", backups() === saved, String(backups()));
     expect("99.2.0 is still online", (await online()) === "99.2.0", await online());
+    shell(`mv state/${stack.project}/current current`);
+    result = changed("server.env", (text) => text.replace(/^DATABASE_URL=.*$/m, "DATABASE_URL=postgres://patria:wrong@db:5432/patria"), () => release("99.7.0"));
+    expect("also when it lost track of what is online, it never says to delete the database", result.status !== 0 && result.text.includes("password authentication failed") && !result.text.includes("docker volume rm"), result.text);
+    shell(`mv current state/${stack.project}/current`);
 
     console.log("\nA mistake in nginx.conf");
     result = changed("nginx.conf", (text) => `${text}\nnonsense here;\n`, () => release("99.7.0"));
-    expect("it stops before anything changes", result.status !== 0 && result.text.includes("nginx can't read deploy/nginx.conf") && backups() === saved && (await online()) === "99.2.0", result.text);
+    expect("it stops before anything changes", result.status !== 0 && result.text.includes("The check of deploy/nginx.conf failed") && backups() === saved && (await online()) === "99.2.0", result.text);
 
     console.log("\nA database container that doesn't start with the new compose.yml");
     result = changed("compose.yml", (text) => text.replace("  db:\n", "  db:\n    command: [postgres, -c, nonsense=1]\n"), () => release("99.7.0"));
@@ -234,6 +255,15 @@ const groups: Record<string, () => Promise<void>> = {
     console.log("\nTwo releases at once");
     const second = run(["sh", "-c", `flock state/${stack.project}/lock env ${project} ./release.sh 99.7.0`], { mayFail: true });
     expect("the second one stops at once", second.status !== 0 && String(second.stderr).includes("Another release is running"), String(second.stderr));
+
+    console.log("\nThe online version again, with a changed nginx.conf");
+    result = changed("nginx.conf", (text) => `${text}\n# changed\n`, () => release("99.2.0"));
+    expect("it asks for a new number", result.status !== 0 && result.text.includes("Release the change under a new number") && (await online()) === "99.2.0", result.text);
+
+    console.log("\nGoing back by hand to a version that doesn't work any more");
+    shell(`cd state/${stack.project} && cp versions/99.2.0 versions/99.6.0 && printf 99.6.0 > previous`);
+    result = release("back");
+    expect("the version that works stays online", result.status !== 0 && result.text.includes("Version 99.6.0 doesn't work, so version 99.2.0 stays online") && (await online()) === "99.2.0", result.text);
   },
   async broken() {
     let result: ReturnType<typeof release>;
@@ -265,6 +295,10 @@ const groups: Record<string, () => Promise<void>> = {
     expect("it was cut off", state("switching") === "99.7.0" && state("current") === "99.2.0", `${state("switching")} ${state("current")}`);
     result = release("99.3.0");
     expect("a release that fails after it names the version that really answers", result.text.includes("Version 99.7.0 is still online.") && (await online()) === "99.7.0", result.text);
+    const old = `state/${stack.project}/setups/${state("versions/99.2.0")}`;
+    shell(`cp -r ${old} ${old}-broken && printf %s-broken "$(cat state/${stack.project}/versions/99.2.0)" > state/${stack.project}/versions/99.2.0`);
+    result = changed(`${old}-broken/compose.yml`, (text) => text.replace("  db:\n", "  db:\n    command: [postgres, -c, nonsense=1]\n"), () => release("back"));
+    expect("when that version can't start, the newer one stays online", result.status !== 0 && result.text.includes("Version 99.2.0 doesn't work, so version 99.7.0 stays online") && (await online()) === "99.7.0", result.text);
     result = release("back");
     expect("back leads to the last version that was checked", result.status === 0 && (await online()) === "99.2.0" && !state("switching"), result.text);
 

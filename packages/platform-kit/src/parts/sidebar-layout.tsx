@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+/** Use it in a page, not in a layout.tsx. Next keeps a layout when you go to another page, and with it the open list. */
 export type SidebarLayoutProps = {
   /** Usually a LessonList. On a phone it is folded away above the page. */
   sidebar: ReactNode;

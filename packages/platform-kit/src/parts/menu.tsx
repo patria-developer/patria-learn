@@ -76,7 +76,7 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
         {trigger === "icon" && <Icon name={icon} />}
         {trigger === "button" && (
           <>
-            <span className="min-w-0 wrap-anywhere">{label}</span>
+            <span className="min-w-0">{label}</span>
             <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </>
         )}

@@ -26,7 +26,7 @@ describe("parts", () => {
 
   test("tsc checks every part for className and style", () => {
     const checked = readFileSync(join(src, "../test/no-class-name.ts"), "utf8");
-    expect(parts.filter((name) => !checked.includes(`/parts/${name}"`))).toEqual([]);
+    expect(parts.filter((name) => !checked.includes(`& typeof import("../src/parts/${name}")`))).toEqual([]);
   });
 
   test("parts use the kit's link, which shows a slow click", () => {

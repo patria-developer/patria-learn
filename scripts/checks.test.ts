@@ -137,6 +137,9 @@ test("refuses what isn't staged the way it was checked", () => {
   write({ "packages/web/three.ts": "export const later = 1;\n" });
   refused(() => commit("Half"), "packages/web/three.ts has changes that aren't staged");
   git("add", "packages/web/three.ts");
+  write({ "AGENTS.md": "# Other rules\n" });
+  refused(() => commit("Forgot an edit"), "AGENTS.md has changes that aren't staged");
+  git("restore", "AGENTS.md");
   write({ "scripts/new.ts": "export {};\n" });
   refused(() => commit("Forgot a file"), "scripts/new.ts isn't in Git yet");
   rmSync(join(repo, "scripts/new.ts"));

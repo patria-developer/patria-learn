@@ -83,6 +83,13 @@ test.each(["/decisions", "//evil.example%2f..%2fdecisions", "/%0d%0a/..%2fdecisi
   expect(body).toBe("");
 });
 
+test.each(["//", "//decisions//"])("the list of a folder links only to the docs: %s", async (path) => {
+  const { status, body } = await get(path);
+  expect(status).toBe(200);
+  // "//name" would be another website.
+  expect(body).not.toContain('href="//');
+});
+
 test("a script in the Markdown doesn't run", async () => {
   expect((await get("/")).headers["content-security-policy"]).toBe("script-src 'none'");
 });

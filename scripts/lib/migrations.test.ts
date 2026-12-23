@@ -63,19 +63,17 @@ test("indexes and rules that aren't released yet can go again", () => {
   expect(found).toBe("");
 });
 
-test("a key or check on a column that the previous version leaves empty is fine", () => {
+test("a key on a column that the previous version leaves empty is fine", () => {
   const add = (type: string, rule: string) => problems(withNew(`ALTER TABLE "topics" ADD COLUMN "parent" ${type};${BREAK}ALTER TABLE "topics" ADD CONSTRAINT "c" ${rule};`));
   const key = 'FOREIGN KEY ("parent") REFERENCES "public"."other"("id") ON DELETE no action ON UPDATE no action';
   expect(add("integer", key)).toBe("");
-  expect(add("integer", 'CHECK ("topics"."parent" > 0 AND "topics"."parent" IN (1, 2))')).toBe("");
   for (const [type, rule] of [
     ["integer DEFAULT 1", key],
     ["integer", 'FOREIGN KEY ("name") REFERENCES "public"."other"("id")'],
-    ["integer", 'CHECK ("topics"."parent" IS NOT NULL)'],
-    ["integer", 'CHECK (coalesce("parent", 0) > 0)'],
-    ["integer", 'CHECK ("parent" > 0 AND "name" <> \'\')'],
-    ["integer", 'CHECK ("parent" > 0 AND position > 0)'],
-    ["integer", 'CHECK ("parent" > 0 OR (position) > 0)'],
+    ["integer", 'FOREIGN KEY ("parent", "name") REFERENCES "public"."other"("id", "name")'],
+    ["integer PRIMARY KEY", key],
+    // An empty value can break a check, so each one needs a look.
+    ["integer", 'CHECK ("parent" IS NOT NULL)'],
     ["integer", 'UNIQUE("parent")'],
   ] as const) {
     expect(add(type, rule), `${type} ${rule}`).toContain("adds a rule");
@@ -122,6 +120,20 @@ test.each([
   ['ALTER TABLE "topics" ADD COLUMN "slug" text UNIQUE;', "adds a unique rule"],
   ['ALTER TABLE "topics" ADD COLUMN "slug" integer PRIMARY KEY;', "adds a unique rule"],
   ['DROP INDEX "by_name";', "removes something"],
+  ['DROP SCHEMA "old";', "removes something"],
+  ['DROP VIEW "v";', "removes something"],
+  ["DROP FUNCTION f;", "removes something"],
+  ['DROP SEQUENCE "s";', "removes something"],
+  ['ALTER TYPE "public"."level" RENAME TO "grade";', "renames something"],
+  ['ALTER TYPE "public"."level" RENAME VALUE \'a\' TO \'b\';', "renames something"],
+  ['ALTER VIEW "v" RENAME TO "w";', "renames something"],
+  ['ALTER INDEX "i" RENAME TO "j";', "renames something"],
+  ['ALTER SEQUENCE "s" SET SCHEMA "old";', "another schema"],
+  ["START TRANSACTION;", "its own transaction"],
+  ["END;", "its own transaction"],
+  ["ROLLBACK;", "its own transaction"],
+  ["ABORT;", "its own transaction"],
+  ["SAVEPOINT a;", "its own transaction"],
   ["DROP EXTENSION pg_trgm;", "removes something"],
   ["CREATE RULE r AS ON INSERT TO topics DO INSTEAD NOTHING;", "changes what the previous version's queries do"],
   ["WITH gone AS (DELETE FROM topics RETURNING *) SELECT * FROM gone;", "inside a WITH or MERGE"],

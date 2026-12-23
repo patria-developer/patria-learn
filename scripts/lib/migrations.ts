@@ -137,20 +137,10 @@ function newThings(unreleased: string[], released: string[]) {
   return { names, columns };
 }
 
-/** A foreign key or check that only looks at columns the previous version leaves empty. */
+/** A foreign key from columns the previous version leaves empty. */
 function onlyNewColumns(change: string, table: string, columns: Set<string>) {
-  const isNew = (column: string) => columns.has(`${table}.${bare(column.trim())}`);
   const key = match(String.raw`^ADD (?:CONSTRAINT ${name} )?FOREIGN KEY ?\(([^)]*)\)`, change);
-  if (key) return key[1]!.split(",").every(isNew);
-  const check = match(String.raw`^ADD (?:CONSTRAINT ${name} )?CHECK ?\((.*)\)`, change)?.[1];
-  // These can be false for an empty column, so the previous version's rows would be refused.
-  if (check === undefined || /\bIS (?!NULL\b)|\bcoalesce\b|\bnum_(?:non)?nulls\b|\bCASE\b/i.test(check)) return false;
-  // Every word left over must be a new column, so a column that isn't quoted counts too.
-  const words = check
-    .replace(new RegExp(String.raw`(?:"\w+"|\w+)\.(?="\w+")`, "g"), "")
-    .replace(/::\s*\w+|\b(?!(?:AND|OR|NOT|IN)\b)\w+\s*\(|\b(?:AND|OR|NOT|IN|IS|NULL|LIKE|ILIKE|BETWEEN|ANY|ALL|ARRAY|TRUE|FALSE|\d+)\b/gi, " ")
-    .match(/"\w+"|\w+/g);
-  return !!words && words.every(isNew);
+  return !!key && key[1]!.split(",").every((column) => columns.has(`${table}.${bare(column.trim())}`));
 }
 
 const later = "Removing and renaming wait for a later release, so the previous version still works";

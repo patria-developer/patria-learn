@@ -4,7 +4,7 @@
  */
 import { resolve } from "node:path";
 import { settingsProblems } from "../server/settings";
-import { bucketExists, storage } from "../server/storage";
+import { ensureBucket } from "./bucket";
 import { applyMigrations, missingMigrations } from "./migrations";
 import { smoke } from "./smoke";
 
@@ -30,13 +30,7 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
     if (problems.length) throw new Error(problems.join("\n"));
     return `Every migration of this version is in the database (${total}).`;
   },
-  async storage() {
-    if (await bucketExists()) return "The bucket for images is there.";
-    const { ok, status } = await storage("PUT");
-    // 409: something else made it in the meantime.
-    if (!ok && status !== 409) throw new Error(`The image storage answered ${status} when asked to make the bucket.`);
-    return "Made the bucket for images.";
-  },
+  storage: () => ensureBucket(),
   async smoke(address) {
     if (!address) throw new Error("Say which address to open: smoke http://nginx");
     return smoke(address);

@@ -65,8 +65,8 @@ On a PC there are separate copies of the whole setup, each with its own database
 3. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
 4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
 5. **Confirm** that every migration of the version is in the database.
-6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 2 seconds, visitors wait or get an error.
-7. **Go back** to the previous version if a page fails, with the `compose.yml` and `nginx.conf` it was released with. The database keeps its data and its new columns. Each version's two files are kept in `deploy/state/`.
+6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 1 second, visitors get an error.
+7. **Go back** to the previous version if a page fails, with the `compose.yml` and `nginx.conf` it was released with. The database keeps its data and its new columns. Each version's two files are kept in `deploy/state/`, so a change in one of them needs a new version number.
 8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
 
 `bun run release back` starts the previous version by hand. Backups are in `deploy/backups/`, on the same machine: L3 brings nightly ones of the database and the images, outside the server.

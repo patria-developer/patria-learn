@@ -94,13 +94,58 @@ test("a confirm dialog stays open and says so when it fails", async ({ page }) =
   await expect(dialog.getByRole("alert")).toContainText("That didn't work");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator("#confirm-dialog .light").getByRole("button", { name: "One that fails" })).toBeFocused();
+  const button = page.locator("#confirm-dialog .light").getByRole("button", { name: "One that fails" });
+  await expect(button).toBeFocused();
+  // The next time it starts without the old error.
+  await button.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
+test("a menu item can ask for confirmation, and the focus comes back to the menu", async ({ page }) => {
+  await page.goto("/kit");
+  const menu = page.locator("#confirm-dialog .light").getByRole("button", { name: "Lesson options" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Delete this lesson?" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+test("a link that takes long shows a bar until its page is there", async ({ page }) => {
+  await page.goto("/kit");
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route((url) => url.searchParams.has("_rsc"), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.locator("header").first().getByRole("link").first().click();
+  await expect(page.locator("[data-link-pending]")).toBeVisible();
+  answer();
+  await expect(page.locator('[data-page="catalog"]')).toBeVisible();
+  await expect(page.locator("[data-link-pending]")).toHaveCount(0);
+});
+
+test("on a phone the list of lessons starts folded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/kit");
+  const layout = page.locator("#sidebar-layout .light");
+  await expect(layout.getByRole("link")).toHaveCount(0);
+  await layout.getByText("All lessons").click();
+  await expect(layout.getByRole("link")).not.toHaveCount(0);
 });
 
 test("the kit page fits the narrowest phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/kit");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  // Each preview sits in a box that cuts off what doesn't fit, so look inside the boxes too.
+  const cut = await page.locator("section[id]").evaluateAll((sections) =>
+    sections.filter((section) => [...section.querySelectorAll(".light, .dark")].some((box) => box.scrollWidth > box.clientWidth)).map(({ id }) => id),
+  );
+  expect(cut).toEqual([]);
 });
 
 test("in high contrast mode the focus and the chosen option can be seen", async ({ browser, baseURL }) => {
@@ -109,8 +154,8 @@ test("in high contrast mode the focus and the chosen option can be seen", async 
   const input = page.locator("#input .light").getByRole("textbox").first();
   await input.focus();
   expect(await input.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
-  const radio = page.locator("#radio-group .light").getByRole("radio");
-  const [on, off] = [radio.and(page.locator('[aria-checked="true"]')).first(), radio.and(page.locator('[aria-checked="false"]')).first()];
-  expect((await on.screenshot()).equals(await off.screenshot())).toBe(false);
+  // This mode takes every background color away, so the dot has to be a border.
+  const dot = page.locator('#radio-group .light [role="radio"][aria-checked="true"] > *').first();
+  expect(await dot.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe("4px");
   await page.close();
 });

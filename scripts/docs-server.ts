@@ -117,8 +117,8 @@ th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-
 th { color: var(--muted-foreground); }
 .bars { list-style: none; padding: 0; margin: 0 0 32px; max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; font-size: 15px; }
 .bars b, .bars span { display: block; } .bars span { color: var(--muted-foreground); font-size: 14px; }
-progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 9px; overflow: hidden; background: var(--input); }
-progress::-webkit-progress-bar { background: var(--input); } progress::-webkit-progress-value { background: var(--primary); } progress::-moz-progress-bar { background: var(--primary); }
+progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 9px; overflow: hidden; background: var(--outline); }
+progress::-webkit-progress-bar { background: var(--outline); } progress::-webkit-progress-value { background: var(--primary); } progress::-moz-progress-bar { background: var(--primary); }
 .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .board section { background: var(--muted); border-radius: 14px; padding: 16px; }
 .board h2 { font-size: 18px; margin: 0 0 12px; } .board h2 span { color: var(--muted-foreground); font-weight: 500; }
@@ -154,7 +154,7 @@ function respond(request: Request) {
   const inside = relative(docs, file).split(sep);
   if (inside.some((part) => part.startsWith(".") || resolve(part) === part)) return missing();
   if (statSync(file).isDirectory()) {
-    return path.endsWith("/") ? folder(file, inside.length ? `/${inside.join("/")}/` : "/") : Response.redirect(`/${inside.join("/")}/`, 302);
+    return path.endsWith("/") ? folder(file, inside[0] ? `/${inside.join("/")}/` : "/") : Response.redirect(`/${inside.join("/")}/`, 302);
   }
   if (!file.endsWith(".md")) return new Response(Bun.file(file));
   const text = markdown(file);
