@@ -12,7 +12,7 @@ export type SiteFooterProps = {
 export function SiteFooter({ siteName, note, links = [], navLabel = "Footer" }: SiteFooterProps) {
   return (
     <footer className="mt-auto border-t text-sm text-muted-foreground">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 with-sidebar:max-w-none md:with-sidebar:px-5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
           <span className="max-w-full min-w-0 text-foreground">
             <Logo name={siteName} />

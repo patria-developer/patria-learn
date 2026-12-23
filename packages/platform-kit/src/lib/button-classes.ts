@@ -32,7 +32,7 @@ export function buttonClasses({
   block?: boolean;
 }) {
   return cn(
-    "inline-flex max-w-full items-center justify-center gap-2 rounded-lg border border-transparent py-1 text-center font-semibold leading-tight no-underline transition-[background-color,transform] duration-150 select-none active:translate-y-px",
+    "inline-flex max-w-full items-center justify-center gap-2 rounded-lg border border-transparent py-1 text-center font-semibold leading-tight no-underline transition-[background-color,transform] duration-150 select-none active:translate-y-px pointer-coarse:min-h-11 pointer-coarse:min-w-9",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     variants[variant],
     sizes[size],

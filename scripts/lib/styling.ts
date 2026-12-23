@@ -29,7 +29,7 @@ function isColor(value: string) {
   return tokens.includes("COLOR") && tokens.every((token) => cssToken.test(token));
 }
 
-const allowedTags = new Set(["html", "body"]);
+const allowedTags = new Set(["html", "body", "title"]);
 const drawsFrom = /^(@patria\/platform-kit(\/|$)|next(\/|$)|react$|\.|@\/)/;
 const fix = "Use a part from the kit, or add one there first";
 const styleSheet = /\.(css|pcss|scss|sass|less|styl)$/i;

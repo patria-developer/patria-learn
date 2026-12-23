@@ -19,6 +19,10 @@ test("a page made of kit parts is fine", () => {
   expect(site(page)).toBe("");
 });
 
+test("a page may name its tab", () => {
+  expect(site(`export default () => <title>Patria Learn</title>;`)).toBe("");
+});
+
 test.each([
   ["a class name", `<Button className="mt-4" />`, "sets className"],
   ["a class name through a spread", `<Button {...{ className: "mt-4" }} />`, "sets className"],

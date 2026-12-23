@@ -18,9 +18,11 @@ import { ConfirmDialog } from "#parts/confirm-dialog";
 import { CourseCard } from "#parts/course-card";
 import { CourseCover, coverKinds } from "#parts/course-cover";
 import { CourseGrid } from "#parts/course-grid";
+import { CourseHeader } from "#parts/course-header";
 import { Dialog } from "#parts/dialog";
 import { Field } from "#parts/field";
 import { Heading } from "#parts/heading";
+import { Emphasis, LineBreak, Strong } from "#parts/inline-text";
 import { Input } from "#parts/input";
 import { BulletList, LessonBody } from "#parts/lesson-body";
 import { LessonList } from "#parts/lesson-list";
@@ -318,6 +320,26 @@ export const previews: Record<string, ComponentType> = {
     </CourseGrid>
   ),
 
+  "course-header": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="xl">
+        <CourseHeader
+          {...intro}
+          above={<Breadcrumb label={named("Course header breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}
+          action={
+            <ButtonLink href={HERE} variant="primary" size="lg" iconEnd="arrow-right">
+              Start course
+            </ButtonLink>
+          }
+        />
+        <CourseHeader title={LONG} description={LONG} topic={LONG} level="Advanced" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
+        <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic="Backend" author={{ name: "محمد" }} lessonCount={1} cover="sky" />
+        <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." cover="close" />
+      </Stack>
+    );
+  },
+
   dialog: () => (
     <Row>
       <Dialog trigger={{ label: "Share course", icon: "share" }} title="Share Intro to Git" description="Anyone with the link can read it. No account needed.">
@@ -355,6 +377,14 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "inline-text": () => (
+    <Text>
+      <Strong>Save often.</Strong> A commit is <Emphasis>not</Emphasis> a backup.
+      <LineBreak />
+      Push it too.
+    </Text>
+  ),
+
   input: () => (
     <Stack gap="sm">
       <Input label="Course title" placeholder="e.g. Intro to Git" />
@@ -364,14 +394,33 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
-  "lesson-body": () => (
-    <LessonBody>
-      <Heading level={3}>Saving a snapshot</Heading>
-      <Text>A commit saves a snapshot of your project. Add the files you changed, then save them with a short message.</Text>
-      <BulletList items={["every line you changed", "a place for comments", <TextLink key="link" href={HERE}>a button to merge</TextLink>]} />
-      <BulletList numbered items={["Add the files.", "Write a message."]} />
-    </LessonBody>
-  ),
+  "lesson-body": () => {
+    const named = useNamed();
+    return (
+      <LessonBody>
+        <Heading level={3}>Saving a snapshot</Heading>
+        <Text>A commit saves a snapshot of your project. Add the files you changed, then save them with a short message.</Text>
+        <BulletList items={["every line you changed", "a place for comments", <TextLink key="link" href={HERE}>a button to merge</TextLink>]} />
+        <BulletList numbered items={["Add the files.", "Write a message."]} />
+        <BulletList
+          numbered
+          start={9}
+          items={[
+            <>
+              <Text>Stage your changes.</Text>
+              <CodeBlock label={named("Commands in a list")} code="git add ." />
+            </>,
+            <>
+              <Text>Commit them. The message says:</Text>
+              <BulletList items={["what changed", "why it changed"]} />
+            </>,
+          ]}
+        />
+        <Text>الإيداع يحفظ لقطة من مشروعك. يمكنك دائمًا الرجوع إليها لاحقًا.</Text>
+        <BulletList items={["أضف الملفات.", "اكتب رسالة."]} />
+      </LessonBody>
+    );
+  },
 
   "lesson-list": () => {
     const named = useNamed();
@@ -461,6 +510,7 @@ export const previews: Record<string, ComponentType> = {
     const named = useNamed();
     return (
       <Stack gap="xl">
+        <PageHeader eyebrow="Lesson 2 of 4 · Getting started" title="Your first commit" />
         <PageHeader title="Catalog" description="Free courses written by Patria members." action={<Button variant="primary" icon="plus">Write a course</Button>} />
         <PageHeader
           above={<Breadcrumb label={named("Course breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}
@@ -551,7 +601,7 @@ export const previews: Record<string, ComponentType> = {
   "sidebar-layout": () => {
     const named = useNamed();
     return (
-      <SidebarLayout sidebar={<LessonList label={named("Lessons in the sidebar")} courseTitle="Intro to Git" chapters={chapters.slice(0, 1)} />}>
+      <SidebarLayout sidebarLabel={named("All lessons")} sidebar={<LessonList label={named("Lessons in the sidebar")} courseTitle="Intro to Git" chapters={chapters.slice(0, 1)} />}>
         <Page embedded>
           <Heading level={3}>Your first commit</Heading>
           <Text>The sidebar sits beside the page, and above it on a phone.</Text>
@@ -562,7 +612,7 @@ export const previews: Record<string, ComponentType> = {
 
   "site-footer": () => {
     const named = useNamed();
-    return <SiteFooter siteName={SITE} navLabel={named("Footer")} note="Free courses by Patria members." links={[{ label: "Write a course", href: HERE }, { label: "Privacy", href: HERE }]} />;
+    return <SiteFooter siteName={SITE} navLabel={named("Footer")} note="Free courses by Patria members." links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
   },
 
   "site-header": () => {
@@ -659,7 +709,11 @@ export const previews: Record<string, ComponentType> = {
 
   "text-link": () => (
     <Text>
-      Read <TextLink href={HERE}>how publishing works</TextLink> before you start.
+      Read <TextLink href={HERE}>how publishing works</TextLink> before you start. Then see{" "}
+      <TextLink href="https://git-scm.com/doc" rel="noreferrer">
+        the Git documentation
+      </TextLink>
+      .
     </Text>
   ),
 

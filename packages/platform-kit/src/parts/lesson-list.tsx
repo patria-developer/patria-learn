@@ -19,7 +19,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
       {courseTitle && (
         <p className="px-2 text-base font-extrabold leading-tight tracking-[-0.025em]">
           {courseHref ? (
-            <Link href={courseHref} className="rounded-sm hover:underline">
+            <Link href={courseHref} className="rounded-sm hover:underline pointer-coarse:inline-block pointer-coarse:py-3">
               {courseTitle}
             </Link>
           ) : (
@@ -29,7 +29,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
       )}
       {chapters.length === 0 && <p className="px-2 py-2 text-sm text-muted-foreground">No lessons yet.</p>}
       {chapters.map((chapter, chapterIndex) => (
-        <div key={chapter.id}>
+        <div key={chapter.id} className="[&:first-child>p]:pt-0">
           <p className="px-2 pt-3.5 pb-1 text-[12.5px] font-semibold text-muted-foreground">
             {chapterIndex + 1}. {chapter.title}
           </p>
@@ -41,7 +41,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
                   href={lesson.href}
                   aria-current={lesson.current ? "page" : undefined}
                   className={cn(
-                    "flex items-baseline gap-2 px-2 py-[7px] text-[14.5px] leading-snug",
+                    "flex items-baseline gap-2 px-2 py-[7px] text-[14.5px] leading-snug pointer-coarse:py-3",
                     lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground forced-colors:underline" : "rounded-md hover:bg-accent/50",
                   )}
                 >

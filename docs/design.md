@@ -19,14 +19,16 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A page with its title | `Page` with `PageHeader` |
 | Things below or next to each other | `Stack`, `Row` |
 | A list of courses | `CourseGrid` with `CourseCard` |
+| The top of a course page | `CourseHeader`, instead of a `PageHeader` |
 | A way to narrow that list | `TopicFilter`, `SearchBox`, `Pagination` |
-| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `LessonBody` and `LessonNav` |
+| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The site's header and footer line up by themselves |
+| Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
 | Something about the page itself, such as "This course is a draft" | `Alert` |
 | Nothing here, an error, not allowed, or not found | `StateMessage` |
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog` |
-| A way past the header for people who use a keyboard | `SkipLink`, once, first in the root layout |
+| A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list of lessons |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup` |
 
 ## Light and dark

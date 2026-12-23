@@ -1,16 +1,29 @@
+import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { CodeBlock, InlineCode } from "../src/parts/code-block";
+import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
 import { Button } from "../src/parts/button";
+import { CourseCard } from "../src/parts/course-card";
+import { CourseCover } from "../src/parts/course-cover";
 import { CourseGrid } from "../src/parts/course-grid";
+import { CourseHeader } from "../src/parts/course-header";
+import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
+import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
 import { LessonNav } from "../src/parts/lesson-nav";
 import { Page } from "../src/parts/page";
+import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
+import { SidebarLayout } from "../src/parts/sidebar-layout";
+import { SiteFooter } from "../src/parts/site-footer";
+import { SiteHeader } from "../src/parts/site-header";
 import { Skeleton } from "../src/parts/skeleton";
 import { SkipLink } from "../src/parts/skip-link";
+import { TextLink } from "../src/parts/text-link";
 import { TopicFilter } from "../src/parts/topic-filter";
 
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
@@ -61,4 +74,115 @@ test("the skip link's target is on the Page, and can take the focus", () => {
 test("a Skeleton of three course cards fills three cells", () => {
   const markup = html(h(CourseGrid, { children: h(Skeleton, { shape: "course-card", count: 3 }) }));
   expect(markup.match(/<li\b/g)).toHaveLength(3);
+});
+
+test("CourseHeader draws the h1, and counts lessons the way a CourseCard does", () => {
+  const facts = { title: "Git", author: { name: "Rina" } };
+  const header = html(h(CourseHeader, { ...facts, lessonCount: 6 }));
+  expect(header).toMatch(/<h1\b[^>]*>Git<\/h1>/);
+  // The name is closed off from the words around it, whatever its direction.
+  for (const markup of [header, html(h(CourseCard, { ...facts, href: "/git", lessonCount: 6 }))]) {
+    expect(markup).toContain("<bdi>Rina</bdi>, 6 lessons<");
+  }
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 1 }))).toContain(">1 lesson<");
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 0 }))).toContain(">0 lessons<");
+});
+
+test("lesson text is marked up as what it is", () => {
+  expect(html(h(Strong, { children: "a" }))).toBe("<strong>a</strong>");
+  expect(html(h(Emphasis, { children: "b" }))).toMatch(/^<em[^>]*>b<\/em>$/);
+  expect(html(h(LineBreak))).toBe("<br/>");
+});
+
+test("a numbered BulletList can start anywhere", () => {
+  expect(html(h(BulletList, { items: ["a"], numbered: true, start: 4 }))).toMatch(/<ol dir="auto" start="4"/);
+  expect(html(h(BulletList, { items: ["a"], start: 4 }))).not.toContain("start=");
+});
+
+test("TextLink passes rel on, and keeps an outside address as it is", () => {
+  for (const href of ["https://git-scm.com/doc?a=1#b", "mailto:someone@example.com"]) {
+    const link = html(h(TextLink, { href, rel: "noreferrer", children: "x" }));
+    expect(link).toContain(`href="${href}"`);
+    expect(link).toContain('rel="noreferrer"');
+  }
+});
+
+test("PageHeader puts the eyebrow between what is above and the title", () => {
+  const markup = html(h(PageHeader, { above: h("i", null, "crumbs"), eyebrow: "lesson 2 of 4", title: "Commits" }));
+  expect(text(markup)).toBe("crumbslesson 2 of 4Commits");
+});
+
+/** Whether it looks right takes a browser. This holds the three pieces to each other. */
+test("the header and footer line up with a SidebarLayout by CSS alone", () => {
+  const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
+  const marker = css.match(/@custom-variant with-sidebar \(body:has\(> \[([\w-]+)\]\) &\);/)![1]!;
+  expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(new RegExp(`^<div ${marker}=""`));
+  for (const part of [h(SiteHeader, { siteName: "S" }), h(SiteFooter, { siteName: "S" })]) {
+    expect(html(part)).toContain("with-sidebar:max-w-none");
+  }
+});
+
+test("a byline without a count, or without a name, says only what it knows", () => {
+  for (const part of [h(CourseHeader, { title: "Git", author: { name: "Rina" } }), h(CourseCard, { title: "Git", href: "/git", author: { name: "Rina" } })]) {
+    expect(html(part)).toContain("<bdi>Rina</bdi></span>");
+    expect(html(part)).not.toContain("undefined");
+  }
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 2 }))).toContain(">2 lessons</span>");
+});
+
+test("CourseHeader shows everything it is given", () => {
+  const markup = html(
+    h(CourseHeader, {
+      title: "Git",
+      description: "Save your work.",
+      topic: "Backend",
+      level: "Beginner",
+      cover: "soft",
+      above: h("nav", null, "crumbs"),
+      action: h("button", null, "Start course"),
+    }),
+  );
+  expect(text(markup)).toBe("crumbsBackendBeginnerGitSave your work.Start course");
+  expect(markup).toContain(html(h(CourseCover, { kind: "soft" })));
+});
+
+/* Sizes and direction need a browser. These only notice when a rule is taken away. */
+test("things to tap are bigger on a touch screen", () => {
+  const lessons = [{ id: "a", title: "A", href: "/a" }];
+  const tapped = [
+    html(h(LessonList, { courseTitle: "Git", courseHref: "/git", chapters: [{ id: "1", title: "Start", lessons }] })),
+    html(h(TopicFilter, { topics: [{ label: "All", href: "/" }] })),
+    html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })),
+    html(h(LessonNav, { next: { title: "Two", href: "/two" } })),
+    html(h(SidebarLayout, { sidebar: "list", children: "page" })),
+  ];
+  for (const markup of tapped) {
+    for (const tag of markup.match(/<(a\b|summary|span aria-disabled)[^>]*>/g)!) {
+      if (!tag.includes('href="#content"')) expect(tag).toContain("pointer-coarse:");
+    }
+  }
+});
+
+test("code runs left to right in any lesson, and a callout follows its own words", () => {
+  expect(html(h(CodeBlock, { code: "git add ." }))).toContain('<pre dir="ltr"');
+  expect(html(h(InlineCode, { children: "git add ." }))).toContain('<code dir="ltr"');
+  expect(html(h(Callout, { children: "words" }))).toContain('<div dir="auto"');
+});
+
+test("a field's text is 16px on a phone", () => {
+  expect(html(h(SearchBox))).toMatch(/<input type="search"[^>]*class="[^"]* text-\[15px\] pointer-coarse:text-base /);
+});
+
+test("a crumb is one cut-off line on a small screen", () => {
+  const markup = html(h(Breadcrumb, { items: [{ label: "Catalog", href: "/" }, { label: "Git", href: "/git" }] }));
+  expect(markup.match(/<(a|span aria-current)\b[^>]*max-sm:truncate/g)).toHaveLength(2);
+});
+
+test("a SidebarLayout begins with a way past its list", () => {
+  expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="All lessons"[^>]*><a href="#content"/);
+});
+
+test("text takes its direction from what it says", () => {
+  const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
+  expect(css).toMatch(/:where\(p, h1, h2, h3, h4, li,[^)]*\) \{ unicode-bidi: plaintext; \}/);
 });

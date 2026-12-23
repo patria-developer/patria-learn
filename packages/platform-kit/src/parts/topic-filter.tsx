@@ -17,7 +17,7 @@ export function TopicFilter({ topics, label = "Topics" }: TopicFilterProps) {
               href={topic.href}
               aria-current={topic.current ? "page" : undefined}
               className={cn(
-                "flex min-h-8 items-center wrap-anywhere rounded-md px-3 py-1 text-sm leading-tight",
+                "flex min-h-8 items-center pointer-coarse:min-h-11 wrap-anywhere rounded-md px-3 py-1 text-sm leading-tight",
                 topic.current ? "bg-selected font-semibold text-foreground shadow-card forced-colors:underline" : "font-medium text-muted-foreground hover:text-foreground",
               )}
             >
