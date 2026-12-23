@@ -12,8 +12,10 @@ The project runs locally and has its rules written down.
 
 - [x] **F1** Docs
   - Proof: compared with all 23 decisions and 12 principles in the plan. Each has a home in the docs, or a feature on this board that brings it. Every link between the docs opens.
-- [ ] **F2** Progress board
+- [x] **F2** Progress board
+  - Proof: 33 tests pass, 14 of them asking for files outside the docs folder. With that guard removed, 5 fail. Opened in light, dark and at 390 px wide: nothing too wide, no errors.
 - [ ] **F3** Platform kit: Classroom colors and components, in light and dark
+  - Next: build the parts M1 and M2 need, each with a preview in light and dark.
 - [ ] **F4** App skeleton that uses the kit
 - [ ] **F5** Automatic checks: every change has its note, and all styling comes from the kit
 - [ ] **F6** Editor trial: Tiptap against BlockNote

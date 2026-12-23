@@ -23,6 +23,17 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | `packages/platform-kit` | Everything visual. Built in F3 |
 | `packages/web` | The site: pages, data, sign-in. Built in F4 |
 | `docs` | All docs |
+| `scripts` | Commands for building, checking and releasing |
+
+## Commands
+
+Run `bun install` once first.
+
+| Command | What it does |
+|---|---|
+| `bun run docs` | Shows the docs and the progress board at http://127.0.0.1:4180 |
+| `bun run test` | Runs the tests |
+| `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page in light, dark and at phone width |
 
 ## Principles
 
