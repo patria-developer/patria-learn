@@ -24,8 +24,8 @@ The project runs locally and has its rules written down.
   - Next: compare the two editors on the same lesson, then write down the choice.
 - [x] **F7** Docker setup: app, database and image storage start with one command
   - Proof: one command starts all four services, in 90 seconds the first time and 13 after that. Data is still there after a stop and a start. The database and the image storage can't be reached from nginx.
-- [ ] **F8** Release command: back up, migrate, check, go back
-  - Next: try every bad case, then release 0.1.0 locally.
+- [x] **F8** Release command: back up, migrate, check, go back
+  - Proof: `bun run test:release` passes: 35 results over 16 cases, among them a failed migration, one dated too early, a crash, a release killed halfway, and going back. With three guards taken out, 15 of them fail. A whole release takes about 75 seconds, and visitors miss about 0.1 seconds of it. Going back takes 4 seconds.
 
 ## M1. Read
 
