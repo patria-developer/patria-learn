@@ -7,6 +7,8 @@
 import { Menu } from "@base-ui/react/menu";
 import { Extension, getSchema, type Editor, type Range } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
+import { closeHistory } from "@tiptap/pm/history";
+import { DOMParser as SchemaParser } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import Suggestion, { exitSuggestion, SuggestionPluginKey } from "@tiptap/suggestion";
@@ -16,8 +18,10 @@ import { buttonClasses } from "#lib/button-classes";
 import { itemClasses, popupClasses } from "#lib/control-classes";
 import { itemsFor, lessonItems, type LessonItem } from "#lib/lesson-items";
 import { lessonBodyClasses } from "#lib/lesson-classes";
+import { looksLikeMarkdown, markdownToHtml } from "#lib/lesson-markdown";
 import { tidyPaste } from "#lib/lesson-paste";
 import { lessonExtensions, type SchemaOptions } from "#lib/lesson-schema";
+import { pasteComes, pasteOffer, pasteOffers } from "#lib/paste-offer";
 import { usePortalContainer } from "#lib/mode";
 import { cn } from "#lib/utils";
 import { Alert } from "#parts/alert";
@@ -173,6 +177,7 @@ const keys = (hooks: { current: Hooks }) =>
     }),
     addProseMirrorPlugins() {
       return [
+        pasteOffers(),
         Suggestion<LessonItem, LessonItem>({
           editor: this.editor,
           char: "/",
@@ -193,6 +198,18 @@ const keys = (hooks: { current: Hooks }) =>
       ];
     },
   });
+
+/** Something about the text, under the buttons. */
+function Message({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-sm">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
+      <button type="button" aria-label="Close the message" onClick={onClose} className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " pointer-coarse:min-w-11"}>
+        <X aria-hidden="true" className="size-4" />
+      </button>
+    </div>
+  );
+}
 
 const gap = 8;
 
@@ -375,7 +392,7 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
   }
 
   return (
-    <div role="toolbar" aria-label={`${label}: formatting`} onKeyDown={arrows} className="sticky top-0 z-10 flex flex-wrap gap-0.5 rounded-t-[inherit] border-b bg-card p-1 text-card-foreground">
+    <div role="toolbar" aria-label={`${label}: formatting`} onKeyDown={arrows} className="flex flex-wrap gap-0.5 rounded-t-[inherit] border-b bg-card p-1 text-card-foreground">
       {before.map(button)}
       <Menu.Root
         onOpenChange={(open) => {
@@ -515,11 +532,23 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
     setOpen(false);
   };
 
+  const tidied = (html: string) => {
+    const tidy = tidyPaste(html);
+    setLeftOut(tidy.leftOutPicture ? "A picture in what you pasted was left out. To add it, use Image." : undefined);
+    return tidy.html;
+  };
+
   const [extensions] = useState(() => [
     ...lessonExtensions({ imageSrc, safeLink, videoIdFrom, imageView: ReactNodeViewRenderer(ImageView), youtubeView: ReactNodeViewRenderer(VideoView) }),
     keys(hooks),
     Placeholder.configure({ placeholder }),
   ]);
+
+  // Around the cursor, for the toolbar above it and the bar with "Save" below it. Both grow with the browser's letters.
+  const [room] = useState(() => {
+    const letter = typeof document === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return { top: 5 * letter, bottom: 5 * letter, left: 0, right: 0 };
+  });
 
   const editor = useEditor({
     extensions,
@@ -530,20 +559,20 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
     enableContentCheck: true,
     editorProps: {
       attributes: { class: textClasses, "aria-label": label, "aria-multiline": "true", ...(editable ? {} : { "aria-readonly": "true" }) },
-      // Room for the toolbar above the cursor.
-      scrollThreshold: { top: 80, bottom: 24, left: 0, right: 0 },
-      scrollMargin: { top: 80, bottom: 24, left: 0, right: 0 },
+      scrollThreshold: room,
+      scrollMargin: room,
       // Also what was copied from a lesson: tidying leaves that as it is, and other apps mark their copies the same way.
-      transformPastedHTML: (html) => {
-        const tidy = tidyPaste(html);
-        setLeftOut(tidy.leftOutPicture ? "A picture in what you pasted was left out. To add it, use Image." : undefined);
-        return tidy.html;
-      },
+      transformPastedHTML: tidied,
       handlePaste: (view, event) => {
         const [file, ...others] = pictures(event.clipboardData?.files);
         const html = event.clipboardData?.getData("text/html") ?? "";
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        const inCode = view.state.selection.$from.parent.type.spec.code;
+        // HTML that already says what is a title or a list is taken at its word. A code editor's only has colors.
+        const offer = !inCode && !/<(h[1-6]|li|a|b|strong|i|em|code|table|img)\b/i.test(html) && looksLikeMarkdown(text);
+        view.dispatch(pasteComes(view.state, offer ? text : undefined));
         // Word sends a picture of the text along with the text. Then the text is what was meant.
-        if (!file || new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() || view.state.selection.$from.parent.type.spec.code) return false;
+        if (!file || new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() || inCode) return false;
         setLeftOut(undefined);
         ask({ kind: "image", file, more: others.length > 0 });
         return true;
@@ -584,6 +613,23 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
     editor,
     selector: ({ editor }) => (editor && editable && namesAnotherSite ? misleadingWords(editor.state.doc, safeLink, namesAnotherSite) : undefined),
   });
+
+  const offer = useEditorState({ editor, selector: ({ editor }) => (editor && editable ? pasteOffer(editor.state) : undefined) });
+  const offered = Boolean(offer);
+  // The message moves the text down, and what was just pasted with it.
+  useLayoutEffect(() => {
+    if (offered) editor!.view.dispatch(editor!.state.tr.scrollIntoView());
+  }, [editor, offered]);
+  const takeOffer = () => {
+    const { view, state } = editor!;
+    if (!offer) return;
+    const box = document.createElement("div");
+    box.innerHTML = tidied(markdownToHtml(offer.text));
+    const slice = SchemaParser.fromSchema(state.schema).parseSlice(box, { context: state.doc.resolve(offer.from) });
+    // One step back brings the text again.
+    view.dispatch(closeHistory(pasteComes(state).replaceRange(offer.from, offer.to, slice)).scrollIntoView());
+    view.focus();
+  };
 
   const openLink = () => {
     if (!editor?.isEditable || editor.isActive("codeBlock")) return;
@@ -657,30 +703,34 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
         if (editor && to && !to.closest("[data-slash-menu]") && SuggestionPluginKey.getState(editor.state)?.active) exitSuggestion(editor.view);
       }}
     >
-      {editable &&
-        (editor ? (
-          <Toolbar
-            editor={editor}
-            frame={frame}
-            label={label}
-            onLink={openLink}
-            onItem={(id) => {
-              editor.view.focus();
-              emptyLine(editor);
-              run(id);
-            }}
-          />
-        ) : (
-          <div className="h-[2.8125rem] rounded-t-[inherit] border-b bg-card pointer-coarse:h-[3.3125rem]" />
-        ))}
-      {leftOut && (
-        <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-sm">
-          <span className="min-w-0 flex-1">{leftOut}</span>
-          <button type="button" aria-label="Close the message" onClick={() => setLeftOut(undefined)} className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " pointer-coarse:min-w-11"}>
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-      )}
+      {/* The messages stay in sight too: what they are about can be far down in a long lesson. */}
+      <div className="sticky top-0 z-10 rounded-t-[inherit]">
+        {editable &&
+          (editor ? (
+            <Toolbar
+              editor={editor}
+              frame={frame}
+              label={label}
+              onLink={openLink}
+              onItem={(id) => {
+                editor.view.focus();
+                emptyLine(editor);
+                run(id);
+              }}
+            />
+          ) : (
+            <div className="h-[2.8125rem] rounded-t-[inherit] border-b bg-card pointer-coarse:h-[3.3125rem]" />
+          ))}
+        {offer && (
+          <Message onClose={() => editor!.view.dispatch(pasteComes(editor!.state))}>
+            <span>This looks like Markdown.</span>
+            <Button size="sm" variant="outline" onClick={takeOffer}>
+              Turn it into blocks
+            </Button>
+          </Message>
+        )}
+        {leftOut && <Message onClose={() => setLeftOut(undefined)}>{leftOut}</Message>}
+      </div>
       <Around value={{ imageSrc, describe }}>{editor ? <EditorContent editor={editor} /> : <div aria-busy="true" className="min-h-60" />}</Around>
       <p role="status" className="border-t bg-muted px-4 py-2 text-sm [overflow-wrap:anywhere] empty:hidden">
         {misleading === undefined ? "" : `Readers will see “${misleading}” without the link, because it names another site.`}

@@ -260,6 +260,36 @@ test("the button that folds a chapter is big enough for a finger", async ({ brow
   await context.close();
 });
 
+test("far down in a long lesson, what the editor says about pasted text is in sight, and is saved once taken", async ({ page }) => {
+  const id = course(1, 1);
+  const lesson = Number(run(`SELECT l.id FROM lessons l JOIN chapters h ON h.id = l.chapter_id WHERE h.course_id = ${id}`));
+  const lines = Array.from({ length: 80 }, (_, i) => ({ type: "paragraph", content: [{ type: "text", text: `Line ${i}` }] }));
+  run(`UPDATE lessons SET body = '${JSON.stringify({ type: "doc", content: lines })}', empty = false WHERE id = ${lesson}`);
+  for (const size of [{ width: 1200, height: 800 }, { width: 360, height: 600 }]) {
+    await page.setViewportSize(size);
+    await page.goto(`/my-courses/${id}/${lesson}`);
+    const editor = page.getByRole("textbox", { name: "Text of the lesson" });
+    await editor.click();
+    await editor.press("ControlOrMeta+End");
+    await editor.press("Enter");
+    await editor.evaluate((element) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "## The end\n\n- first\n- second");
+      element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+    });
+    // Above the bar at the bottom, which covers a part of the window.
+    const under = () => editor.getByText("- second").evaluate((line) => line.getBoundingClientRect().bottom - document.querySelector("[data-form-bar]")!.getBoundingClientRect().top);
+    await expect.poll(under).toBeLessThanOrEqual(0);
+    const offer = page.getByRole("button", { name: "Turn it into blocks" });
+    await expect(offer).toBeInViewport({ ratio: 1 });
+    await offer.click();
+    await expect(editor.locator("li").last()).toHaveText("second");
+    await expect(editor.locator("li").last()).toBeInViewport();
+    await saved(page);
+  }
+  expect(run(`SELECT jsonb_path_query_array(body, '$.content[*].type ? (@ != "paragraph")')::text FROM lessons WHERE id = ${lesson}`)).toBe('["heading", "bulletList", "heading", "bulletList"]');
+});
+
 test("a course with 100 lessons reacts about as fast as one with a single lesson", async ({ page }) => {
   const client = await page.context().newCDPSession(page);
   /** How long one press takes until it can be seen, on a computer four times slower. The middle one of seven. */

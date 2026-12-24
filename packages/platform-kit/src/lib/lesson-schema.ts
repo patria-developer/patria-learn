@@ -104,12 +104,18 @@ export function lessonExtensions(options: SchemaOptions): Extensions {
           addAttributes() {
             return { start: (this.parent!() as Attributes).start! };
           },
+          // Its only one makes a list of pasted text that starts with "1.". Here that is offered: see paste-offer.ts.
+          addProseMirrorPlugins: () => [],
         });
       case "codeBlock":
         return (extension as Node).extend({ addAttributes: () => ({}) });
       // The page shows code together with bold, italic and a link, so the editor takes them together too.
+      // Pasted text stays as it is: these would take the signs out of "**/*.ts" and __init__. See paste-offer.ts.
       case "code":
-        return (extension as Mark).extend({ excludes: "" });
+        return (extension as Mark).extend({ excludes: "", addPasteRules: () => [] });
+      case "bold":
+      case "italic":
+        return (extension as Mark).extend({ addPasteRules: () => [] });
       case "link":
         return (extension as Mark).extend({
           // Typing after a link doesn't make it longer.
