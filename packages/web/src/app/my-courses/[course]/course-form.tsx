@@ -27,7 +27,7 @@ import { FoundOffer } from "../found-offer";
 import { LeaveGuard } from "../leave-guard";
 import { useAskingAgain } from "../use-asking-again";
 import { useSaving } from "../use-saving";
-import { deleteNo, leaving, needs, notAdded, publishNo, saveWords, signingOutLoses, takenOff, unpublishNo } from "../words";
+import { deleteNo, leaving, needs, notAdded, publishNo, saveWords, signingOutLoses, stillNeeds, takenOff, unpublishNo } from "../words";
 
 type ServerChapter = { id: number; title: string; lessons: { id: number; title: string; empty: boolean }[] };
 type Course = {
@@ -153,11 +153,12 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
   const unsaved = state.kind !== "saved";
 
   function edit(next: Draft) {
+    const sent = toSent(next, ids.current);
+    if (!saving.change(sent)) return;
+    latest.current = sent;
     setDraft(next);
     setProblem(undefined);
     setHeldBack(false);
-    latest.current = toSent(next, ids.current);
-    saving.change(latest.current);
   }
 
   const askAgain = useAskingAgain({ saver, state, found: found !== undefined, published, typing: half, refusedAsPublished: saving.refusedAsPublished });
@@ -223,7 +224,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     if (!answer.ok) {
       setPublishedHere(false);
       next.current = undefined;
-      setProblem(publishNo(answer.why));
+      setProblem(publishNo(answer.why, missing));
       // Only these change what the page shows. Signed out, asking again would leave it.
       if (answer.why !== "taken-off") return;
     }
@@ -283,7 +284,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     rememberFolded();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const written = chapters.some((chapter) => chapter.lessons.some((lesson) => !lesson.note));
-  const missing = [!cleanLine(details.description) && "a short description", !written && "at least one lesson with something in it"].filter(Boolean);
+  const missing = stillNeeds({ description: !cleanLine(details.description), lesson: !written });
   const titleMissing = !cleanLine(details.title);
   const words = saveWords(state, "course", published, published && !openedPublished && !publishedHere && unsaved);
   // Never "Saved" while a title waits to be added.
@@ -329,9 +330,9 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
         <Section title="About the course">
           <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />
         </Section>
-        {!published && !course.takenOff && missing.length > 0 && (
+        {!published && !course.takenOff && missing && (
           <Alert title="Before you can publish">
-            The course still needs {missing.join(", and ")}.
+            The course still needs {missing}.
           </Alert>
         )}
         <FormBar>

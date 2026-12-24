@@ -43,7 +43,8 @@ export default async function MyLessonPage(props: Props) {
         memberId={member.id}
         course={course}
         lesson={lesson}
-        eyebrow={all[index] && `Lesson ${index + 1} of ${all.length} · ${all[index].chapter}`}
+        eyebrow={all[index] && `Lesson ${index + 1} of ${all.length}`}
+        chapter={all[index]?.chapter}
         previous={link(all[index - 1])}
         next={link(all[index + 1])}
       />

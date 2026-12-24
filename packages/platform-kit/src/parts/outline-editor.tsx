@@ -3,6 +3,7 @@
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
 import { createContext, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { controlClasses } from "#lib/control-classes";
+import { useTypedEarly } from "#lib/early";
 import { Icon } from "#lib/icons";
 import Link from "#lib/link";
 import * as outline from "#lib/outline";
@@ -125,9 +126,13 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
   /** The rows whose title can be typed now. More than one, so opening the next doesn't throw away what is typed in the first. */
   const [editing, setEditing] = useState<string[]>([]);
   const stopEditing = (item: Item) => setEditing((now) => now.filter((each) => each !== idOf(item)));
-  const [doomed, setDoomed] = useState<Item | null>(null);
+  /** What the dialog asks about, with its words from then: it stays on the screen for a moment after the row is gone. */
+  const [doomed, setDoomed] = useState<{ item: Item; title: string; lessons: number } | null>(null);
   const [asking, setAsking] = useState(false);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [picked, setDrag] = useState<Drag | null>(null);
+  /** Another tab can delete a row while it is held here, and `chapters` arrives without it. Then nothing is held any more. */
+  const isThere = ({ kind, key }: Item) => (kind === "chapter" ? chapters.some((chapter) => chapter.key === key) : outline.findLesson(chapters, key) !== undefined);
+  const drag = picked && isThere(picked) ? picked : null;
   const [folded, setFolded] = useState<readonly string[]>(startFolded);
   /** A lesson held by the keyboard opens the chapter it is over. */
   const isOpen = (key: string) => !folded.includes(key) || (drag?.kind === "lesson" && drag.by === "keys" && drag.to.chapter === key);
@@ -310,7 +315,9 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
   }
 
   const total = outline.lessonCount(chapters);
-  const doomedLessons = doomed?.kind === "chapter" ? (chapters.find((chapter) => chapter.key === doomed.key)?.lessons.length ?? 0) : 0;
+  const inWords = (item: Item) => ({ item, title: titleOf(item), lessons: chapters.find((chapter) => item.kind === "chapter" && chapter.key === item.key)?.lessons.length ?? 0 });
+  /** As it is now for as long as it's there: another tab can add lessons to it while the dialog asks. */
+  const asked = doomed && isThere(doomed.item) ? inWords(doomed.item) : doomed;
 
   const ask = useSteady({
     keys: handleKeys,
@@ -328,7 +335,7 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
     },
     rename,
     remove: (item) => {
-      setDoomed(item);
+      setDoomed(inWords(item));
       setAsking(true);
     },
     toggle: (key) => (isOpen(key) ? fold([...folded, key]) : unfold(key)),
@@ -443,7 +450,7 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
             {drag?.by === "pointer" && (
               <div className="flex w-fit max-w-full items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm font-semibold text-popover-foreground shadow-pop">
                 <Icon name="grip" />
-                <span className="min-w-0 truncate">{titleOf(drag)}</span>
+                <span dir="auto" className="min-w-0 truncate">{titleOf(drag)}</span>
               </div>
             )}
           </DragOverlay>
@@ -462,14 +469,14 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
           />
         </div>
         <ConfirmDialog
-          open={asking}
+          open={asking && doomed !== null && isThere(doomed.item)}
           onOpenChange={setAsking}
-          title={doomed ? (doomed.kind === "lesson" ? `Delete “${titleOf(doomed)}”?` : `Delete chapter “${titleOf(doomed)}”?`) : "Delete?"}
-          description={doomed?.kind === "chapter" ? outline.chapterLoss(doomedLessons) : "Its text is deleted too."}
+          title={asked ? (asked.item.kind === "lesson" ? `Delete “${asked.title}”?` : `Delete chapter “${asked.title}”?`) : "Delete?"}
+          description={asked?.item.kind === "chapter" ? outline.chapterLoss(asked.lessons) : "Its text is deleted too."}
           confirmLabel="Delete"
           tone="danger"
           onConfirm={() => {
-            if (doomed) remove(doomed);
+            if (doomed) remove(doomed.item);
           }}
         />
       </div>
@@ -584,7 +591,7 @@ function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title:
         </span>
         <span className="min-w-0">
           <span className="text-muted-foreground">{number}. </span>
-          {title}
+          <bdi>{title}</bdi>
           {!open && (
             <span className="text-[0.8125rem] font-normal tracking-normal text-muted-foreground">
               {" "}
@@ -622,6 +629,7 @@ function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label
   const [value, setValue] = useState("");
   const [empty, setEmpty] = useState(false);
   useHalfTyped(id, value.trim() !== "");
+  useTypedEarly(id, value, setValue);
 
   function add() {
     input.current?.focus();
@@ -639,10 +647,12 @@ function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label
         <div className="min-w-[min(11.25rem,100%)] flex-1">
           <input
             ref={input}
+            id={id}
             aria-label={label}
             aria-describedby={full ? `${id}-full` : empty ? `${id}-empty` : undefined}
             aria-invalid={empty || undefined}
             placeholder={placeholder}
+            autoComplete="off"
             value={value}
             maxLength={maxTitle}
             // Read only rather than off, so the focus stays when the last one has just gone in.

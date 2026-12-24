@@ -2,7 +2,7 @@
  * Everything a public page may read. Every function here starts from `isPublished`, so none of them can return a draft
  * or an unpublished course. Pages read courses from this file and nowhere else.
  */
-import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { cleanLine } from "../text";
 import { db } from "./db";
@@ -33,33 +33,103 @@ const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${le
 export const cleanSearch = (words: string) =>
   cleanLine(cleanLine(words).slice(0, longestSearch));
 
-/** Every word has to be somewhere in the title, the description, the level, the author's name or the topic. */
-function matches(search: string): SQL | undefined {
-  const words = cleanSearch(search).split(" ").filter(Boolean);
-  return and(
-    ...words.map((word) => {
-      const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
-      return or(...[courses.title, courses.description, courses.level, courses.authorName, topics.name].map((column) => ilike(column, pattern)));
-    }),
-  );
+/** Curved quotes are straight ones here: a phone types them by itself, and so may the author have. */
+const curved = "‘’“”";
+const plain = `''""`;
+const straight = (words: string) => words.replace(/[‘’“”]/g, (sign) => plain[curved.indexOf(sign)]!);
+const searchable = (text: SQL) => sql`lower(translate(${text}, ${curved}, ${plain}))`;
+const has = (text: SQL, word: string) => sql`${text} like lower(${`%${word.replace(/[\\%_]/g, "\\$&")}%`})`;
+
+/** The words of a search. "&" between two words says nothing, but by itself it's what is looked for. */
+function wordsOf(search: string) {
+  const all = [...new Set(straight(cleanSearch(search)).split(" ").filter(Boolean))];
+  const some = all.filter((word) => !/^[\p{P}\p{Sm}\p{Sk}]+$/u.test(word));
+  return some.length ? some : all;
 }
 
-/** One page of the catalog, the newest first. A page past the end shows the last one. */
+/**
+ * "css-grid?" is "css" and "grid", and "#git" is "git". Signs that a name can start or end with stay: ".NET", "C#", "C++",
+ * "100%". A single letter next to something else is left out, because nearly every course has an "a": "A/B" is only itself.
+ */
+function partsOf(word: string) {
+  const parts = word
+    .split(/[\p{Pd}/,;:]/u)
+    .map((part) => part.replace(/^(?:(?![.\\])[\p{P}\p{Sm}\p{Sk}]|\.{2,})+|(?:(?![#%+])[\p{P}\p{Sm}\p{Sk}])+$/gu, ""))
+    .filter(Boolean);
+  return parts.length > 1 ? parts.filter((part) => !/^[\p{Script=Latin}\d]$/u.test(part)) : parts;
+}
+
+/** At the start of a word, also behind a sign: “Git”, CSS/Git, Mini-Git. */
+const starts = (text: SQL, word: string) => sql`${text} ~ lower(${`(^|[^[:alnum:]])${word.replace(/[!-/:-@[-`{-~]/g, "\\$&")}`})`;
+
+/** Every word has to be somewhere, as it was typed or in its parts. */
+const everyWord = (words: string[], somewhere: (word: string) => SQL) =>
+  and(
+    ...words.map((word) => {
+      const parts = partsOf(word);
+      return !parts.length || (parts.length === 1 && parts[0] === word) ? somewhere(word) : or(somewhere(word), and(...parts.map(somewhere)));
+    }),
+  );
+
+/**
+ * One page of the courses that have every word on their card or in the title of a lesson that readers see. The closest
+ * first: words of its title start like these, then anything on its card, then only a lesson.
+ *
+ * The words of each course are gathered once, and then each word that is looked for is compared with them. Asking the
+ * tables again for each word took 10 seconds for a search of 50 words among 5,000 courses.
+ */
+async function closest(words: string[], where: SQL | undefined, page: number) {
+  const [title, card, titles] = [sql`title`, sql`card`, sql`titles`];
+  const { rows } = await db().execute<{ id: number; total: number }>(sql`
+    with outline as (
+      select ${chapters.courseId} as course, string_agg(${lessons.title}, chr(10)) as titles
+      from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where not ${lessons.empty} group by 1
+    ), texts as materialized (
+      select ${courses.id} as id, ${courses.publishedAt} as published,
+        ${searchable(sql`${courses.title}`)} as title,
+        ${searchable(sql`concat_ws(chr(10), ${courses.title}, ${courses.description}, ${courses.level}, ${courses.authorName}, ${topics.name})`)} as card,
+        ${searchable(sql`coalesce(outline.titles, '')`)} as titles
+      from ${courses} join ${topics} on ${topics.id} = ${courses.topicId} left join outline on outline.course = ${courses.id}
+      where ${where}
+    )
+    select id, count(*) over ()::int as total from texts
+    where ${everyWord(words, (word) => sql`(${has(card, word)} or ${has(titles, word)})`)}
+    order by case when ${everyWord(words, (word) => starts(title, word))} then 0 when ${everyWord(words, (word) => has(card, word))} then 1 else 2 end, published desc, id desc
+    limit ${coursesPerPage} offset ${(page - 1) * coursesPerPage}`);
+  return { ids: rows.map(({ id }) => id), total: rows[0]?.total ?? 0 };
+}
+
+/** One page of the catalog, the newest first, or for a search the closest. A page past the end shows the last one. */
 export async function listPublished({ topicId, search = "", page = 1 }: { topicId?: number; search?: string; page?: number } = {}) {
-  const where = and(isPublished, topicId === undefined ? undefined : eq(courses.topicId, topicId), matches(search));
+  const where = and(isPublished, topicId === undefined ? undefined : eq(courses.topicId, topicId));
+  // Postgres refuses an offset with more digits than this gives.
+  const asked = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), Number.MAX_SAFE_INTEGER);
+  const pages = (total: number) => Math.max(1, Math.ceil(total / coursesPerPage));
+  const cards = () => db().select({ ...summary, lessonCount }).from(courses).innerJoin(topics, eq(topics.id, courses.topicId));
+
+  const words = wordsOf(search);
+  if (words.length) {
+    let shown = asked;
+    let found = await closest(words, where, shown);
+    if (!found.total && shown > 1) {
+      // Past the end, or nothing at all. Only a page that has courses says how many there are.
+      shown = pages((await closest(words, where, 1)).total);
+      found = await closest(words, where, shown);
+    }
+    const { ids, total } = found;
+    const list = ids.length ? await cards().where(and(isPublished, inArray(courses.id, ids))) : [];
+    return { courses: list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)), total, page: shown, pageCount: pages(total) };
+  }
+
   const [found] = await db().select({ total: count() }).from(courses).innerJoin(topics, eq(topics.id, courses.topicId)).where(where);
   const total = found?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / coursesPerPage));
-  const shown = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), pageCount);
-  const list = await db()
-    .select({ ...summary, lessonCount })
-    .from(courses)
-    .innerJoin(topics, eq(topics.id, courses.topicId))
+  const shown = Math.min(asked, pages(total));
+  const list = await cards()
     .where(where)
     .orderBy(desc(courses.publishedAt), desc(courses.id))
     .limit(coursesPerPage)
     .offset((shown - 1) * coursesPerPage);
-  return { courses: list, total, page: shown, pageCount };
+  return { courses: list, total, page: shown, pageCount: pages(total) };
 }
 
 /** A published course with its chapters and lessons in order, or undefined. Chapters without lessons are left out. */

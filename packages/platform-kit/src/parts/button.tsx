@@ -4,7 +4,9 @@ import Link from "#lib/link";
 import { LoaderCircle } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { buttonClasses, type ButtonSize, type ButtonVariant } from "#lib/button-classes";
+import { useStarted } from "#lib/early";
 import { Icon, type IconName } from "#lib/icons";
+import { cn } from "#lib/utils";
 
 export type { ButtonSize, ButtonVariant, IconName };
 
@@ -19,6 +21,7 @@ type Common = {
 
 export type ButtonProps = Common & {
   children: ReactNode;
+  /** "submit" is for a form that the page's script sends. Until that works it's off, or the browser would send the form and load the page anew. */
   type?: "button" | "submit" | "reset";
   /** Shows a spinner and ignores clicks. Keep the label true: "Publishing", not "Published". */
   loading?: boolean;
@@ -32,17 +35,19 @@ export type ButtonProps = Common & {
 const block_ = (event: MouseEvent) => event.preventDefault();
 
 export function Button({ children, type = "button", loading, disabled, variant, size, block, icon, iconEnd, name, value, form, onClick }: ButtonProps) {
+  const early = !useStarted() && type === "submit";
   return (
     <button
       type={type}
-      disabled={disabled}
+      disabled={disabled || early}
       aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       name={name}
       value={value}
       form={form}
       onClick={loading ? block_ : onClick && (() => onClick())}
-      className={buttonClasses({ variant, size, block })}
+      // It would flicker on every visit.
+      className={cn(buttonClasses({ variant, size, block }), early && !disabled && "disabled:opacity-100")}
     >
       {loading ? <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin" /> : icon && <Icon name={icon} />}
       <span className="min-w-0">{children}</span>

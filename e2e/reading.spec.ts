@@ -70,6 +70,51 @@ test("a course is found with a topic, a search and the pages", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1, name: "Responsive layouts with CSS Grid" })).toBeVisible();
 });
 
+test("a printed lesson is dark words on white, code too, without what only a screen needs", async ({ page }) => {
+  await page.goto(lessonPage("Intro to Git", "Undo a mistake"));
+  await page.getByRole("button", { name: "Switch to dark" }).click();
+  // As wide as A4 between its margins.
+  await page.setViewportSize({ width: 718, height: 1000 });
+  const onlyOnScreen = [page.getByRole("region", { name: "All lessons" }), page.getByRole("navigation", { name: "Previous and next lesson" }), page.getByRole("contentinfo"), page.getByRole("link", { name: "Sign in" })];
+  for (const part of onlyOnScreen) await expect(part).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const ink = "rgb(22, 27, 51)";
+  await expect(page.locator("main p").last()).toHaveCSS("color", ink);
+  const code = page.getByRole("group", { name: "Code" }).first();
+  await expect(code).toHaveCSS("color", ink);
+  await expect(code).toHaveCSS("white-space", "pre-wrap");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const part of onlyOnScreen) await expect(part).toBeHidden();
+});
+
+test("a course is found by a lesson's title, and with signs around the words", async ({ page }) => {
+  await page.goto("/");
+  for (const words of ["undo a mistake", "“intro, to git!”"]) {
+    await search(page, words);
+    await asks(page, { q: words });
+    await expect(cards(page).first(), words).toHaveText("Intro to Git");
+  }
+});
+
+test("Back shows the words that were searched for then", async ({ page }) => {
+  const box = page.getByRole("searchbox");
+  await page.goto("/");
+  for (const words of ["git", "css"]) {
+    await search(page, words);
+    await asks(page, { q: words });
+    await expect(cards(page).first()).toBeVisible();
+  }
+  await page.goBack();
+  await asks(page, { q: "git" });
+  await expect(box).toHaveValue("git");
+  // A browser can also keep the whole page and show it again, which it doesn't do in a test.
+  await box.fill("css");
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(box).toHaveValue("git");
+  await page.goBack();
+  await expect(box).toHaveValue("");
+});
+
 test("a topic without courses and a search without results say so and lead back", async ({ page }) => {
   await page.goto("/");
   await topic(page, "Mobile").click();

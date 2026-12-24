@@ -153,6 +153,12 @@ test("the pages, the total and the topic filter work together with a search", as
   await addMany(3, { title: "Color", topicId: design });
   expect(await listPublished({ search: "git" })).toMatchObject({ total: 15, pageCount: 2 });
   expect(await listPublished({ topicId: backend, search: "git", page: 2 })).toMatchObject({ total: 13, page: 2, pageCount: 2 });
+  for (const page of [3, 1e9, 1e18, 1e300]) {
+    const end = await listPublished({ topicId: backend, search: "git", page });
+    expect(end, `page ${page}`).toMatchObject({ total: 13, page: 2, pageCount: 2 });
+    expect(end.courses, `page ${page}`).toHaveLength(1);
+  }
+  for (const page of [3, 1e18, 1e300]) expect(await listPublished({ search: "nothing has this", page }), `page ${page}`).toEqual({ courses: [], total: 0, page: 1, pageCount: 1 });
   expect(await listPublished({ topicId: design })).toMatchObject({ total: 5, pageCount: 1 });
   expect(await listPublished({ topicId: design, search: "git" })).toMatchObject({ total: 2 });
   expect(await listPublished({ topicId: 999 })).toMatchObject({ total: 0, courses: [] });
@@ -279,6 +285,63 @@ test("signs that mean something to a database are only signs", async () => {
     "pl%n": [], pl_in: [], "\\%": [], "\\\\": [], "'; drop table courses; --": [],
   };
   for (const [words, found] of Object.entries(expected)) expect(await find(words), words).toEqual(found);
+});
+
+test("the signs around and between words don't matter", async () => {
+  const [keyboard, emails, c, node] = ["Keyboard friendly pages", "Writing emails", "C++ and C# side by side", "Node.js, .NET and 100% CSS"] as const;
+  for (const title of [keyboard, c, node]) await add({ title });
+  await add({ title: emails, description: "It’s for O’Brien, and for everyone else." });
+  const expected: Record<string, string[]> = {
+    "keyboard-friendly": [keyboard], "friendly, keyboard": [keyboard], "(keyboard)": [keyboard], "keyboard?": [keyboard], "“keyboard friendly”": [keyboard], "pages / keyboard": [keyboard], "keyboard & pages": [keyboard], "keyboard。": [keyboard],
+    "#keyboard": [keyboard], "@keyboard": [keyboard], "*keyboard*": [keyboard], "_keyboard_": [keyboard], "...keyboard": [keyboard], "`keyboard`": [keyboard], "<keyboard>": [keyboard], "keyboard=": [keyboard],
+    // A phone types a curved apostrophe, and so may the author.
+    "o'brien": [emails], "o’brien": [emails], "it’s": [emails], "e-mail": [emails],
+    // These signs are part of a name.
+    "c++": [c], "c#": [c], "node.js": [node], ".net": [node], "100%": [node], "css.": [node],
+    "keyboard-zebra": [], "keyboard, zebra": [],
+  };
+  for (const [words, found] of Object.entries(expected)) expect(await find(words), words).toEqual(found);
+});
+
+test("a course is found by the title of a lesson that readers can see", async () => {
+  await add({ title: "Intro to Git", chapters: [["Start", "Your first commit", "Branches"]] });
+  const { lessonIds } = await add({ title: "Unwritten", chapters: [["Start", "Nothing about falcons"]] });
+  await db.update(lessons).set({ empty: true }).where(eq(lessons.id, lessonIds[0]!));
+  await add({ title: "Draft", status: "draft", publishedAt: null, chapters: [["Start", "A secret commit"]] });
+  expect(await find("your first commit")).toEqual(["Intro to Git"]);
+  // One word in the title, one in a lesson, one in another lesson.
+  expect(await find("git commit branches")).toEqual(["Intro to Git"]);
+  for (const words of ["falcons", "secret", "commit zebra"]) expect(await find(words), words).toEqual([]);
+});
+
+test("the closest courses come first: words of the title, then anything on the card, then a lesson", async () => {
+  const on = (day: number) => ({ publishedAt: new Date(2026, 0, day) });
+  await add({ title: "Git from zero", ...on(1) });
+  await add({ title: "Teamwork", description: "With git.", ...on(2) });
+  await add({ title: "Digital drawing", ...on(3) });
+  await add({ title: "Tools", chapters: [["Start", "Git"]], ...on(4) });
+  await add({ title: "Intro to Git", ...on(5) });
+  expect(await find("git")).toEqual(["Intro to Git", "Git from zero", "Digital drawing", "Teamwork", "Tools"]);
+  // Without a search, the newest.
+  expect(await find("")).toEqual(["Intro to Git", "Tools", "Digital drawing", "Teamwork", "Git from zero"]);
+  // A sign before the word changes nothing.
+  const signed = ["“Git” for designers", "(Git) in short", "CSS/Git", "Mini-Git", "C# and .NET"];
+  for (const title of signed) await add({ title, ...on(0) });
+  expect((await find("git")).slice(0, 6).toSorted()).toEqual(["Git from zero", "Intro to Git", ...signed.slice(0, 4)].toSorted());
+  await add({ title: "Tools for work", description: "For C# and .NET", ...on(6) });
+  for (const words of ["c#", ".net"]) expect(await find(words), words).toEqual(["C# and .NET", "Tools for work"]);
+});
+
+test("a single letter between signs doesn't find every course that has it", async () => {
+  for (const title of ["A/B testing", "A better way", "I/O in Node.js", "Plan B", "Writing emails", "犬と猫"]) await add({ title });
+  const expected: Record<string, string[]> = { "a/b": ["A/B testing"], "I/O": ["I/O in Node.js"], "plan-b": ["Plan B"], "e-mail": ["Writing emails"], "猫/犬": ["犬と猫"], "x/y": [] };
+  for (const [words, found] of Object.entries(expected)) expect(await find(words), words).toEqual(found);
+  expect(await find("b, plan")).toEqual(["Plan B"]);
+});
+
+test("a word with any sign in it is looked for in titles as it is", async () => {
+  for (const title of ["हिन्दी में CSS", "Why? (a+b)* [x] {2} ^$ | \\d .", "Emoji 😀 first"]) await add({ title });
+  for (const words of ["हिन्दी", "(a+b)*", "[x]", "{2}", "^$", "\\d", "why?", "😀"]) expect(await find(words), words).toHaveLength(1);
 });
 
 test("a search works in any language", async () => {

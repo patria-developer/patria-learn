@@ -117,7 +117,7 @@ test("without a mouse, a folded chapter opens for the lesson that goes into it",
 });
 
 test("a title that is half typed is still there after folding", async ({ page }) => {
-  // What is typed before the page's script has started gets lost, and a test is that fast.
+  // A chapter folds only once the page's script works, and a test is faster than that.
   await page.goto(`/my-courses/${course(2, 2)}`, { waitUntil: "networkidle" });
   const field = page.getByRole("textbox", { name: "New lesson in chapter “Part 1”" });
   await field.fill("Not added");
@@ -173,6 +173,83 @@ test("pressing a handle next to the bar at the bottom doesn't move the page", as
   await page.mouse.up();
 });
 
+/** Something is taken away in another tab, and this page gets the new copy. */
+async function takenAway(page: Page, id: number, kind: "lesson" | "chapter", title: string) {
+  run(kind === "lesson" ? `DELETE FROM lessons l USING chapters h WHERE h.id = l.chapter_id AND h.course_id = ${id} AND l.title = '${title}'` : `DELETE FROM chapters WHERE course_id = ${id} AND title = '${title}'`);
+  run(`UPDATE courses SET revision = revision + 1 WHERE id = ${id}`);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("button", { name: `Drag ${kind} “${title}”`, includeHidden: true })).toHaveCount(0);
+}
+
+for (const [kind, title] of [["lesson", "Step 2"], ["chapter", "Part 2"]] as const) {
+  test(`a ${kind} that is deleted in another tab while it is held here: the page goes on`, async ({ page }) => {
+    const id = course(3, 9);
+    const handle = page.getByRole("button", { name: `Drag ${kind} “${title}”` });
+    const drops = page.locator("[data-drop]");
+
+    // By mouse.
+    await page.goto(`/my-courses/${id}`, { waitUntil: "networkidle" });
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + 15, box.y + 15);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 25, box.y + 160, { steps: 6 });
+    await expect(drops).toHaveCount(1);
+    await takenAway(page, id, kind, title);
+    await page.mouse.move(box.x + 25, box.y + 100, { steps: 3 });
+    await expect(drops).toHaveCount(0);
+    await page.mouse.up();
+    await saved(page);
+    // The list still works.
+    await page.getByRole("button", { name: "Options for lesson “Step 1”" }).click();
+    await page.getByRole("menuitem", { name: "Move down" }).click();
+    await expect.poll(() => lessonsOf(id, 1)).toBe("Step 4, Step 1, Step 7");
+  });
+
+  test(`a ${kind} that is deleted in another tab while it is held by the keyboard, or about to be deleted here`, async ({ page }) => {
+    const id = course(3, 9);
+    await page.goto(`/my-courses/${id}`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: `Drag ${kind} “${title}”` }).press("Space");
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("[data-drop]")).toHaveCount(1);
+    await takenAway(page, id, kind, title);
+    await expect(page.locator("[data-drop]")).toHaveCount(0);
+
+    const other = kind === "lesson" ? "Step 3" : "Part 3";
+    await page.getByRole("button", { name: `Options for ${kind} “${other}”` }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await takenAway(page, id, kind, other);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await saved(page);
+  });
+}
+
+test("the question before deleting a chapter counts the lessons that another tab adds meanwhile", async ({ page }) => {
+  const id = course(2, 2);
+  await page.goto(`/my-courses/${id}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Options for chapter “Part 2”" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const question = page.getByRole("alertdialog");
+  await expect(question).toContainText("1 lesson");
+  run(`INSERT INTO lessons (chapter_id, title, position, body) SELECT id, 'Added elsewhere', 9, '{"type":"doc","content":[]}' FROM chapters WHERE course_id = ${id} AND title = 'Part 2'; UPDATE courses SET revision = revision + 1 WHERE id = ${id}`);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(question).toContainText("2 lessons");
+});
+
+test("the bar at the bottom is as wide on both sides, also with large letters", async ({ page }) => {
+  await page.goto(`/my-courses/${course(1, 1)}`, { waitUntil: "networkidle" });
+  for (const size of ["100%", "200%"]) {
+    const over = await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size;
+      const bar = document.querySelector("[data-form-bar]")!;
+      const [outer, inner] = [bar.getBoundingClientRect(), bar.parentElement!.getBoundingClientRect()];
+      return [inner.left - outer.left, outer.right - inner.right].map(Math.round);
+    }, size);
+    expect(over[0], size).toBeGreaterThanOrEqual(6);
+    expect(over[1], size).toBe(over[0]);
+  }
+});
+
 test("the button that folds a chapter is big enough for a finger", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
@@ -195,8 +272,7 @@ test("a course with 100 lessons reacts about as fast as one with a single lesson
     }
     return (await times()).sort((a, b) => a - b)[3]!;
   };
-  const measured: { typing: number; folding: number }[] = [];
-  for (const id of [course(1, 1), course(30, 100)]) {
+  const measure = async (id: number) => {
     await page.goto(`/my-courses/${id}`, { waitUntil: "networkidle" });
     await page.evaluate(() =>
       addEventListener(
@@ -209,12 +285,18 @@ test("a course with 100 lessons reacts about as fast as one with a single lesson
     await page.getByRole("textbox", { name: "Title", exact: true }).focus();
     const typing = await wait([..."letters"]);
     await part(page, 1).focus();
-    measured.push({ typing, folding: await wait(Array(7).fill("Enter")) });
+    const folding = await wait(Array(7).fill("Enter"));
     await client.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await saved(page);
-  }
-  const [small, large] = measured as [(typeof measured)[0], (typeof measured)[0]];
-  // When every row was drawn again for each letter, typing took 390 ms more, and folding 480 ms.
-  expect(large.typing - small.typing, JSON.stringify(measured)).toBeLessThan(150);
-  expect(large.folding - small.folding, JSON.stringify(measured)).toBeLessThan(250);
+    return { typing, folding };
+  };
+  const [small, large] = [course(1, 1), course(30, 100)];
+  // When every row was drawn again for each letter, typing took 390 ms more, and folding 480 ms. A busy computer can
+  // make one try slow, but not three.
+  await expect(async () => {
+    const [one, hundred] = [await measure(small), await measure(large)];
+    const more = { typing: hundred.typing - one.typing, folding: hundred.folding - one.folding };
+    expect(more.typing, JSON.stringify([one, hundred])).toBeLessThan(150);
+    expect(more.folding, JSON.stringify([one, hundred])).toBeLessThan(250);
+  }).toPass({ intervals: [0, 0], timeout: 60_000 });
 });

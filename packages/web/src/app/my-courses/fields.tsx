@@ -6,6 +6,7 @@ import { CoverPicker } from "@patria/platform-kit/parts/cover-picker";
 import { RadioGroup } from "@patria/platform-kit/parts/radio-group";
 import { Select } from "@patria/platform-kit/parts/select";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
+import { useLayoutEffect, useRef } from "react";
 import { limits } from "@/limits";
 import { coverKind } from "../cover";
 
@@ -21,7 +22,12 @@ const levels = [
 
 /** The fields about a course, the same when it's made and later. `topicId` 0 means none is picked yet. */
 export function DetailFields({ value, onChange, topics, errors = {} }: { value: Details; onChange: (value: Details) => void; topics: Topic[]; errors?: { title?: string; topic?: string } }) {
-  const set = (part: Partial<Details>) => onChange({ ...value, ...part });
+  // Two fields can change between two drawings: both were typed in before the page's script worked.
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
+  const set = (part: Partial<Details>) => onChange((latest.current = { ...latest.current, ...part }));
   return (
     <>
       <Field label="Title" error={errors.title}>

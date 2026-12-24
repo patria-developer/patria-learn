@@ -1,7 +1,9 @@
 "use client";
 
 import { Input as BaseInput } from "@base-ui/react/input";
+import { useId } from "react";
 import { controlClasses } from "#lib/control-classes";
+import { useTypedEarly } from "#lib/early";
 import { useField } from "#lib/field-context";
 import { cn } from "#lib/utils";
 
@@ -24,9 +26,12 @@ export type InputProps = {
 
 export function Input({ label, type = "text", name, placeholder, value, defaultValue, onValueChange, maxLength, autoComplete, autoFocus, required, disabled, readOnly }: InputProps) {
   const field = useField();
+  const own = useId();
+  const id = field?.controlId ?? own;
+  useTypedEarly(id, value, onValueChange);
   return (
     <BaseInput
-      id={field?.controlId}
+      id={id}
       aria-describedby={field?.describedBy}
       aria-invalid={field?.invalid || undefined}
       aria-label={label}

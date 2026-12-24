@@ -678,7 +678,7 @@ export const previews: Record<string, ComponentType> = {
     const named = useNamed();
     return (
       <Stack gap="xl">
-        <PageHeader eyebrow="Lesson 2 of 4 · Getting started" title="Your first commit" />
+        <PageHeader eyebrow="Lesson 2 of 4" within="Getting started" title="Your first commit" />
         <PageHeader title="Catalog" description="Free courses written by Patria members." action={<Button variant="primary" icon="plus">Write a course</Button>} />
         <PageHeader
           above={<Breadcrumb label={named("Course breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}

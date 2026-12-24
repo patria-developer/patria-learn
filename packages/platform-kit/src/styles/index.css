@@ -72,10 +72,10 @@
     -webkit-font-smoothing: antialiased;
     overflow-wrap: break-word;
   }
-  h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+  h1, h2, h3, h4 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; break-after: avoid; }
   /* Authors write in any language: each text takes its direction, and with it its side, from its own
      first letter. Spans and links in a list are named too, because a flex row doesn't pass this on. */
-  :where(p, h1, h2, h3, h4, li, li a, li span, summary, th, td) { unicode-bidi: plaintext; }
+  :where(p, h1, h2, h3, h4, li, li a, li span, summary, th, td, input, textarea) { unicode-bidi: plaintext; }
   button:not(:disabled), [role="button"] { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   ::placeholder { color: var(--muted-foreground); opacity: 1; }

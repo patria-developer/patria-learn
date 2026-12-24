@@ -281,7 +281,7 @@ function SlashMenu({ editor, slash, active, onActive, id }: { editor: Editor; sl
               onMouseMove={() => onActive(index)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => slash.command(each)}
-              className={cn(itemClasses, "min-h-11", index === active && "bg-accent text-accent-foreground")}
+              className={cn(itemClasses, "min-h-11", index === active && "bg-accent text-accent-foreground outline-hidden")}
             >
               <ItemWords item={each} />
             </div>
@@ -308,7 +308,7 @@ function ItemWords({ item: { title, hint, Icon } }: { item: LessonItem }) {
   );
 }
 
-const toolClasses = cn(buttonClasses({ variant: "ghost", size: "md", square: true }), "pointer-coarse:min-w-11 aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-disabled:pointer-events-auto aria-disabled:cursor-default");
+const toolClasses = cn(buttonClasses({ variant: "ghost", size: "md", square: true }), "pointer-coarse:min-w-11 aria-pressed:bg-accent aria-pressed:text-accent-foreground forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:-outline-offset-4 aria-disabled:pointer-events-auto aria-disabled:cursor-default");
 
 type Tool = { name: string; Icon: LucideIcon; run: () => void; pressed?: boolean; off?: boolean };
 

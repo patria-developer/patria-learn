@@ -3,7 +3,7 @@
  * "Saved" only comes from a state that means the server said so.
  */
 import type { SaveStateProps } from "@patria/platform-kit/parts/save-state";
-import { limits } from "@/limits";
+import { limits } from "../../limits";
 import type { SaveState } from "@/saving";
 import type { Reason } from "@/server/api";
 
@@ -97,8 +97,14 @@ function no(why: Why, start: string): string {
   }
 }
 
-export const publishNo = (why: Why) =>
-  why === "nothing-to-read" ? "Not published. A course needs a description and at least one lesson with something in it." : no(why, "Not published.");
+/** What a course needs before readers get it, as the end of a sentence. */
+export const stillNeeds = ({ description, lesson }: { description: boolean; lesson: boolean }) =>
+  [description && "a short description", lesson && "at least one lesson with something in it"].filter(Boolean).join(", and ");
+/** `needed` is what the page sees missing. It sees nothing when another tab took something away meanwhile. */
+export function publishNo(why: Why, needed: string) {
+  if (why !== "nothing-to-read") return no(why, "Not published.");
+  return needed ? `Not published. The course still needs ${needed}.` : "Not published. A course needs a description and at least one lesson with something in it.";
+}
 export const unpublishNo = (why: Why) => no(why, "Not unpublished.");
 export const deleteNo = (why: Why) => no(why, "Not deleted.");
 

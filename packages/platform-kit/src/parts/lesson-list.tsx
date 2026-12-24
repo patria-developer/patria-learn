@@ -20,10 +20,10 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
         <p className="px-2 text-base font-extrabold leading-tight tracking-[-0.025em]">
           {courseHref ? (
             <Link href={courseHref} className="rounded-sm hover:underline pointer-coarse:inline-block pointer-coarse:py-3">
-              {courseTitle}
+              <bdi>{courseTitle}</bdi>
             </Link>
           ) : (
-            courseTitle
+            <bdi>{courseTitle}</bdi>
           )}
         </p>
       )}
@@ -31,7 +31,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
       {chapters.map((chapter, chapterIndex) => (
         <div key={chapter.id} className="[&:first-child>p]:pt-0">
           <p className="px-2 pt-3.5 pb-1 text-[0.78125rem] font-semibold text-muted-foreground">
-            {chapterIndex + 1}. {chapter.title}
+            {chapterIndex + 1}. <bdi>{chapter.title}</bdi>
           </p>
           {/* Named without an id: a SidebarLayout draws this list twice, and server parts would repeat the id. */}
           <ol aria-label={`${chapterIndex + 1}. ${chapter.title}`}>

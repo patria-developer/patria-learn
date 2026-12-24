@@ -1,6 +1,8 @@
 "use client";
 
+import { useId } from "react";
 import { controlClasses } from "#lib/control-classes";
+import { useTypedEarly } from "#lib/early";
 import { useField } from "#lib/field-context";
 import { cn } from "#lib/utils";
 
@@ -23,9 +25,14 @@ export type TextareaProps = {
 
 export function Textarea({ label, name, placeholder, value, defaultValue, onValueChange, maxLength, rows, required, disabled, readOnly, oneLine }: TextareaProps) {
   const field = useField();
+  const own = useId();
+  const id = field?.controlId ?? own;
+  useTypedEarly(id, value, onValueChange && ((typed) => onValueChange(oneLine ? typed.replaceAll("\n", " ") : typed)));
   return (
     <textarea
-      id={field?.controlId}
+      // What the browser puts back after a reload isn't what the page has.
+      autoComplete="off"
+      id={id}
       aria-describedby={field?.describedBy}
       aria-invalid={field?.invalid || undefined}
       aria-label={label}

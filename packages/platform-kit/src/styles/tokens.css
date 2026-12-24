@@ -66,3 +66,9 @@
 /* The whole page, or one part of it, in one mode. */
 .light { color-scheme: light; }
 .dark { color-scheme: dark; }
+
+/* Paper is white, and a browser prints no backgrounds unless it is asked to. So a print is always light, also the code. */
+@media print {
+  .dark { color-scheme: light; }
+  :root, .light, .dark { --code: #ffffff; --code-foreground: #161b33; }
+}

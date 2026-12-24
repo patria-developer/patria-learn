@@ -247,3 +247,15 @@ test("a one-line field takes Enter and pasted line breaks as spaces", async ({ p
   await page.keyboard.insertText("1\n2\n\n3");
   await expect(field).toHaveValue("a 1 2  3b");
 });
+
+test("with high contrast colors, it still shows which button is on and which block is chosen", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const { preview, editor } = await openEditor(page);
+  await emptyTheEditor(editor);
+  await editor.press("ControlOrMeta+b");
+  await expect(preview.getByRole("button", { name: "Bold" })).toHaveCSS("outline-style", "solid");
+  await expect(preview.getByRole("button", { name: "Italic" })).toHaveCSS("outline-style", "none");
+  await editor.press("/");
+  await expect(page.locator("[data-slash-menu] [role=option]").nth(0)).toHaveCSS("outline-style", "solid");
+  await expect(page.locator("[data-slash-menu] [role=option]").nth(1)).toHaveCSS("outline-style", "none");
+});

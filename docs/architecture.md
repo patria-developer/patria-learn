@@ -105,7 +105,7 @@ Rules:
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
 - A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
 - The catalog shows the newest published course first, 12 a page.
-- Search looks at the title, description, level, author's name and topic. Every word has to be in one of them. Accents count.
+- Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses.
 - A card shows the course's `author_name`, a copy of the member's name. When a member signs in with a new name, the copies change too.
 - On your PC, `bun run sample` puts "Intro to Git" and the made-up courses of `packages/web/sample-data.sql` into an empty database.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).

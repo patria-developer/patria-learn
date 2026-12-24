@@ -92,19 +92,27 @@ export function useSaving<Value extends object, Result = object>({ memberId, pat
 
   // What an earlier visit left behind. Read after the first drawing, because the server doesn't know about it.
   const [found, setFound] = useState<{ value: Value; revision: number }>();
+  /** The same, known before the page is drawn with the offer. */
+  const offered = useRef(false);
   const opened = useRef(current);
   useEffect(() => {
     const kept = findUnsaved<Value>(memberId, path);
     if (!kept) return;
     // It was saved after all, and only the answer got lost.
     if (JSON.stringify(kept.value) === JSON.stringify(opened.current)) return forgetUnsaved(memberId, path);
+    offered.current = true;
     setFound(kept);
   }, [memberId, path]);
   // The save that arrived may be the one of what's on offer. Then the tab keeps nothing for this page any more, though
   // it can read differently from what the server has now: new rows got numbers, and titles were trimmed.
   useEffect(() => {
     // Right after the event, the saver that sent it clears what the tab kept.
-    const landed = () => queueMicrotask(() => void (findUnsaved(memberId, path) || setFound(undefined)));
+    const landed = () =>
+      queueMicrotask(() => {
+        if (findUnsaved(memberId, path)) return;
+        offered.current = false;
+        setFound(undefined);
+      });
     addEventListener(savedEvent, landed);
     return () => removeEventListener(savedEvent, landed);
   }, [memberId, path]);
@@ -122,10 +130,13 @@ export function useSaving<Value extends object, Result = object>({ memberId, pat
   return {
     state,
     saver,
-    /** Tell it about every change, with everything on the page. */
+    /** Tell it about every change, with everything on the page. False when it isn't taken, and the page must not show it. */
     change(value: Value) {
+      // Typed before the page's script worked, and now there is older work on offer. That must not be replaced.
+      if (offered.current) return false;
       keepUnsaved(memberId, path, { value, revision: saver.revision });
       saver.change(value);
+      return true;
     },
     /**
      * Changes from an earlier visit that never got saved. The page asks what to do with them. `older`: the server got
@@ -140,6 +151,7 @@ export function useSaving<Value extends object, Result = object>({ memberId, pat
       leftBehind.get(key)?.stop();
       leftBehind.delete(key);
       forgetUnsaved(memberId, path);
+      offered.current = false;
       setFound(undefined);
     },
   };

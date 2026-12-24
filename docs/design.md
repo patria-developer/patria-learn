@@ -47,8 +47,17 @@ Members write titles of up to 120 letters, and a course can have 100 lessons. So
 - **A list that can grow scrolls in a box of its own,** and opens at the current item. Put it in `ScrollToCurrent` (`lib/scroll-to-current.tsx`), and mark the current link with `aria-current="page"`.
 - **A list that can get many pages has pages:** 20 courses at a time in each list on the admin page.
 - **A list inside a list steps in five times at most,** so a lesson never gets wider than a phone.
+- **Text takes its direction from what it says,** so an Arabic title starts at the right. The style sheet does this for titles, lists and fields. When words or a number stand before a title on the same line, put the title in `<bdi>`, inside a part of the kit.
 - **Text sizes are in `rem`,** never in pixels. Then all text grows with the size a reader set in the browser. `bun run check` stops a size in pixels. A field, button or column that holds text has its size in `rem` too.
 - **Try the longest case:** the course with the very long title in `packages/web/sample-data.sql` has 100 lessons.
+
+## Fields, before the page's script works
+
+On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
+
+## Paper
+
+A lesson can be printed. A print is always light, with dark code on white, and leaves out what only a screen needs: the list of lessons, the buttons and the footer. Give a new part of that kind `print:hidden`.
 
 ## Light and dark
 

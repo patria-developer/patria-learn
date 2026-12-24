@@ -21,7 +21,7 @@ function focusedBox(field: Element) {
   return field.getBoundingClientRect();
 }
 
-/** The row with a SaveState and the page's buttons. It stays at the bottom of the screen. */
+/** The row with a SaveState and the page's buttons. It stays at the bottom of the screen, a little wider than the fields, so the ring around a chosen one doesn't show beside it. */
 export function FormBar({ children }: { children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null);
 
@@ -65,7 +65,7 @@ export function FormBar({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div ref={bar} data-form-bar="" className="sticky bottom-0 z-20 flex w-full min-w-0 flex-wrap items-center justify-end gap-2 border-t bg-background pt-3 pb-[max(12px,env(safe-area-inset-bottom))] *:first:mr-auto">
+    <div ref={bar} data-form-bar="" className="sticky bottom-0 z-20 -mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 flex-wrap items-center justify-end gap-2 border-t bg-background px-1.5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] *:first:mr-auto">
       {children}
     </div>
   );

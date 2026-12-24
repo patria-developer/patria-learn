@@ -146,7 +146,7 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   await expect(main).toContainText("The course still needs a short description, and at least one lesson with something in it.");
   await expect(page.getByRole("link", { name: "See it as readers do" })).toHaveCount(0);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(main).toContainText("Not published. A course needs a description and at least one lesson with something in it.");
+  await expect(main).toContainText("Not published. The course still needs a short description, and at least one lesson with something in it.");
 
   await page.getByRole("textbox", { name: "New chapter" }).fill("Seeds");
   await page.getByRole("button", { name: "Add chapter" }).click();
@@ -155,6 +155,9 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   await page.getByRole("textbox", { name: "Short description" }).fill("Grow your first tomato plant.");
   await expect(main).toContainText("Empty, so readers don't see it");
   await saved(page);
+  // Only what is still missing is named.
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(bar(page)).toContainText("Not published. The course still needs at least one lesson with something in it.");
   await expect(page.getByRole("link", { name: "Sowing", exact: true })).toBeVisible();
   await sound(page);
 
@@ -1117,4 +1120,188 @@ test("a lesson opens with the warning about a link readers won't get", async ({ 
   // Before the first click or key.
   await expect(editor(page)).toContainText("example.com");
   await expect(told).toBeVisible();
+});
+
+/** As on a slow phone: the page can be seen and typed in, and its script comes later. Gives what lets the script in. */
+async function lateScript(page: Page, path: string, { slowReact = false } = {}) {
+  // React's own next steps come through a MessageChannel. Nothing may count on them being sooner than a timer.
+  if (slowReact)
+    await page.addInitScript(() => {
+      const real = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (this: MessagePort, ...sent: unknown[]) {
+        setTimeout(() => (real as (...all: unknown[]) => void).apply(this, sent), 20);
+      } as typeof real;
+    });
+  let letIn = () => {};
+  const waiting = new Promise<void>((resolve) => (letIn = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return async () => {
+    letIn();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(/\/_next\/static\/.*\.js/);
+  };
+}
+const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
+
+test("what is typed before the page's script works is kept: a new course, its page and a lesson", async ({ page }) => {
+  await signIn(page, "Rina");
+  const title = named("Typed early");
+  let start = await lateScript(page, "/my-courses/new");
+  await field(page, "Title").pressSequentially(title);
+  await field(page, "Short description").pressSequentially("Two\nlines.");
+  // Enter would send the form by the browser itself, and that loads the page anew.
+  await field(page, "Title").press("Enter");
+  await expect(page.getByRole("button", { name: "Create course" })).toBeDisabled();
+  await start();
+  await expect(field(page, "Title")).toHaveValue(title);
+  await expect(field(page, "Short description")).toHaveValue("Two lines.");
+  await pickTopic(page);
+  await page.getByRole("button", { name: "Create course" }).click();
+  await expect(page).toHaveURL(/\/my-courses\/\d+$/);
+  const id = Number(page.url().split("/").at(-1));
+  expect(courseRow(id)).toMatchObject({ title, description: "Two lines." });
+
+  start = await lateScript(page, `/my-courses/${id}`);
+  await field(page, "New chapter").fill("Half a chapter");
+  await field(page, "Title").fill(`${title}, renamed`);
+  await field(page, "Short description").fill("Another one.");
+  await start();
+  await expect.poll(() => courseRow(id), { timeout: 20_000 }).toMatchObject({ title: `${title}, renamed`, description: "Another one." });
+  await expect(field(page, "New chapter")).toHaveValue("Half a chapter");
+  await page.getByRole("button", { name: "Add chapter" }).click();
+  await page.getByRole("textbox", { name: /New lesson in chapter/ }).fill("First steps");
+  await page.getByRole("button", { name: "Add lesson" }).click();
+  await expect(page.getByRole("link", { name: "First steps", exact: true })).toBeVisible({ timeout: 20_000 });
+  const path = (await page.getByRole("link", { name: "First steps", exact: true }).getAttribute("href"))!;
+
+  start = await lateScript(page, path);
+  await lessonTitle(page).fill("Second thoughts");
+  await start();
+  await expect.poll(() => lessonRow(Number(path.split("/").at(-1)))!.title, { timeout: 20_000 }).toBe("Second thoughts");
+  expect(real()).toEqual([]);
+});
+
+test("who types on while the page's script starts loses no letter", async ({ page }) => {
+  await signIn(page, "Rina");
+  const course = await draft(page, named("Typed on"));
+  const words = named("Every letter of this arrives, however long the page takes.");
+  for (const name of ["Short description", "Title"]) {
+    const start = await lateScript(page, course.path);
+    await field(page, name).fill("");
+    const typing = field(page, name).pressSequentially(words, { delay: 60 });
+    await page.waitForTimeout(600);
+    await start();
+    await typing;
+    await expect(field(page, name)).toHaveValue(words);
+    await saved(page);
+  }
+  expect(courseRow(course.id)).toMatchObject({ title: words, description: words });
+});
+
+test("a key that makes React start again loses nothing either, and the cursor stays in the middle", async ({ page }) => {
+  await signIn(page, "Rina");
+  const course = await draft(page, named("Started twice"));
+  const about = field(page, "Short description");
+  await page.goto(course.path, { waitUntil: "networkidle" });
+  await about.fill("Bread and salt.");
+  await saved(page);
+  // Right after React has put the saved text back, a key goes down: the one moment in which typing got lost.
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!;
+    Object.defineProperty(HTMLTextAreaElement.prototype, "value", {
+      ...real,
+      set(next: string) {
+        const before = real.get!.call(this) as string;
+        real.set!.call(this, next);
+        if (before === next || document.documentElement.dataset.key) return;
+        document.documentElement.dataset.key = "pressed";
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => this.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }));
+        port2.postMessage(0);
+      },
+    });
+  });
+  const start = await lateScript(page, course.path);
+  await about.focus();
+  await about.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(5, 5));
+  await page.keyboard.type(", water");
+  await start();
+  await expect(page.locator("html")).toHaveAttribute("data-key", "pressed");
+  await page.keyboard.type(", yeast");
+  await expect(about).toHaveValue("Bread, water, yeast and salt.");
+  await expect.poll(() => courseRow(course.id)!.description, { timeout: 20_000 }).toBe("Bread, water, yeast and salt.");
+});
+
+test("a new course that this tab still has comes back, also over what is typed early", async ({ page }) => {
+  await signIn(page, "Rina");
+  await page.goto("/my-courses/new", { waitUntil: "networkidle" });
+  await field(page, "Title").fill("The older title");
+  const start = await lateScript(page, "/my-courses/new", { slowReact: true });
+  await field(page, "Title").fill("Typed early");
+  await field(page, "Short description").fill("Typed early too");
+  await start();
+  await expect(field(page, "Title")).toHaveValue("The older title");
+  // It had no description, so there is nothing to lose.
+  await expect(field(page, "Short description")).toHaveValue("Typed early too");
+});
+
+test("a title typed early isn't sent for a lesson that can't be edited", async ({ page }) => {
+  await signIn(page, "Rina");
+  const course = await draft(page, named("From a newer site"));
+  const lesson = course.lessons[0]!;
+  run(`UPDATE lessons SET body = '{"type":"doc","content":[{"type":"hologram"}]}', empty = false WHERE id = ${lesson}`);
+  const sent: string[] = [];
+  page.on("request", (request) => request.method() === "PUT" && sent.push(request.url()));
+  const start = await lateScript(page, `${course.path}/${lesson}`);
+  await lessonTitle(page).fill("Typed early");
+  await start();
+  await expect(bar(page)).toContainText("Nothing on this page can be saved.");
+  await expect(lessonTitle(page)).toHaveValue("First steps");
+  // Longer than a save by itself waits.
+  await page.waitForTimeout(3_000);
+  expect(sent).toEqual([]);
+});
+
+test("typing before the page's script works never replaces older changes that are on offer", async ({ page }) => {
+  await signIn(page, "Rina");
+  const course = await published(page, named("Early and older"));
+  page.on("dialog", (dialog) => void dialog.accept());
+  for (const [path, name] of [[course.path, "Short description"], [course.lessonPath, "Lesson title"]] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const before = await field(page, name).inputValue();
+    await field(page, name).fill("The older words");
+    await expect(bar(page)).toContainText("Press Save changes");
+    const start = await lateScript(page, path, { slowReact: true });
+    await field(page, name).fill("Typed early");
+    await start();
+    await expect(page.getByText("You have changes that weren't saved")).toBeVisible();
+    // Not answered yet, and the tab still has the older ones.
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Use them" }).click();
+    await expect(field(page, name)).toHaveValue("The older words");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Throw away" }).click();
+    await expect(field(page, name)).toHaveValue(before);
+  }
+});
+
+test("what the browser itself puts back into a field isn't taken for typing", async ({ page }) => {
+  await signIn(page, "Rina");
+  const { id, path } = await draft(page, named("Back and forth"));
+  await page.goto(path, { waitUntil: "networkidle" });
+  await field(page, "Short description").fill("The first words.");
+  await expect.poll(() => courseRow(id)!.description, { timeout: 20_000 }).toBe("The first words.");
+  await saved(page);
+  // Out of the site and back: the browser remembers the field, and another tab wrote meanwhile.
+  await page.goto("about:blank");
+  run(`UPDATE courses SET description = 'Newer words.', revision = revision + 1 WHERE id = ${id}`);
+  await page.goBack({ waitUntil: "networkidle" });
+  await expect(field(page, "Short description")).toHaveValue("Newer words.");
+  // Longer than a save by itself waits.
+  await page.waitForTimeout(3_000);
+  expect(courseRow(id)!.description).toBe("Newer words.");
 });

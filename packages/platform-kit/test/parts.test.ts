@@ -15,6 +15,7 @@ import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
 import { LessonNav } from "../src/parts/lesson-nav";
+import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
@@ -190,7 +191,18 @@ test("a SidebarLayout begins with a way past its list", () => {
   expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="All lessons"[^>]*><a href="#content"/);
 });
 
+test("a title is closed off from the words and numbers before it, whatever its direction", () => {
+  const title = "أول commit!";
+  const markup = [
+    html(h(PageHeader, { eyebrow: "Lesson 1 of 2", within: title, title: "Commits" })),
+    html(h(LessonNav, { previous: { title, href: "/1" }, next: { title, href: "/2" } })),
+    html(h(LessonList, { courseTitle: title, chapters: [{ id: "1", title, lessons: [] }] })),
+    html(h(OutlineEditor, { chapters: [{ key: "a", title, lessons: [] }], onChange: () => undefined, maxTitle: 120, maxChapters: 30, maxLessons: 100, newKey: () => "b" })),
+  ];
+  expect(markup.map((one) => one.split(`<bdi>${title}</bdi>`).length - 1)).toEqual([1, 2, 2, 1]);
+});
+
 test("text takes its direction from what it says", () => {
   const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
-  expect(css).toMatch(/:where\(p, h1, h2, h3, h4, li,[^)]*\) \{ unicode-bidi: plaintext; \}/);
+  expect(css).toMatch(/:where\(p, h1, h2, h3, h4, li,[^)]*, input, textarea\) \{ unicode-bidi: plaintext; \}/);
 });

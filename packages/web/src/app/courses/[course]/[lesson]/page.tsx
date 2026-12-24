@@ -47,7 +47,8 @@ export default async function LessonPage(props: Props) {
       <Page name="lesson" width="narrow">
         <PageHeader
           above={<Breadcrumb items={[{ label: "Catalog", href: catalogPath() }, { label: course.title, href: coursePath(course) }, { label: lesson.title }]} />}
-          eyebrow={`Lesson ${lesson.number} of ${course.lessonCount} · ${lesson.chapter}`}
+          eyebrow={`Lesson ${lesson.number} of ${course.lessonCount}`}
+          within={lesson.chapter}
           title={lesson.title}
         />
         <LessonBlocks body={lesson.body} />

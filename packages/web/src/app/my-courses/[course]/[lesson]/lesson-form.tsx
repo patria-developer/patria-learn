@@ -32,6 +32,7 @@ type Props = {
   course: { id: number; title: string; status: "draft" | "published" | "unpublished" };
   lesson: { id: number; title: string; body: unknown; revision: number };
   eyebrow?: string;
+  chapter?: string;
   previous?: Nav;
   next?: Nav;
 };
@@ -43,7 +44,7 @@ function sorted(value: unknown): unknown {
   return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted((value as Record<string, unknown>)[key])]));
 }
 
-export function LessonForm({ memberId, course, lesson, eyebrow, previous, next }: Props) {
+export function LessonForm({ memberId, course, lesson, eyebrow, chapter, previous, next }: Props) {
   const path = `/api/my-courses/${course.id}/${lesson.id}`;
   const serverValue = (): Value => ({ title: lesson.title, body: sorted(lesson.body) });
   const [start] = useState(serverValue);
@@ -119,6 +120,7 @@ export function LessonForm({ memberId, course, lesson, eyebrow, previous, next }
       <PageHeader
         above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: course.title, href: courseHref }, { label: name }]} />}
         eyebrow={eyebrow}
+        within={chapter}
         title={name}
       />
       {found && !cantEdit && <FoundOffer older={found.older} onUse={takeBack} onThrowAway={throwAway} />}
@@ -130,8 +132,7 @@ export function LessonForm({ memberId, course, lesson, eyebrow, previous, next }
             readOnly={cantEdit}
             autoComplete="off"
             onValueChange={(next) => {
-              setTitle(next);
-              edit({ title: next, body: body.current });
+              if (edit({ title: next, body: body.current })) setTitle(next);
             }}
           />
         </Field>

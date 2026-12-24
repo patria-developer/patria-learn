@@ -1,5 +1,6 @@
 import Link from "#lib/link";
 import { buttonClasses, type ButtonVariant } from "#lib/button-classes";
+import type { ReactNode } from "react";
 import { Icon } from "#lib/icons";
 
 export type LessonNavProps = {
@@ -11,7 +12,7 @@ export type LessonNavProps = {
 };
 
 export function LessonNav({ previous, next, finishHref, label = "Previous and next lesson" }: LessonNavProps) {
-  const link = (href: string, text: string, variant: ButtonVariant, back?: boolean) => (
+  const link = (href: string, text: ReactNode, variant: ButtonVariant, back?: boolean) => (
     <Link href={href} className={buttonClasses({ variant })}>
       {back && <Icon name="arrow-left" />}
       <span className="line-clamp-2 min-w-0">{text}</span>
@@ -19,9 +20,9 @@ export function LessonNav({ previous, next, finishHref, label = "Previous and ne
     </Link>
   );
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-2 border-t pt-3.5">
+    <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 print:hidden">
       {previous ? (
-        link(previous.href, `Previous: ${previous.title}`, "outline", true)
+        link(previous.href, <>Previous: <bdi>{previous.title}</bdi></>, "outline", true)
       ) : (
         <span aria-disabled="true" className={buttonClasses({})}>
           <Icon name="arrow-left" />
@@ -29,7 +30,7 @@ export function LessonNav({ previous, next, finishHref, label = "Previous and ne
         </span>
       )}
       <span className="ml-auto flex max-w-full">
-        {next ? link(next.href, `Next: ${next.title}`, "primary") : finishHref && link(finishHref, "Finish course", "primary")}
+        {next ? link(next.href, <>Next: <bdi>{next.title}</bdi></>, "primary") : finishHref && link(finishHref, "Finish course", "primary")}
       </span>
     </nav>
   );
