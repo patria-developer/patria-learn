@@ -275,7 +275,8 @@ SELECT pg_temp.course('A very long title that keeps going to see what a card, a 
 ## Pneumonoultramicroscopicsilicovolcanoconiosisantidisestablishmentarianism
 Pneumonoultramicroscopicsilicovolcanoconiosisantidisestablishmentarianismpneumonoultramicroscopicsilicovolcanoconiosis
 $ const oneVeryLongLine = "that has to scroll inside its own box instead of making the whole page wider than the screen it is on";
-$c$);
+# A chapter that makes this the longest course a member can write
+$c$ || (SELECT string_agg(format(E'## Step %s of many\nThis is step %s.', n, n), E'\n' ORDER BY n) FROM generate_series(2, 100) n));
 SELECT pg_temp.course('A course with no description', '', 'Beginner', 'Other', 'sky', 'Dewi', '2026-08-09 09:00+07', $c$
 # Only chapter
 ## Only lesson

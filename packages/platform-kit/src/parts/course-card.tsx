@@ -21,7 +21,7 @@ export type CourseCardProps = {
   headingLevel?: 2 | 3;
 };
 
-/** The whole card is one link: the title's link stretches over it. */
+/** The whole card is one link: the title's link stretches over it. Long texts are cut off here. The course's page has room for them. */
 export function CourseCard({ title, href, description, topic, level, status, author, lessonCount, cover, headingLevel = 2 }: CourseCardProps) {
   const Title = `h${headingLevel}` as const;
   const byline = courseByline(author?.name, lessonCount);
@@ -31,8 +31,20 @@ export function CourseCard({ title, href, description, topic, level, status, aut
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 pt-3.5 pb-4">
         {(topic || level || status) && (
           <div className="flex flex-wrap items-center gap-2">
-            {topic && <Badge tone="primary">{topic}</Badge>}
-            {level && <Badge tone="outline">{level}</Badge>}
+            {(topic || level) && (
+              <div className="flex max-w-full gap-2">
+                {topic && (
+                  <div className="flex min-w-0">
+                    <Badge tone="primary">{topic}</Badge>
+                  </div>
+                )}
+                {level && (
+                  <div className="flex shrink-0">
+                    <Badge tone="outline">{level}</Badge>
+                  </div>
+                )}
+              </div>
+            )}
             {status && (
               <Badge tone={status === "Draft" ? "muted" : "danger"} dot>
                 {status}
@@ -40,7 +52,7 @@ export function CourseCard({ title, href, description, topic, level, status, aut
             )}
           </div>
         )}
-        <Title className="text-lg leading-tight">
+        <Title className="line-clamp-2 text-lg leading-tight">
           <Link href={href} className="outline-none after:absolute after:inset-0">
             {title}
           </Link>
@@ -49,7 +61,8 @@ export function CourseCard({ title, href, description, topic, level, status, aut
         {byline && (
           <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-[13px] leading-snug text-muted-foreground">
             {author && <Avatar name={author.name} src={author.image} size="sm" decorative />}
-            <span className="min-w-0">{byline}</span>
+            {/* Only the name gives way, so the number of lessons is always there. */}
+            <span className="flex min-w-0 whitespace-pre [&>bdi]:truncate">{byline}</span>
           </div>
         )}
       </div>

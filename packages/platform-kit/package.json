@@ -17,6 +17,7 @@
     "#lib/mode": "./src/lib/mode.tsx",
     "#lib/link": "./src/lib/link.tsx",
     "#lib/link-pending": "./src/lib/link-pending.tsx",
+    "#lib/scroll-to-current": "./src/lib/scroll-to-current.tsx",
     "#lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {

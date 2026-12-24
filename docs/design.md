@@ -20,8 +20,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Things below or next to each other | `Stack`, `Row` |
 | A list of courses | `CourseGrid` with `CourseCard` |
 | The top of a course page | `CourseHeader`, instead of a `PageHeader` |
-| A way to narrow that list | `TopicFilter`, `SearchBox`, `Pagination` |
-| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The site's header and footer line up by themselves |
+| A way to narrow that list | `TopicFilter` (on a phone one row to swipe), `SearchBox`, `Pagination` |
+| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The list stays in view, scrolls by itself and opens at the current lesson. The site's header and footer line up by themselves |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
 | A picture or a YouTube video inside a lesson | `LessonImage`, `Video` |
@@ -38,6 +38,14 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Picking a course's cover | `CoverPicker` |
 | Whether the page's changes are saved | `SaveState`, with words that are true |
 | The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen |
+
+## Long texts and long lists
+
+Members write titles of up to 120 letters, and a course can have 100 lessons. So:
+
+- **On a card, texts are cut off with "…":** the title after two lines, the description after three, and the topic and the author's name after one. The level and the number of lessons always show. The course's own page shows the title, the description and the author's name in full.
+- **A list that can grow scrolls in a box of its own,** and opens at the current item. Put it in `ScrollToCurrent` (`lib/scroll-to-current.tsx`), and mark the current link with `aria-current="page"`.
+- **Try the longest case:** the course with the very long title in `packages/web/sample-data.sql` has 100 lessons.
 
 ## Light and dark
 

@@ -449,7 +449,7 @@ export const previews: Record<string, ComponentType> = {
   "course-card": () => (
     <Stack>
       <CourseCard {...intro} headingLevel={3} />
-      <CourseCard title={LONG} href={HERE} description="A long title and a long description still keep the card tidy. The description stops after three lines, however much the author writes about branches, pull requests, reviews and merging." topic="Backend" level="Intermediate" status="Draft" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" headingLevel={3} />
+      <CourseCard title={LONG} href={HERE} description="A long title and a long description still keep the card tidy. The description stops after three lines, however much the author writes about branches, pull requests, reviews and merging." topic="Communication for teams far from home" level="Intermediate" status="Draft" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" headingLevel={3} />
       <CourseCard title="Figma for developers" href={HERE} status="Unpublished" cover="sky" headingLevel={3} />
     </Stack>
   ),
@@ -935,10 +935,13 @@ export const previews: Record<string, ComponentType> = {
   "topic-filter": () => {
     const named = useNamed();
     return (
-      <TopicFilter
-        label={named("Topics")}
-        topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
-      />
+      <Stack>
+        <TopicFilter
+          label={named("Topics")}
+          topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
+        />
+        <TopicFilter label={named("Many topics")} topics={Array.from({ length: 40 }, (_, index) => ({ label: index === 29 ? "Communication for teams far from home" : `Topic ${index + 1}`, href: `#many-${index}`, current: index === 29 }))} />
+      </Stack>
     );
   },
 };
