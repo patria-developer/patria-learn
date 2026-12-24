@@ -16,7 +16,7 @@ export type SiteHeaderProps = {
 export function SiteHeader({ siteName, homeHref = "/", links = [], actions, navLabel = "Site" }: SiteHeaderProps) {
   return (
     <header className="border-b bg-card text-card-foreground">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 with-sidebar:max-w-none md:with-sidebar:px-5">
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2.5 sm:gap-x-4 sm:px-6 with-sidebar:max-w-none md:with-sidebar:px-5">
         <Logo name={siteName} href={homeHref} />
         {links.length > 0 && (
           <nav aria-label={navLabel} className="order-last w-full sm:order-none sm:w-auto">
@@ -31,7 +31,8 @@ export function SiteHeader({ siteName, homeHref = "/", links = [], actions, navL
             </ul>
           </nav>
         )}
-        {actions && <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
+        {/* On a phone the empty edges of the round buttons are the space between them, so all of it fits in one row. */}
+        {actions && <div className="-mr-2 ml-auto flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-2 sm:mr-0 sm:gap-x-2">{actions}</div>}
       </div>
     </header>
   );

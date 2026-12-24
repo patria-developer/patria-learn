@@ -15,6 +15,14 @@ export async function isSound(page: Page, errors: string[]) {
   expect(errors).toEqual([]);
 }
 
+/** Shows the page in light or dark, and the pages after it, as if its button in the header was pressed. A dialog may be in the way of that button. */
+export async function showIn(page: Page, mode: "light" | "dark") {
+  await page.evaluate((mode) => {
+    localStorage.setItem("mode", mode);
+    document.documentElement.classList.toggle("dark", mode === "dark");
+  }, mode);
+}
+
 /** Collects what goes wrong in the page of each test. */
 export function watchErrors() {
   const errors: string[] = [];

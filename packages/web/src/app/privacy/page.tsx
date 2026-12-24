@@ -63,9 +63,9 @@ export default async function PrivacyPage() {
           items={[
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
             "While you write, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
+            "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
           ]}
         />
-        <Text>Light or dark follows your device, and nothing is saved for it.</Text>
       </Section>
 
       <Section title="Videos from YouTube">

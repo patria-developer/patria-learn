@@ -1,6 +1,6 @@
 /** A member's own list. It signs people in, so it runs in a throwaway stack only. */
 import { expect, test, type Page } from "@playwright/test";
-import { inTestStack, isSound, signIn, watchErrors } from "./helpers";
+import { inTestStack, isSound, showIn, signIn, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "signs people in");
@@ -49,8 +49,8 @@ test("someone without a course is told what will be here", async ({ page }) => {
 
 test("the list is sound in light, in dark and on a phone", async ({ page }) => {
   await signIn(page, "Rina");
-  for (const [colorScheme, width] of [["light", 1280], ["dark", 1280], ["light", 390], ["dark", 320]] as const) {
-    await page.emulateMedia({ colorScheme });
+  for (const [mode, width] of [["light", 1280], ["dark", 1280], ["light", 390], ["dark", 320]] as const) {
+    await showIn(page, mode);
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/my-courses");
     await expect(page.locator('[data-page="my-courses"]')).toBeVisible();

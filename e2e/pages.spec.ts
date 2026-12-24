@@ -50,7 +50,7 @@ test("a wrong address says so and leads back", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
 });
 
-test("the page uses the colors of the device", async ({ page }, { project }) => {
+test("the page is light, or dark for someone who chose that", async ({ page }, { project }) => {
   await page.goto("/");
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(background).toBe(project.name === "dark" ? "rgb(20, 24, 43)" : "rgb(246, 247, 251)");

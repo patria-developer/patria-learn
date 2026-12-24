@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { pageNumbers } from "../src/lib/page-numbers";
+import { modeScript } from "../src/lib/page-mode";
 import { themeColors } from "../src/lib/theme-colors";
 import { previews } from "../src/preview/previews";
 
@@ -135,6 +137,23 @@ test("a forced mode gets its own copy of every token", () => {
   const block = tokens.slice(tokens.indexOf(":root, .light, .dark {"));
   expect(tokens).toContain(":root, .light, .dark {");
   expect(block.match(/light-dark\(/g)?.length).toBe(tokens.match(/: light-dark\(|px light-dark\(/g)?.length);
+});
+
+/** The head of a page gets the script as text, where nothing else of the kit exists yet. */
+test.each<[string, () => string | null, "light" | "dark"]>([
+  ["nothing", () => null, "light"],
+  ["dark", () => "dark", "dark"],
+  ["light", () => "light", "light"],
+  ["something else", () => "<b>", "light"],
+  ["an error, because the browser keeps nothing", () => { throw new Error("SecurityError"); }, "light"],
+])("the script in the head finds %s", (_, getItem, mode) => {
+  const on = new Set<string>();
+  const classList = { toggle: (name: string, want: boolean) => void (want ? on.add(name) : on.delete(name)) };
+  const added: { name?: string; content?: string }[] = [];
+  const document = { documentElement: { classList }, querySelector: () => null, createElement: () => ({}), head: { append: (tag: object) => added.push(tag) } };
+  runInNewContext(modeScript, { document, localStorage: { getItem } });
+  expect([...on]).toEqual(mode === "dark" ? ["dark"] : []);
+  expect(added).toEqual([{ name: "theme-color", content: themeColors[mode] }]);
 });
 
 test("themeColors equals --background in tokens.css", () => {

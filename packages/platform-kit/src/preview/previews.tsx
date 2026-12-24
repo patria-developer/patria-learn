@@ -41,6 +41,7 @@ import { LessonNav } from "#parts/lesson-nav";
 import { Logo } from "#parts/logo";
 import { Menu } from "#parts/menu";
 import { ModeScope } from "#parts/mode-scope";
+import { ModeSwitch } from "#parts/mode-switch";
 import { Page } from "#parts/page";
 import { PageHeader } from "#parts/page-header";
 import { Pagination } from "#parts/pagination";
@@ -660,6 +661,8 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "mode-switch": () => <ModeSwitch />,
+
   page: () => (
     <Page embedded width="narrow" gap="md">
       <Heading level={3}>A page holds its parts in a centred column</Heading>
@@ -797,7 +800,12 @@ export const previews: Record<string, ComponentType> = {
           { label: "Catalog", href: "#catalog", current: true },
           { label: "Write", href: "#write" },
         ]}
-        actions={<Menu label="Account menu" trigger="avatar" avatar={{ name: "Dimas Saputra" }} items={[{ label: "My courses", href: HERE }]} />}
+        actions={
+          <>
+            <ModeSwitch />
+            <Menu label="Account menu" trigger="avatar" avatar={{ name: "Dimas Saputra" }} items={[{ label: "My courses", href: HERE }]} />
+          </>
+        }
       />
     );
   },

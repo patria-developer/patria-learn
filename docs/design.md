@@ -28,6 +28,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get |
 | Something about the page itself, such as "This course is a draft" | `Alert` |
 | Nothing here, an error, not allowed, or not found | `StateMessage` |
+| The button for light and dark | `ModeSwitch`, once, in the site's header |
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog` |
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
@@ -40,7 +41,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 
 ## Light and dark
 
-The site follows the device. There is no switch. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. A form field uses `--input`, a border dark enough to find the field by (3 to 1). An outline button or badge has words in it, so it uses the softer `--outline`. `ModeScope` forces one mode for a piece of a page.
+The site is light. The button in the header (`ModeSwitch`) switches the whole page to dark and back, and the browser remembers the choice. What the device uses doesn't count. A small script in the head of the page (`ModeHead`) sets the mode before anything is drawn. A tag next to that script asks the browser extension Dark Reader to leave the site alone, or it would paint the light mode dark. One thing isn't solved: when a page finds out itself that something is missing, refused or broken, such as a course that doesn't exist, Next sends it empty and makes it in the browser. It is white for a moment, also for someone who chose dark. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. A form field uses `--input`, a border dark enough to find the field by (3 to 1). An outline button or badge has words in it, so it uses the softer `--outline`. `ModeScope` forces one mode for a piece of a page.
 
 ## Not built yet
 

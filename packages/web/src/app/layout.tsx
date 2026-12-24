@@ -1,11 +1,12 @@
 import "@patria/platform-kit/styles.css";
 import icon from "@patria/platform-kit/icon.svg";
 import { ButtonLink } from "@patria/platform-kit/parts/button";
+import { ModeHead } from "@patria/platform-kit/mode-head";
+import { ModeSwitch } from "@patria/platform-kit/parts/mode-switch";
 import { SiteFooter } from "@patria/platform-kit/parts/site-footer";
 import { SiteHeader } from "@patria/platform-kit/parts/site-header";
 import { SkipLink } from "@patria/platform-kit/parts/skip-link";
-import { themeColors } from "@patria/platform-kit/theme-colors";
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -26,13 +27,6 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(settings().OPEN_TO_SEARCH !== "yes" && { robots: { index: false } }),
   };
 }
-
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: themeColors.light },
-    { media: "(prefers-color-scheme: dark)", color: themeColors.dark },
-  ],
-};
 
 /** The right end of the header. */
 async function Account() {
@@ -64,10 +58,20 @@ async function Account() {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     // The attribute tells Next to jump to the top of a new page. The kit's smooth scrolling is for links within a page.
-    <html lang="en" data-scroll-behavior="smooth">
+    // The script in the head may have put this page in dark before React looks at it.
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <ModeHead />
       <body>
         <SkipLink />
-        <SiteHeader siteName={siteName} actions={<Account />} />
+        <SiteHeader
+          siteName={siteName}
+          actions={
+            <>
+              <ModeSwitch />
+              <Account />
+            </>
+          }
+        />
         {children}
         <SiteFooter
           siteName={siteName}

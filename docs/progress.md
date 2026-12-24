@@ -90,5 +90,7 @@ It's safe to share, and there's something to read.
   - Proof: `bun run test:server` runs the real scripts on a virtual Ubuntu 24.04. The sign of life arrives while the site works. It stays away with the site down or the disk 93 % full, and comes back by itself after a restart. Security updates are switched on by the setup. Not tried: the mail itself, which healthchecks.io sends once the owner has an account, and updates over weeks.
 - [x] **L6** Privacy page
   - Proof: opened in light, dark and on a phone without accessibility errors. What it promises was compared with the code: which data is kept, for how long, and that `forget-member` deletes a member with their courses and pictures.
+- [x] **L8** A button for light and dark: light at first, and the browser remembers the choice
+  - Proof: 5 site tests on a device that asks for dark: a first visit is light, and a choice stays on the next page, after a reload and in other tabs. It also works in a browser that keeps nothing. With each of 11 parts taken out, a test fails. The page for when even the header can't load was only tried by hand. With the real Dark Reader extension, 15 of 15 visits stayed as the site made them. Known: a course that doesn't exist is white for a moment before it turns dark.
 - [ ] **L7** Open to everyone
   - Next: after R6 and L4 the owner sets `OPEN_TO_SEARCH=yes` and releases. [Going online](going-online.md) has the steps.

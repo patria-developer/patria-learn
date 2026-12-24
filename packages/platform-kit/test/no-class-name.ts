@@ -32,6 +32,7 @@ type Parts =
   & typeof import("../src/parts/google-button")
   & typeof import("../src/parts/menu")
   & typeof import("../src/parts/mode-scope")
+  & typeof import("../src/parts/mode-switch")
   & typeof import("../src/parts/name-form")
   & typeof import("../src/parts/outline-editor")
   & typeof import("../src/parts/page")

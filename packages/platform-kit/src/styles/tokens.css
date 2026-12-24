@@ -1,6 +1,7 @@
 /* Classroom. The one home for every color, corner and shadow.
    Each color has its light value first and its dark value second. */
-:root { color-scheme: light dark; }
+/* Light, whatever the device uses. The ModeSwitch puts .dark on the whole page. */
+:root { color-scheme: light; }
 
 /* Declared again on .light and .dark: the build rewrites light-dark() into variables that are
    worked out where they are declared, so a forced mode needs its own copy of every token. */
@@ -62,6 +63,6 @@
   --shadow-pop: 0 10px 30px light-dark(rgb(22 27 51 / 14%), rgb(0 0 0 / 45%));
 }
 
-/* Show one part of a page in one mode, whatever the device uses. */
+/* The whole page, or one part of it, in one mode. */
 .light { color-scheme: light; }
 .dark { color-scheme: dark; }

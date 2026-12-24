@@ -12,7 +12,7 @@ export function usePortalContainer(): HTMLElement | null | undefined {
   return scope ? scope.container : undefined;
 }
 
-/** The mode forced around this part, or null when it follows the device. */
+/** The mode forced around this part, or null when it follows the page. */
 export function useForcedMode(): Mode | null {
   return useContext(ModeContext)?.mode ?? null;
 }

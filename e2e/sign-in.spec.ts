@@ -35,6 +35,16 @@ test("a visitor reads without signing in, and is offered to", async ({ page }) =
   await expect(page.getByText("This is not Google.")).toBeVisible();
 });
 
+test("on a phone the header of a member is one row", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+  await signIn(page, "Rina");
+  const place = async (part: ReturnType<Page["locator"]>) => (await part.boundingBox())!;
+  const logo = await place(page.getByRole("banner").getByRole("link", { name: "Patria Learn" }));
+  await expect(page.getByRole("banner").getByRole("button", { name: "Switch to dark" })).toBeVisible();
+  expect((await place(menu(page))).y).toBeLessThan(logo.y + logo.height);
+  await page.close();
+});
+
 test("signing in leads to where the visitor wanted to go, and the session is kept from scripts", async ({ page, context }) => {
   await signIn(page, "Rina", "/kit");
   await expect(page).toHaveURL(/\/kit$/);

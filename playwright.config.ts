@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 const look = { baseURL: process.env.SITE ?? "http://127.0.0.1:4100" };
 
 const light = { colorScheme: "light", viewport: { width: 1280, height: 800 } } as const;
-const dark = { ...light, colorScheme: "dark" } as const;
+/** Someone who chose dark: the browser remembers it. The device stays light, because the site doesn't look at it. */
+const dark = { ...light, storageState: { cookies: [], origins: [{ origin: new URL(look.baseURL).origin, localStorage: [{ name: "mode", value: "dark" }] }] } };
 const phone = { colorScheme: "light", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } as const;
 /** These run in a project of their own. */
 const alone = [/broken/, /empty/, /sign-in/, /admin\.spec/, /my-courses/, /writing/, /images/];

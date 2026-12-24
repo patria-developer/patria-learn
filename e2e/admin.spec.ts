@@ -1,6 +1,6 @@
 /** What an admin does, and what nobody else can. It changes courses and topics, so it runs in a throwaway stack only. */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { inTestStack, isSound, signIn, watchErrors } from "./helpers";
+import { inTestStack, isSound, showIn, signIn, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "changes courses and topics");
@@ -171,9 +171,9 @@ test("the admin page and its refusal are sound in light, in dark and on a phone"
   test.slow();
   await signIn(page, "Admin Sari");
   const member = await visitor(browser, baseURL, "Dimas");
-  for (const [colorScheme, width] of [["light", 1280], ["dark", 1280], ["light", 390], ["dark", 320]] as const) {
+  for (const [mode, width] of [["light", 1280], ["dark", 1280], ["light", 390], ["dark", 320]] as const) {
     for (const each of [page, member]) {
-      await each.emulateMedia({ colorScheme });
+      await showIn(each, mode);
       await each.setViewportSize({ width, height: 844 });
     }
     await page.goto("/admin");

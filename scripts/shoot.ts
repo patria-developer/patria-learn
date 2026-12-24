@@ -8,13 +8,14 @@ const [address, name] = process.argv.slice(2);
 if (!address || !name) throw new Error("Use: bun scripts/shoot.ts <address> <name>");
 
 const browser = await chromium.launch();
-for (const [label, colorScheme, width] of [
+for (const [label, mode, width] of [
   ["light", "light", 1280],
   ["dark", "dark", 1280],
   ["phone-light", "light", 390],
   ["phone-dark", "dark", 390],
 ] as const) {
-  const page = await browser.newPage({ colorScheme, viewport: { width, height: 844 }, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+  await page.addInitScript((mode) => localStorage.setItem("mode", mode), mode);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));

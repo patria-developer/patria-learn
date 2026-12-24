@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./parts/*": "./src/parts/*.tsx",
-    "./theme-colors": "./src/lib/theme-colors.ts",
+    "./mode-head": "./src/lib/mode-head.tsx",
+    "./page-mode": "./src/lib/page-mode.ts",
     "./styles.css": "./src/styles/index.css",
     "./icon.svg": "./src/icon.svg",
     "./preview": "./src/preview/kit-page.tsx"
