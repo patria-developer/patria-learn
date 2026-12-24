@@ -2,7 +2,7 @@
  * A picture's whole way: from a member's PC through the editor, nginx and the image storage to a reader, and who gets to
  * see it. It only makes a course of a practice member and deletes it afterwards. The nightly cleanup takes the pictures.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { devStack, sql, testStack } from "../scripts/lib/stack";
 import { inTestStack, isSound, signIn, version, watchErrors } from "./helpers";
 
@@ -81,6 +81,79 @@ test("a picture goes from the editor to a reader, and is gone for readers once t
   expect((await page.request.get(picture)).status()).toBe(200);
   await context.close();
   expect(errors).toEqual([]);
+});
+
+test("black lines on nothing can be read in dark mode, and a video that can't play here has its address, also on paper", async ({ page }) => {
+  await signIn(page, "Rina");
+  const { id, width, height } = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 300, height: 100 });
+    canvas.getContext("2d")!.fillRect(0, 40, 300, 20);
+    const body = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+    return (await (await fetch("/api/images", { method: "POST", body })).json()) as { id: string; width: number; height: number };
+  });
+  const body = JSON.stringify({ type: "doc", content: [{ type: "image", attrs: { id, alt: "A line", width, height } }, { type: "youtube", attrs: { videoId: "aqz-KE-bpKQ" } }] });
+  const path = run(`WITH c AS (INSERT INTO courses (title, description, level, topic_id, cover, author_id, author_name, status, published_at)
+      SELECT '${title}', 'About pictures', 'Beginner', (SELECT id FROM topics WHERE NOT hidden ORDER BY position LIMIT 1), 'sky', id, name, 'published', now() FROM members WHERE name = 'Rina' RETURNING id),
+    h AS (INSERT INTO chapters (course_id, title, position) SELECT id, 'One', 0 FROM c RETURNING id, course_id)
+    INSERT INTO lessons (chapter_id, title, position, body, empty, images) SELECT id, 'A drawing', 0, '${body}', false, ARRAY['${id}'] FROM h
+    RETURNING '/courses/' || (SELECT id FROM c) || '/' || id`);
+  await page.route(/youtube/, (route) => route.abort());
+  await page.goto(path);
+  const picture = page.getByRole("img", { name: "A line" });
+  /** The color near the top, as it is on the screen. */
+  const colorOf = async (part: Locator) => {
+    const shot = (await part.screenshot()).toString("base64");
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(image.width / 2, 15, 1, 1).data].slice(0, 3);
+    }, shot);
+  };
+  expect(Math.min(...(await colorOf(picture)))).toBeGreaterThan(230);
+  await page.getByRole("button", { name: "Switch to dark" }).click();
+  await expect.poll(() => colorOf(picture)).toEqual([255, 255, 255]);
+
+  /** Opens the page again and keeps back what is asked from these addresses. Gives what lets it in. */
+  const without = async (addresses: RegExp) => {
+    let letIn = () => {};
+    const waiting = new Promise<void>((resolve) => (letIn = resolve));
+    await page.route(addresses, async (route) => {
+      await waiting;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    return letIn;
+  };
+  const isThere = () => picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0);
+  /** The page's script draws this button. */
+  const scriptRuns = () => page.getByRole("button", { name: "Switch to light" }).waitFor();
+  // The picture comes after the script. Until then its place isn't a white box.
+  const letPicture = await without(/\/images\/[0-9a-f]{32}/);
+  await scriptRuns();
+  expect(await isThere()).toBe(false);
+  expect(Math.max(...(await colorOf(picture)))).toBeLessThan(100);
+  letPicture();
+  await expect.poll(() => colorOf(picture)).toEqual([255, 255, 255]);
+  // And before it.
+  const letScript = await without(/\/_next\/static\/.*\.js/);
+  await expect.poll(isThere).toBe(true);
+  expect(Math.max(...(await colorOf(picture)))).toBeLessThan(100);
+  letScript();
+  await scriptRuns();
+  await expect.poll(() => colorOf(picture)).toEqual([255, 255, 255]);
+
+  // The place of a player that hasn't loaded isn't a white box there.
+  await expect.poll(async () => Math.max(...(await colorOf(page.locator("iframe"))))).toBeLessThan(100);
+
+  const link = page.getByRole("link", { name: "Watch on YouTube", exact: true });
+  await expect(link).toHaveAttribute("href", "https://youtu.be/aqz-KE-bpKQ");
+  await expect(link).toHaveAttribute("rel", "nofollow noopener noreferrer");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("iframe")).toBeHidden();
+  await expect(page.getByRole("link", { name: "YouTube video: https://youtu.be/aqz-KE-bpKQ", exact: true })).toBeVisible();
 });
 
 test("what isn't a picture, is too big, or comes from a stranger or another site is refused", async ({ page, request }) => {

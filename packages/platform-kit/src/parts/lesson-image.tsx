@@ -2,6 +2,7 @@
 
 import { ImageOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "#lib/utils";
 
 export type LessonImageProps = {
   src: string;
@@ -15,11 +16,12 @@ export type LessonImageProps = {
 /** A picture in a lesson, never wider than the text. */
 export function LessonImage({ src, alt, width, height }: LessonImageProps) {
   const [failed, setFailed] = useState<string>();
+  const [loaded, setLoaded] = useState<string>();
   const ref = useRef<HTMLImageElement>(null);
-  // On a page from the server the picture can fail before this code runs, and then no error event comes.
+  // On a page from the server the picture can load or fail before this code runs, and then no event comes.
   useEffect(() => {
     const img = ref.current;
-    if (img?.complete && !img.naturalWidth) setFailed(src);
+    if (img?.complete) (img.naturalWidth ? setLoaded : setFailed)(src);
   }, [src]);
 
   if (failed === src) {
@@ -33,5 +35,18 @@ export function LessonImage({ src, alt, width, height }: LessonImageProps) {
       </div>
     );
   }
-  return <img ref={ref} src={src} alt={alt} width={width} height={height} loading="lazy" onError={() => setFailed(src)} className="h-auto max-w-full self-start rounded-lg" />;
+  return (
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      onLoad={() => setLoaded(src)}
+      onError={() => setFailed(src)}
+      // Not before it has loaded: on a dark page that would be a white box.
+      className={cn("h-auto max-w-full self-start rounded-lg", loaded === src && "bg-picture")}
+    />
+  );
 }

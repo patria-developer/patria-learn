@@ -32,6 +32,9 @@
   --selected: light-dark(#ffffff, #333c63);
   --overlay: light-dark(rgb(8 11 28 / 55%), rgb(8 11 28 / 70%));
 
+  /* Behind a picture in a lesson. A drawing often has black lines on nothing. */
+  --picture: light-dark(transparent, #ffffff);
+
   /* Google's own colors, only for its sign-in button. */
   --google-fill: light-dark(#ffffff, #131314);
   --google-outline: light-dark(#747775, #8e918f);

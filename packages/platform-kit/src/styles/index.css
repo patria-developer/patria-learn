@@ -44,6 +44,7 @@
   --color-brand: var(--brand);
   --color-brand-sky: var(--brand-sky);
   --color-brand-white: var(--brand-white);
+  --color-picture: var(--picture);
 
   --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;

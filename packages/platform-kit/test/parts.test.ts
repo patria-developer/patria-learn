@@ -3,6 +3,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { buttonClasses } from "../src/lib/button-classes";
+import { Avatar } from "../src/parts/avatar";
 import { CodeBlock, InlineCode } from "../src/parts/code-block";
 import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
@@ -31,6 +32,28 @@ import { TopicFilter } from "../src/parts/topic-filter";
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 /** The text of the links or spans marked as the current page. */
 const current = (markup: string) => [...markup.matchAll(/<(a|span)\b[^>]*aria-current="page"[^>]*>(.*?)<\/\1>/g)].map((match) => text(match[2]!));
+
+test.each([
+  ["Rina Putri", "RP"],
+  ["Rina", "R"],
+  ["rina ayu putri", "RP"],
+  ["Rina Putri (she/her)", "RP"],
+  ["Budi [Team A] Santoso - ", "BS"],
+  ["(Budi)", "B"],
+  ["“Budi” Santoso", "BS"],
+  ["😀 Budi", "😀B"],
+  ["李 小龙", "李小"],
+  ["Rina Putri ™", "RP"],
+  ["♥ Rina ♥", "R"],
+  ["Rina Putri 🇮🇩", "RP"],
+  ["🇮🇩 Rina Putri", "RP"],
+  ["Budi 2", "B2"],
+  ["Rina {x}", "R"],
+  ["Rina (she/her) Putri (x", "RP"],
+  ["山田 太郎（やまだ たろう）", "山太"],
+  ["【Team】Budi Santoso", "BS"],
+  [" ...", "."],
+])("the letters of an avatar for %s", (name, letters) => expect(/data-initials="(.*?)"/.exec(html(h(Avatar, { name })))?.[1]).toBe(letters));
 
 test("SearchBox keeps the other values in the address", () => {
   const markup = html(h(SearchBox, { keep: { topic: "backend", level: "beginner" } }));

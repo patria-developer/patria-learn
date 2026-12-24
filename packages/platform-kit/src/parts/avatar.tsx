@@ -12,10 +12,15 @@ export type AvatarProps = {
 const sizes = { sm: "size-[1.875rem] text-[0.78125rem]", md: "size-[2.375rem] text-sm", lg: "size-[3.25rem] text-lg" };
 const tones = ["bg-primary text-primary-foreground", "bg-accent text-accent-foreground", "bg-secondary text-secondary-foreground"];
 
+/** "RP" for "Rina Putri (she/her)": what is in brackets isn't the name, and a sign isn't a letter. */
 const initials = (name: string) => {
-  const words = name.trim().split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1] : undefined;
-  return [words[0], last].map((word) => [...(word ?? "")][0] ?? "").join("").toUpperCase();
+  // A flag is two halves, and one half alone is nothing.
+  const letters = (text: string) => text.split(/\s+/).flatMap((word) => /[\p{L}\p{N}]|(?!\p{RI})\p{Emoji_Presentation}/u.exec(word)?.[0] ?? []);
+  const outside = letters(name.replace(/[([{（【][^)\]}）】]*[)\]}）】]?/g, " "));
+  const all = outside.length ? outside : letters(name);
+  // A name can be only signs. Then the first one is better than nothing.
+  if (!all.length) return [...name.trim()][0];
+  return [all[0], all.length > 1 ? all.at(-1) : ""].join("").toUpperCase();
 };
 
 export function Avatar({ name, src, size = "md", decorative }: AvatarProps) {
