@@ -1,5 +1,5 @@
 /** Everything an admin reads or changes. Every function takes the member first and refuses anyone who isn't an admin. */
-import { and, asc, count, desc, eq, isNotNull, max, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, max, ne, sql, type SQL } from "drizzle-orm";
 import { limits } from "../limits";
 import { cleanLine } from "../text";
 import { db } from "./db";
@@ -12,27 +12,37 @@ export const coursesPerAdminPage = 20;
 export async function newestCourses(member: Member | undefined, page = 1) {
   adminOnly(member);
   const published = eq(courses.status, "published");
-  const [found] = await db().select({ total: count() }).from(courses).where(published);
-  const pageCount = Math.max(1, Math.ceil(found!.total / coursesPerAdminPage));
-  const shown = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), pageCount);
+  const at = await pageOf(published, page);
   const list = await db()
     .select({ id: courses.id, title: courses.title, author: courses.authorName, publishedAt: courses.publishedAt })
     .from(courses)
     .where(published)
     .orderBy(desc(courses.publishedAt), desc(courses.id))
     .limit(coursesPerAdminPage)
-    .offset((shown - 1) * coursesPerAdminPage);
-  return { courses: list, page: shown, pageCount };
+    .offset((at.page - 1) * coursesPerAdminPage);
+  return { courses: list, ...at };
 }
 
 /** The courses an admin took off, the last one first. */
-export async function takenOffCourses(member: Member | undefined) {
+export async function takenOffCourses(member: Member | undefined, page = 1) {
   adminOnly(member);
-  return db()
+  const takenOff = isNotNull(courses.takenOffAt);
+  const at = await pageOf(takenOff, page);
+  const list = await db()
     .select({ id: courses.id, title: courses.title, author: courses.authorName, takenOffAt: courses.takenOffAt })
     .from(courses)
-    .where(isNotNull(courses.takenOffAt))
-    .orderBy(desc(courses.takenOffAt));
+    .where(takenOff)
+    .orderBy(desc(courses.takenOffAt), desc(courses.id))
+    .limit(coursesPerAdminPage)
+    .offset((at.page - 1) * coursesPerAdminPage);
+  return { courses: list, ...at };
+}
+
+/** Which page of these courses to show, and how many there are. For a page that isn't there: the closest one. */
+async function pageOf(which: SQL, asked: number) {
+  const [found] = await db().select({ total: count() }).from(courses).where(which);
+  const pageCount = Math.max(1, Math.ceil(found!.total / coursesPerAdminPage));
+  return { page: Math.min(Math.max(1, Number.isInteger(asked) ? asked : 1), pageCount), pageCount };
 }
 
 /** Takes a published course off the catalog. Its author can't publish it again until an admin allows it. False when it isn't published any more. */

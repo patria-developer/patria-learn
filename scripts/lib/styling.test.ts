@@ -135,6 +135,10 @@ test.each([
   ["a named color", `"bg-[red]"`, "names a color"],
   ["a named color in a template", "`p-2 text-[white]/50 ${a}`", "names a color"],
   ["a named color as a property", `"[color:rebeccapurple]"`, "names a color"],
+  ["a text size in pixels", `"p-2 pointer-coarse:text-[13px]"`, "sets the size of text in pixels"],
+  ["a text size in pixels, named", `"text-[length:13px]"`, "sets the size of text in pixels"],
+  ["a text size in pixels, as a property", `"[font-size:13px]"`, "sets the size of text in pixels"],
+  ["a text size between two in pixels", `"text-[clamp(13px,2vw,20px)]"`, "sets the size of text in pixels"],
   ["globalThis.fetch", `globalThis.fetch("/api")`, "calls fetch"],
   ["window.fetch", `window["fetch"]("/api")`, "calls fetch"],
 ])("the kit may not use %s", (_, code, words) => {
@@ -152,6 +156,13 @@ test("only tokens.css asks which mode the reader wants", () => {
   expect(kitProblems("packages/platform-kit/src/styles/index.css", "/* no prefers-color-scheme here */")).toEqual([]);
 });
 
+test("text grows with the size a reader set, except in a picture", () => {
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", "body { font: 400 16px/1.6 var(--font-sans) }").join()).toContain("size of text in pixels");
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", "@theme { --text-sm: 13px; }").join()).toContain("size of text in pixels");
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", "body { font: 400 1rem/1.6 var(--font-sans); margin: 4px }")).toEqual([]);
+  expect(kitProblems("packages/platform-kit/src/parts/share-picture.tsx", `export const x = "text-[40px]";`)).toEqual([]);
+});
+
 test("the kit may use brackets for sizes and its own colors", () => {
-  expect(kit(`export const x = "text-[12.5px] bg-[var(--card)] rounded-[22%] grid-cols-[auto_1fr] dark:hidden";`)).toBe("");
+  expect(kit(`export const x = "text-[0.8rem] px-[9px] bg-[var(--card)] rounded-[22%] grid-cols-[auto_1fr] dark:hidden";`)).toBe("");
 });

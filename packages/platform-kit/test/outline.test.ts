@@ -132,6 +132,18 @@ describe("OutlineEditor", () => {
     expect(markup.match(/<a /g)).toHaveLength(1);
     expect(markup).toContain(">Empty</span>");
   });
+  test("a folded chapter says how many lessons it hides", () => {
+    const list = [{ key: "A", title: "A", lessons: [{ key: "1", title: "One" }] }, { key: "B", title: "B", lessons: [] }];
+    const folds = (markup: string) => [...markup.matchAll(/aria-expanded="(true|false)"[^>]*class="flex w-full/g)].map((match) => match[1]);
+    expect(folds(draw({ chapters: list }))).toEqual(["true", "true"]);
+    const markup = draw({ chapters: list, startFolded: ["A"] });
+    expect(folds(markup)).toEqual(["false", "true"]);
+    expect(markup).toContain("1 lesson<");
+    expect(markup.match(/<div hidden=""/g)).toHaveLength(1);
+    expect(markup).toContain("Fold all chapters");
+    expect(draw({ chapters: list, startFolded: ["A", "B"] })).toContain("Unfold all chapters");
+    expect(draw({ chapters: list.slice(0, 1) })).not.toContain("old all chapters");
+  });
   test("at a limit the add button is off and says why", () => {
     const markup = draw({ maxChapters: 3, maxLessons: 3 });
     expect(button(markup, "Add chapter")).toContain('disabled=""');

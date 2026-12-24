@@ -11,7 +11,7 @@ export type LogoProps = {
 };
 
 const marks = { sm: "size-7", md: "size-[34px]", lg: "size-12" };
-const words = { sm: "text-base", md: "text-[17px]", lg: "text-2xl" };
+const words = { sm: "text-base", md: "text-[1.0625rem]", lg: "text-2xl" };
 
 export function Logo({ name, href, size = "sm", markOnly }: LogoProps) {
   const content = (

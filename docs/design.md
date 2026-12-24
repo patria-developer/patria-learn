@@ -34,7 +34,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list of lessons |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
-| The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then |
+| The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which |
 | Picking a course's cover | `CoverPicker` |
 | Whether the page's changes are saved | `SaveState`, with words that are true |
 | The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen |
@@ -45,6 +45,9 @@ Members write titles of up to 120 letters, and a course can have 100 lessons. So
 
 - **On a card, texts are cut off with "…":** the title after two lines, the description after three, and the topic and the author's name after one. The level and the number of lessons always show. The course's own page shows the title, the description and the author's name in full.
 - **A list that can grow scrolls in a box of its own,** and opens at the current item. Put it in `ScrollToCurrent` (`lib/scroll-to-current.tsx`), and mark the current link with `aria-current="page"`.
+- **A list that can get many pages has pages:** 20 courses at a time in each list on the admin page.
+- **A list inside a list steps in five times at most,** so a lesson never gets wider than a phone.
+- **Text sizes are in `rem`,** never in pixels. Then all text grows with the size a reader set in the browser. `bun run check` stops a size in pixels. A field, button or column that holds text has its size in `rem` too.
 - **Try the longest case:** the course with the very long title in `packages/web/sample-data.sql` has 100 lessons.
 
 ## Light and dark

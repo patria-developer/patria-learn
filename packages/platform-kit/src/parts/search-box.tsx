@@ -28,7 +28,7 @@ export function SearchBox({ action = "/", name = "q", defaultValue, label = "Sea
         aria-label={label}
         placeholder={placeholder}
         defaultValue={defaultValue}
-        className={cn(controlClasses, "h-[38px] pr-3 pl-9 pointer-coarse:h-11")}
+        className={cn(controlClasses, "h-[2.375rem] pr-3 pl-9 pointer-coarse:h-11")}
       />
     </form>
   );

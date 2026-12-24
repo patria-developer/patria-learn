@@ -33,7 +33,7 @@ export default defineConfig({
     { name: "sign-in", testMatch: /sign-in\.spec/, dependencies: ["load"], use: light },
     // Takes courses off and changes topics, so it runs after the tests that count them.
     { name: "admin", testMatch: /(admin|my-courses)\.spec/, dependencies: ["light", "dark", "phone", "sign-in"], use: light },
-    { name: "writing", testMatch: /(writing|images)\.spec/, dependencies: afterTheCounting, use: light },
+    { name: "writing", testMatch: /(writing|writing-long|images)\.spec/, dependencies: afterTheCounting, use: light },
     { name: "writing-phone", testMatch: /writing/, grep: /main path|are dragged/, dependencies: afterTheCounting, use: phone },
     // Stops the database, so it runs alone and last.
     { name: "broken", testMatch: /broken/, dependencies: ["light", "dark", "phone", "sign-in", "admin", "writing", "writing-phone"] },

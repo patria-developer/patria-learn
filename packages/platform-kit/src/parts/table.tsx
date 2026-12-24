@@ -17,7 +17,7 @@ export function Table({ caption, columns, rows, empty = "Nothing here yet." }: T
   return (
     // Focusable so a keyboard can scroll a table that is wider than the screen.
     <div role="group" aria-label={caption} tabIndex={0} className="relative w-full overflow-x-auto rounded-lg">
-      <table className="w-full border-collapse text-[14.5px]">
+      <table className="w-full border-collapse text-[0.90625rem]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>

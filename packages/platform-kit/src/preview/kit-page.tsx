@@ -30,7 +30,7 @@ function BothModes({ children }: { children: () => ReactNode }) {
         <div key={mode} className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border">
           <ModeScope mode={mode}>
             <div className="min-w-0 p-4">
-              <p className="mb-3 text-[12.5px] font-semibold text-muted-foreground">{mode === "light" ? "Light" : "Dark"}</p>
+              <p className="mb-3 text-[0.78125rem] font-semibold text-muted-foreground">{mode === "light" ? "Light" : "Dark"}</p>
               {children()}
             </div>
           </ModeScope>
@@ -44,7 +44,7 @@ function Colors() {
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {swatches.map(([name, classes]) => (
-        <li key={name} className={`flex min-h-16 items-end rounded-md border p-2 text-[13px] font-semibold ${classes}`}>
+        <li key={name} className={`flex min-h-16 items-end rounded-md border p-2 text-[0.8125rem] font-semibold ${classes}`}>
           {name}
         </li>
       ))}
@@ -55,8 +55,8 @@ function Colors() {
 function Type() {
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[12.5px] text-muted-foreground">Plus Jakarta Sans</p>
-      <p className="text-[32px] font-extrabold leading-tight tracking-[-0.025em]">Your first commit</p>
+      <p className="text-[0.78125rem] text-muted-foreground">Plus Jakarta Sans</p>
+      <p className="text-[2rem] font-extrabold leading-tight tracking-[-0.025em]">Your first commit</p>
       <p className="text-2xl font-extrabold leading-tight tracking-[-0.025em]">Working with others</p>
       <p className="text-xl font-extrabold leading-tight tracking-[-0.025em]">Chapter 2, lesson 1</p>
       <p>A commit saves a snapshot of your project. You can always go back to it later.</p>

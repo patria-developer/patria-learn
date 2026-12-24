@@ -24,7 +24,7 @@ export function StateMessage({ kind, title, description, action, headingLevel = 
         <Mark className="size-5" />
       </span>
       <Title className="max-w-full text-lg">{title}</Title>
-      {description && <p className="mt-1.5 max-w-[min(52ch,100%)] text-[14.5px] text-muted-foreground">{description}</p>}
+      {description && <p className="mt-1.5 max-w-[min(52ch,100%)] text-[0.90625rem] text-muted-foreground">{description}</p>}
       {action && <div className="mt-3.5 flex max-w-full flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );

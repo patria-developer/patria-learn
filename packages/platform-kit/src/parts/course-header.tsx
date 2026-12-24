@@ -37,7 +37,7 @@ export function CourseHeader({ title, description, above, topic, level, author, 
             </div>
           )}
           <div className="min-w-0 max-w-[62ch]">
-            <h1 className="text-[28px] sm:text-[36px]">{title}</h1>
+            <h1 className="text-[1.75rem] sm:text-[2.25rem]">{title}</h1>
             {description && <p className="mt-2 text-muted-foreground sm:text-lg">{description}</p>}
           </div>
           {(byline || action) && (

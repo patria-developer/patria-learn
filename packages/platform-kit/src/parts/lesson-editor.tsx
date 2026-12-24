@@ -269,7 +269,7 @@ function SlashMenu({ editor, slash, active, onActive, id }: { editor: Editor; sl
 
   // It can scroll, so a keyboard has to be able to reach it. It stays inside the editor, so it belongs to the same part of the page as the text for a screen reader.
   return (
-    <div ref={box} data-slash-menu="" tabIndex={0} className={cn(popupClasses, "fixed z-50 w-[280px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain")}>
+    <div ref={box} data-slash-menu="" tabIndex={0} className={cn(popupClasses, "fixed z-50 w-[17.5rem] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain")}>
       {slash.items.length ? (
         <div role="listbox" id={id} aria-label="Add a block">
           {slash.items.map((each, index) => (
@@ -302,7 +302,7 @@ function ItemWords({ item: { title, hint, Icon } }: { item: LessonItem }) {
       <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0">
         <span className="block leading-tight font-semibold">{title}</span>
-        <span className="block text-[12.5px] leading-snug">{hint}</span>
+        <span className="block text-[0.78125rem] leading-snug">{hint}</span>
       </span>
     </>
   );
@@ -388,7 +388,7 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
         <Menu.Portal container={container ?? frame}>
           <Menu.Positioner sideOffset={4} align="center" collisionPadding={8} className="z-50">
             {/* After a block was picked the focus belongs to the text, or to the dialog that opens. */}
-            <Menu.Popup finalFocus={() => !picked.current} className={cn(popupClasses, "max-h-(--available-height) w-[280px] max-w-[calc(100vw-16px)] overflow-y-auto")}>
+            <Menu.Popup finalFocus={() => !picked.current} className={cn(popupClasses, "max-h-(--available-height) w-[17.5rem] max-w-[calc(100vw-16px)] overflow-y-auto")}>
               {lessonItems.map((item) => (
                 <Menu.Item
                   key={item.id}
@@ -671,7 +671,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
             }}
           />
         ) : (
-          <div className="h-[45px] rounded-t-[inherit] border-b bg-card pointer-coarse:h-[53px]" />
+          <div className="h-[2.8125rem] rounded-t-[inherit] border-b bg-card pointer-coarse:h-[3.3125rem]" />
         ))}
       {leftOut && (
         <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-sm">

@@ -39,8 +39,8 @@ export function Dialog({ trigger, title, description, children, open, onOpenChan
       <Base.Portal container={container}>
         <Base.Backdrop className={backdropClasses} />
         <Base.Popup className={dialogClasses} finalFocus={finalFocus}>
-          <Base.Title className="pr-9 text-[21px] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
-          {description && <Base.Description className="mt-1.5 text-[15px] text-muted-foreground">{description}</Base.Description>}
+          <Base.Title className="pr-9 text-[1.3125rem] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
+          {description && <Base.Description className="mt-1.5 text-[0.9375rem] text-muted-foreground">{description}</Base.Description>}
           {children && <div className="mt-4">{children}</div>}
           <Base.Close aria-label="Close" className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " absolute top-3 right-3"}>
             <X aria-hidden="true" className="size-4" />

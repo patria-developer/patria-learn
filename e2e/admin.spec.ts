@@ -1,6 +1,7 @@
 /** What an admin does, and what nobody else can. It changes courses and topics, so it runs in a throwaway stack only. */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { inTestStack, isSound, showIn, signIn, watchErrors } from "./helpers";
+import { devStack, sql, testStack } from "../scripts/lib/stack";
+import { inTestStack, isSound, showIn, signIn, version, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "changes courses and topics");
@@ -207,4 +208,24 @@ test("by keyboard, the focus goes to the section a course was in", async ({ page
   await item(page, "My courses", course).getByRole("heading").getByRole("link").click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("Anyone can read it.");
+});
+
+test("a long list of courses that were taken off has pages, and turning one leaves the other list where it is", async ({ page }) => {
+  const run = (text: string) => sql(inTestStack ? testStack : devStack, version, text);
+  run(`INSERT INTO courses (title, level, topic_id, author_name, status, taken_off_at) SELECT 'Many taken off ' || n, 'Beginner', (SELECT min(id) FROM topics), 'Ana', 'unpublished', now() + n * interval '1 minute' FROM generate_series(1, 41) n`);
+  try {
+    await signIn(page, "Admin Sari", "/admin?page=1");
+    const titles = () => page.getByRole("list", { name: "Taken off by an admin", exact: true }).getByRole("heading").allTextContents();
+    const newest = () => page.getByRole("list", { name: "Newest courses", exact: true }).getByRole("heading").allTextContents();
+    const before = await newest();
+    expect(await titles()).toEqual(Array.from({ length: 20 }, (_, index) => `Many taken off ${41 - index}`));
+    await page.getByRole("navigation", { name: "Pages of courses that were taken off" }).getByRole("link", { name: "Page 3" }).click();
+    await expect(page).toHaveURL(/\/admin\?off=3#taken-off$/);
+    await expect.poll(async () => (await titles())[0]).toBe("Many taken off 1");
+    expect(await newest()).toEqual(before);
+    await expect(page.getByRole("heading", { name: "Taken off by an admin" })).toBeInViewport();
+    await isSound(page, errors);
+  } finally {
+    run("DELETE FROM courses WHERE title LIKE 'Many taken off %'");
+  }
 });

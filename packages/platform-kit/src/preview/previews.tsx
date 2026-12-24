@@ -4,7 +4,7 @@
  * One preview per part, keyed by the part's file name. A test fails when a part has none.
  * Each one is drawn twice on the kit page, once per mode, so ids and landmark names must differ.
  */
-import { lazy, Suspense, useId, useRef, useState, type ComponentType } from "react";
+import { Fragment, lazy, Suspense, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useForcedMode } from "#lib/mode";
 import { Alert } from "#parts/alert";
 import { Avatar } from "#parts/avatar";
@@ -194,6 +194,9 @@ function EditOutline({ start, full }: { start: OutlineChapter[]; full?: boolean 
     </Stack>
   );
 }
+
+/** Lists inside lists, more than anyone needs: the page must not get wider. */
+const deepList = (levels: number): ReactNode => <BulletList numbered={levels % 2 > 0} items={[<Fragment key="level"><Text>A list with {levels - 1} inside</Text>{levels > 1 && deepList(levels - 1)}</Fragment>]} />;
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
 const fail = async () => {
@@ -571,6 +574,7 @@ export const previews: Record<string, ComponentType> = {
             </>,
           ]}
         />
+        {deepList(12)}
         <Text>الإيداع يحفظ لقطة من مشروعك. يمكنك دائمًا الرجوع إليها لاحقًا.</Text>
         <BulletList items={["أضف الملفات.", "اكتب رسالة."]} />
       </LessonBody>

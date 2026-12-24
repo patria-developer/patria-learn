@@ -23,12 +23,12 @@ export function Field({ label, help, error, children }: FieldProps) {
       </label>
       <FieldContext value={{ controlId, labelId: `${id}-label`, describedBy, invalid: Boolean(error) }}>{children}</FieldContext>
       {error && (
-        <p id={`${id}-error`} className="text-[13px] font-semibold text-destructive">
+        <p id={`${id}-error`} className="text-[0.8125rem] font-semibold text-destructive">
           {error}
         </p>
       )}
       {help && (
-        <p id={`${id}-help`} className="text-[13px] text-muted-foreground">
+        <p id={`${id}-help`} className="text-[0.8125rem] text-muted-foreground">
           {help}
         </p>
       )}

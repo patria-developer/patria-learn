@@ -17,14 +17,23 @@ import { AddTopic, AllowAgain, TopicActions, Unpublish } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
-type Props = { searchParams: Promise<{ page?: string | string[] }> };
+type Props = { searchParams: Promise<{ page?: string | string[]; off?: string | string[] }> };
+
+const numberIn = (value?: string | string[]) => Number(Array.isArray(value) ? value[0] : value);
+/** Each list has its own pages, and turning one leaves the other where it is. */
+function adminPath(page: number, off: number, part = "") {
+  const asked = new URLSearchParams();
+  if (page > 1) asked.set("page", String(page));
+  if (off > 1) asked.set("off", String(off));
+  return `/admin${asked.size ? `?${asked}` : ""}${part}`;
+}
 
 // No loading.tsx and no <Suspense> above this page: with one, a refusal would be answered with status 200.
 export default async function AdminPage({ searchParams }: Props) {
   const member = await memberOrSignIn("/admin");
   if (!member.isAdmin) forbidden();
-  const { page } = await searchParams;
-  const [newest, takenOff, topics] = await Promise.all([newestCourses(member, Number(Array.isArray(page) ? page[0] : page)), takenOffCourses(member), allTopics(member)]);
+  const { page, off } = await searchParams;
+  const [newest, takenOff, topics] = await Promise.all([newestCourses(member, numberIn(page)), takenOffCourses(member, numberIn(off)), allTopics(member)]);
   const now = new Date();
 
   return (
@@ -48,14 +57,14 @@ export default async function AdminPage({ searchParams }: Props) {
           ) : (
             <StateMessage kind="empty" headingLevel={3} title="No published courses" description="They show up here when a member publishes one." />
           )}
-          <Pagination page={newest.page} pageCount={newest.pageCount} hrefFor={(to) => (to > 1 ? `/admin?page=${to}` : "/admin")} />
+          <Pagination label="Pages of the newest courses" page={newest.page} pageCount={newest.pageCount} hrefFor={(to) => adminPath(to, takenOff.page)} />
         </Section>
 
-        <Section title="Taken off by an admin" description="Their authors can still change them, but not publish them. “Allow again” lets the author publish.">
-          {takenOff.length ? (
+        <Section id="taken-off" title="Taken off by an admin" description="Their authors can still change them, but not publish them. “Allow again” lets the author publish.">
+          {takenOff.courses.length ? (
             <ItemList
               label="Taken off by an admin"
-              items={takenOff.map((course) => ({
+              items={takenOff.courses.map((course) => ({
                 id: course.id,
                 title: course.title,
                 meta: `By ${course.author} · taken off ${ago(course.takenOffAt!, now)}`,
@@ -65,6 +74,7 @@ export default async function AdminPage({ searchParams }: Props) {
           ) : (
             <StateMessage kind="empty" headingLevel={3} title="Nothing is taken off" description="A course that an admin unpublishes shows up here, until an admin allows it again." />
           )}
+          <Pagination label="Pages of courses that were taken off" page={takenOff.page} pageCount={takenOff.pageCount} hrefFor={(to) => adminPath(newest.page, to, "#taken-off")} />
         </Section>
 
         <Section title="Topics" description="A hidden topic can't be picked and isn't in the catalog's filter. Its courses stay published.">

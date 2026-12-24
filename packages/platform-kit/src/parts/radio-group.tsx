@@ -40,7 +40,7 @@ export function RadioGroup({ label, options, name, value, defaultValue, onValueC
       className="grid grid-cols-1 gap-2.5"
     >
       {options.map((option, index) => (
-        <label key={option.value} className="flex cursor-pointer items-start gap-2.5 text-[15px] leading-snug has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
+        <label key={option.value} className="flex cursor-pointer items-start gap-2.5 text-[0.9375rem] leading-snug has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50">
           <Radio.Root
             value={option.value}
             disabled={option.disabled}
@@ -53,7 +53,7 @@ export function RadioGroup({ label, options, name, value, defaultValue, onValueC
           <span className="min-w-0">
             <span id={`${id}-${index}`}>{option.label}</span>
             {option.hint && (
-              <span id={`${id}-${index}-hint`} className="block text-[13px] text-muted-foreground">
+              <span id={`${id}-${index}-hint`} className="block text-[0.8125rem] text-muted-foreground">
                 {option.hint}
               </span>
             )}

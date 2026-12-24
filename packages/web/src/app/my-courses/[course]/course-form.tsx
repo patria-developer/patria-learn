@@ -14,7 +14,7 @@ import { SaveState } from "@patria/platform-kit/parts/save-state";
 import { Section } from "@patria/platform-kit/parts/section";
 import { Stack } from "@patria/platform-kit/parts/stack";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { coursePath } from "@/address";
 import { change } from "@/change";
 import { focusSoon } from "@/focus";
@@ -47,15 +47,20 @@ type Item = { key: string; title: string; id?: number };
 type Sent = { details: Details; outline: (Item & { lessons: Item[] })[] };
 type Saved = { revision: number; outline: { id: number; lessons: { id: number }[] }[] };
 
+/** Which chapters are folded, by course. Kept while the tab is open, so an author who comes back from a lesson finds the list as it was. */
+const foldedHere = new Map<number, string[]>();
+
 const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
 
-/** From the server, or from what this tab kept. Numbers that aren't in `known` are dropped: those rows are new again. */
-function fromSent(value: { details: Details; outline: { id?: number; title: string; lessons: { id?: number; title: string }[] }[] }, known?: { chapters: Set<number>; lessons: Set<number> }) {
+/** From the server, or from what this tab kept. `keys` has the ones in use, by `c` or `l` and the number. Numbers that aren't in `known` are dropped: those rows are new again. */
+function fromSent(value: { details: Details; outline: { id?: number; title: string; lessons: { id?: number; title: string }[] }[] }, known?: { chapters: Set<number>; lessons: Set<number> }, keys?: Map<string, string>) {
   const ids: Ids = new Map();
   const keyFor = (kind: "c" | "l", id: number | undefined) => {
     if (id === undefined || (known && !known[kind === "c" ? "chapters" : "lessons"].has(id))) return newKey();
-    ids.set(`${kind}${id}`, id);
-    return `${kind}${id}`;
+    // A row that is on the page already keeps its key.
+    const key = keys?.get(`${kind}${id}`) ?? `${kind}${id}`;
+    ids.set(key, id);
+    return key;
   };
   const chapters = value.outline.map((chapter) => ({
     key: keyFor("c", chapter.id),
@@ -83,8 +88,8 @@ const titlesOf = (outline: ServerChapter[]) => new Map(outline.flatMap((chapter)
 export function CourseForm({ memberId, course, topics }: { memberId: string; course: Course; topics: Topic[] }) {
   const router = useRouter();
   const path = `/api/my-courses/${course.id}`;
-  const serverValue = () => {
-    const { draft, ids } = fromSent(course);
+  const serverValue = (keys?: Map<string, string>) => {
+    const { draft, ids } = fromSent(course, undefined, keys);
     return { draft, ids, sent: toSent(draft, ids) };
   };
   const [start] = useState(serverValue);
@@ -107,6 +112,13 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
   const next = useRef<string>(undefined);
   const [busy, setBusy] = useState<"publish" | "save">();
   const [askUnpublish, setAskUnpublish] = useState(false);
+
+  const [startFolded] = useState(() => foldedHere.get(course.id));
+  const folded = useRef(startFolded ?? []);
+  /** By number, because that is what a chapter still has on the next visit. A new one gets it when it is saved. */
+  function rememberFolded() {
+    foldedHere.set(course.id, folded.current.flatMap((key) => (ids.current.has(key) ? `c${ids.current.get(key)}` : [])));
+  }
 
   const saving = useSaving<Sent, Saved>({
     memberId,
@@ -132,6 +144,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
       for (const [key, id] of next) ids.current.set(key, id);
       setNumbers(next);
       setSavedTitles(titles);
+      rememberFolded();
       // Typed while this was on its way: keep it again, now with the numbers.
       if (latest.current !== value) keepUnsaved(memberId, path, { value: latest.current, revision: result.revision });
     },
@@ -151,7 +164,13 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
 
   useEffect(() => {
     if (!saver.startFrom(course.revision)) return;
-    const next = serverValue();
+    const keys = new Map<string, string>();
+    const inUse = (kind: "c" | "l", key: string) => keys.set(`${kind}${ids.current.get(key)}`, key);
+    for (const chapter of draft.chapters) {
+      inUse("c", chapter.key);
+      for (const lesson of chapter.lessons) inUse("l", lesson.key);
+    }
+    const next = serverValue(keys);
     ids.current.clear();
     for (const [key, id] of next.ids) ids.current.set(key, id);
     latest.current = toSent(next.draft, ids.current);
@@ -240,17 +259,29 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
   }
 
   const { details } = draft;
+  // These two stay the same while the details are typed, so the outline isn't drawn again for each letter.
+  const latestEdit = useRef((_: OutlineChapter[]) => {});
+  useLayoutEffect(() => {
+    latestEdit.current = (next) => edit({ details, chapters: next.map(plain) });
+  });
+  const changeChapters = useCallback((next: OutlineChapter[]) => latestEdit.current(next), []);
   const name = cleanLine(details.title) || "this course";
-  const empties = new Map(course.outline.flatMap((chapter) => chapter.lessons.map((lesson) => [lesson.id, lesson.empty] as const)));
-  const chapters = draft.chapters.map((chapter) => ({
-    ...chapter,
-    lessons: chapter.lessons.map((lesson) => {
-      const id = numbers.get(lesson.key);
-      // Its page shows the title, so it has to be the saved one.
-      const linked = id !== undefined && savedTitles.get(id) === cleanLine(lesson.title);
-      return { ...lesson, href: linked ? `/my-courses/${course.id}/${id}` : undefined, note: (id === undefined ? true : (empties.get(id) ?? true)) ? "Empty, so readers don't see it" : undefined };
-    }),
-  }));
+  const chapters = useMemo(() => {
+    const empties = new Map(course.outline.flatMap((chapter) => chapter.lessons.map((lesson) => [lesson.id, lesson.empty] as const)));
+    return draft.chapters.map((chapter) => ({
+      ...chapter,
+      lessons: chapter.lessons.map((lesson) => {
+        const id = numbers.get(lesson.key);
+        // Its page shows the title, so it has to be the saved one.
+        const linked = id !== undefined && savedTitles.get(id) === cleanLine(lesson.title);
+        return { ...lesson, href: linked ? `/my-courses/${course.id}/${id}` : undefined, note: (id === undefined ? true : (empties.get(id) ?? true)) ? "Empty, so readers don't see it" : undefined };
+      }),
+    }));
+  }, [draft.chapters, numbers, savedTitles, course.outline, course.id]);
+  const keepFolded = useCallback((keys: string[]) => {
+    folded.current = keys;
+    rememberFolded();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const written = chapters.some((chapter) => chapter.lessons.some((lesson) => !lesson.note));
   const missing = [!cleanLine(details.description) && "a short description", !written && "at least one lesson with something in it"].filter(Boolean);
   const titleMissing = !cleanLine(details.title);
@@ -293,7 +324,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
       {found && <FoundOffer older={found.older} cost="Chapters and lessons added since then are deleted." onUse={takeBack} onThrowAway={throwAway} />}
       <Hold when={found !== undefined}>
         <Section title="Chapters and lessons" description="Add a chapter, then its lessons. Press a lesson's title to write it.">
-          <OutlineEditor chapters={chapters} onChange={(next) => edit({ details, chapters: next.map(plain) })} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} />
+          <OutlineEditor chapters={chapters} onChange={changeChapters} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} startFolded={startFolded} onFold={keepFolded} />
         </Section>
         <Section title="About the course">
           <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />

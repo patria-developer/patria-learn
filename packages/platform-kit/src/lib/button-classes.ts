@@ -13,12 +13,12 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-8 px-3 text-[13px]",
+  sm: "min-h-8 px-3 text-[0.8125rem]",
   md: "min-h-9 px-4 text-sm",
-  lg: "min-h-[42px] px-[22px] text-[15px]",
+  lg: "min-h-[2.625rem] px-[22px] text-[0.9375rem]",
 };
 
-const squares: Record<ButtonSize, string> = { sm: "w-8", md: "w-9", lg: "w-[42px]" };
+const squares: Record<ButtonSize, string> = { sm: "w-8", md: "w-9", lg: "w-[2.625rem]" };
 
 export function buttonClasses({
   variant = "outline",

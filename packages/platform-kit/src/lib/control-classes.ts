@@ -1,6 +1,6 @@
 /** The shared look of text boxes and the select's button. A finger needs 44 px. Under 16px, Safari on a phone or tablet zooms in on a field. */
 export const controlClasses =
-  "w-full min-w-0 rounded-lg border border-input bg-card text-[15px] pointer-coarse:min-h-11 pointer-coarse:text-base text-card-foreground transition-[border-color,box-shadow] duration-150 " +
+  "w-full min-w-0 rounded-lg border border-input bg-card text-[0.9375rem] pointer-coarse:min-h-11 pointer-coarse:text-base text-card-foreground transition-[border-color,box-shadow] duration-150 " +
   "focus-visible:border-ring focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/35 " +
   "aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50";
 

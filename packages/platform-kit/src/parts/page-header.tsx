@@ -20,7 +20,7 @@ export function PageHeader({ title, description, above, eyebrow, meta, action }:
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-[62ch]">
           {eyebrow && <p className="mb-1 text-sm text-muted-foreground">{eyebrow}</p>}
-          <h1 className="text-[28px] sm:text-[32px]">{title}</h1>
+          <h1 className="text-[1.75rem] sm:text-[2rem]">{title}</h1>
           {description && <p className="mt-1.5 text-muted-foreground">{description}</p>}
         </div>
         {action}

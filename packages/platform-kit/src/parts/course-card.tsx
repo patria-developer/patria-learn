@@ -32,7 +32,7 @@ export function CourseCard({ title, href, description, topic, level, status, aut
         {(topic || level || status) && (
           <div className="flex flex-wrap items-center gap-2">
             {(topic || level) && (
-              <div className="flex max-w-full gap-2">
+              <div className="flex max-w-full gap-2 max-[20rem]:flex-wrap">
                 {topic && (
                   <div className="flex min-w-0">
                     <Badge tone="primary">{topic}</Badge>
@@ -59,7 +59,7 @@ export function CourseCard({ title, href, description, topic, level, status, aut
         </Title>
         {description && <p className="line-clamp-3 text-sm text-muted-foreground">{description}</p>}
         {byline && (
-          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-[13px] leading-snug text-muted-foreground">
+          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
             {author && <Avatar name={author.name} src={author.image} size="sm" decorative />}
             {/* Only the name gives way, so the number of lessons is always there. */}
             <span className="flex min-w-0 whitespace-pre [&>bdi]:truncate">{byline}</span>

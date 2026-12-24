@@ -33,7 +33,7 @@ export function ItemList({ label, items, headingLevel = 3 }: ItemListProps) {
         <li key={item.id} className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Title className="min-w-0 text-[16px] leading-snug wrap-anywhere">
+              <Title className="min-w-0 text-[1rem] leading-snug wrap-anywhere">
                 {item.href ? (
                   <Link href={item.href} className="rounded-sm underline decoration-outline underline-offset-4 hover:decoration-primary hover:decoration-2">
                     {item.title}

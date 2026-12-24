@@ -30,7 +30,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
       {chapters.length === 0 && <p className="px-2 py-2 text-sm text-muted-foreground">No lessons yet.</p>}
       {chapters.map((chapter, chapterIndex) => (
         <div key={chapter.id} className="[&:first-child>p]:pt-0">
-          <p className="px-2 pt-3.5 pb-1 text-[12.5px] font-semibold text-muted-foreground">
+          <p className="px-2 pt-3.5 pb-1 text-[0.78125rem] font-semibold text-muted-foreground">
             {chapterIndex + 1}. {chapter.title}
           </p>
           {/* Named without an id: a SidebarLayout draws this list twice, and server parts would repeat the id. */}
@@ -41,11 +41,11 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
                   href={lesson.href}
                   aria-current={lesson.current ? "page" : undefined}
                   className={cn(
-                    "flex items-baseline gap-2 px-2 py-[7px] text-[14.5px] leading-snug pointer-coarse:py-3",
+                    "flex items-baseline gap-2 px-2 py-[7px] text-[0.90625rem] leading-snug pointer-coarse:py-3",
                     lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground forced-colors:underline" : "rounded-md hover:bg-accent/50",
                   )}
                 >
-                  <span className="w-5 shrink-0 text-[12.5px] tabular-nums">{(before[chapterIndex] ?? 0) + index + 1}</span>
+                  <span className="w-5 shrink-0 text-[0.78125rem] tabular-nums">{(before[chapterIndex] ?? 0) + index + 1}</span>
                   <span className="min-w-0">{lesson.title}</span>
                 </Link>
               </li>

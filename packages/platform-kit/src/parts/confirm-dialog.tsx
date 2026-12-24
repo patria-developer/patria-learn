@@ -70,10 +70,10 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
       <Base.Portal container={container}>
         <Base.Backdrop className={backdropClasses} />
         <Base.Popup className={dialogClasses}>
-          <Base.Title className="text-[21px] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
-          <Base.Description className="mt-1.5 text-[15px] text-muted-foreground">{description}</Base.Description>
+          <Base.Title className="text-[1.3125rem] font-extrabold leading-tight tracking-[-0.025em]">{title}</Base.Title>
+          <Base.Description className="mt-1.5 text-[0.9375rem] text-muted-foreground">{description}</Base.Description>
           {failed && (
-            <p role="alert" className="mt-3 text-[13px] font-semibold text-destructive">
+            <p role="alert" className="mt-3 text-[0.8125rem] font-semibold text-destructive">
               {errorMessage}
             </p>
           )}

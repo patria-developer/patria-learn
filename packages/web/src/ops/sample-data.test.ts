@@ -42,5 +42,5 @@ test("Rina has a course in every state, and one with an empty lesson", async () 
 
 test("the admin sees what was taken off", async () => {
   expect((await newestCourses(sari)).courses[0]!.title).toBe("Responsive layouts with CSS Grid");
-  expect((await takenOffCourses(sari)).map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
+  expect((await takenOffCourses(sari)).courses.map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
 });

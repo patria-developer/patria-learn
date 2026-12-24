@@ -42,7 +42,7 @@ export function Input({ label, type = "text", name, placeholder, value, defaultV
       required={required}
       disabled={disabled}
       readOnly={readOnly}
-      className={cn(controlClasses, "h-[38px] px-3 read-only:bg-muted")}
+      className={cn(controlClasses, "h-[2.375rem] px-3 read-only:bg-muted")}
     />
   );
 }

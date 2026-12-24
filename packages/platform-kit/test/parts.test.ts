@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { buttonClasses } from "../src/lib/button-classes";
 import { CodeBlock, InlineCode } from "../src/parts/code-block";
 import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
@@ -170,7 +171,14 @@ test("code runs left to right in any lesson, and a callout follows its own words
 });
 
 test("a field's text is 16px on a phone, and the field big enough for a finger", () => {
-  expect(html(h(SearchBox))).toMatch(/<input type="search"[^>]*class="[^"]* text-\[15px\] pointer-coarse:min-h-11 pointer-coarse:text-base /);
+  expect(html(h(SearchBox))).toMatch(/<input type="search"[^>]*class="[^"]* text-\[0.9375rem\] pointer-coarse:min-h-11 pointer-coarse:text-base /);
+});
+
+test("a square button is as wide as it is tall", () => {
+  const markup = (size: "sm" | "md" | "lg") => buttonClasses({ size, square: true }).split(" ");
+  expect(markup("sm")).toEqual(expect.arrayContaining(["min-h-8", "w-8"]));
+  expect(markup("md")).toEqual(expect.arrayContaining(["min-h-9", "w-9"]));
+  expect(markup("lg")).toEqual(expect.arrayContaining(["min-h-[2.625rem]", "w-[2.625rem]"]));
 });
 
 test("a crumb is one cut-off line on a small screen", () => {

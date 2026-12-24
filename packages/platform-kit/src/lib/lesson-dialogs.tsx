@@ -175,7 +175,7 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
           <Button disabled={uploading} onClick={() => picker.current?.click()}>
             {file ? "Choose another picture" : "Choose a picture"}
           </Button>
-          {missing.file && <p role="alert" className="text-[13px] font-semibold text-destructive">Choose a picture first.</p>}
+          {missing.file && <p role="alert" className="text-[0.8125rem] font-semibold text-destructive">Choose a picture first.</p>}
         </div>
       )}
       <Field label="Describe the picture" help="Read out to people who can't see it." error={missing.alt ? needed : undefined}>

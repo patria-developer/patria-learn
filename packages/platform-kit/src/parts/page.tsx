@@ -22,7 +22,7 @@ export function Page({ name, width = "wide", gap = "lg", embedded, children }: P
       id={embedded ? undefined : "content"}
       tabIndex={embedded ? undefined : -1}
       data-page={name}
-      className={cn("mx-auto flex w-full min-w-0 flex-1 flex-col px-4 outline-none py-6 sm:px-6 sm:py-8", gaps[gap], width === "wide" ? "max-w-[1180px]" : "max-w-[760px]")}
+      className={cn("mx-auto flex w-full min-w-0 flex-1 flex-col px-4 outline-none py-6 sm:px-6 sm:py-8", gaps[gap], width === "wide" ? "max-w-[73.75rem]" : "max-w-[47.5rem]")}
     >
       {children}
     </Tag>

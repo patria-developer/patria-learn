@@ -165,10 +165,25 @@ describe("taking off and allowing again", () => {
     await seed({ status: "unpublished" });
     const early = await seed({ title: "Early", ...takenOff, takenOffAt: new Date("2026-02-01"), updatedAt: new Date("2026-01-15") });
     const late = await seed({ title: "Late", ...takenOff, takenOffAt: new Date("2026-03-01"), updatedAt: new Date("2026-03-02") });
-    expect(await takenOffCourses(sari)).toEqual([
-      { id: late.id, title: "Late", author: "Ana", takenOffAt: new Date("2026-03-01") },
-      { id: early.id, title: "Early", author: "Ana", takenOffAt: new Date("2026-02-01") },
-    ]);
+    expect(await takenOffCourses(sari)).toEqual({
+      courses: [
+        { id: late.id, title: "Late", author: "Ana", takenOffAt: new Date("2026-03-01") },
+        { id: early.id, title: "Early", author: "Ana", takenOffAt: new Date("2026-02-01") },
+      ],
+      page: 1,
+      pageCount: 1,
+    });
+  });
+
+  test("the list has pages of its own, and each course is on one of them", async () => {
+    // All at the same moment, so only their numbers tell them apart.
+    await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Off ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", ...takenOff })));
+    await seed();
+    const titles = [];
+    for (const page of [1, 2, 3]) titles.push(...(await takenOffCourses(sari, page)).courses.map(({ title }) => title));
+    expect(titles).toEqual(Array.from({ length: 41 }, (_, i) => `Off ${41 - i}`));
+    expect(await takenOffCourses(sari, 9)).toMatchObject({ page: 3, pageCount: 3 });
+    expect(await newestCourses(sari)).toMatchObject({ page: 1, pageCount: 1 });
   });
 
   // Spec §7, case 17, and a review: what its author changed since then was saved by itself, and nobody has read it.

@@ -1,12 +1,12 @@
 "use client";
 
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { controlClasses } from "#lib/control-classes";
 import { Icon } from "#lib/icons";
 import Link from "#lib/link";
 import * as outline from "#lib/outline";
-import type { LessonPlace, OutlineChapter, OutlineLesson } from "#lib/outline";
+import type { LessonPlace, OutlineChapter } from "#lib/outline";
 import { cn } from "#lib/utils";
 import { Button } from "#parts/button";
 import { ConfirmDialog } from "#parts/confirm-dialog";
@@ -35,24 +35,61 @@ export type OutlineEditorProps = {
    * wasn't added, or a rename that wasn't kept. False again once none does, also when this part goes away.
    */
   onHalfTyped?: (half: boolean) => void;
+  /** The keys of the chapters that are folded at first. */
+  startFolded?: readonly string[];
+  onFold?: (folded: string[]) => void;
 };
 
-/** Each title field says here whether it holds something that isn't in the outline. */
-const HalfTyped = createContext<(field: string, half: boolean) => void>(() => {});
+/** Each title field says here whether it holds something that isn't in the outline, and in which chapter it is. */
+const HalfTyped = createContext<(field: string, half: boolean, chapter?: string) => void>(() => {});
+const InChapter = createContext<string | undefined>(undefined);
 
 function useHalfTyped(field: string, half: boolean) {
   const say = useContext(HalfTyped);
+  const chapter = useContext(InChapter);
   useEffect(() => {
     if (!half) return;
-    say(field, true);
+    say(field, true, chapter);
     return () => say(field, false);
-  }, [say, field, half]);
+  }, [say, field, half, chapter]);
 }
 
 type Kind = "chapter" | "lesson";
 type Item = { kind: Kind; key: string };
 /** Something picked up. `to` is where it would land: for a chapter, the chapter key is left empty. */
 type Drag = Item & { to: LessonPlace; by: "pointer" | "keys" };
+
+/** What a row asks the outline to do. */
+type Ask = {
+  keys: (event: KeyboardEvent, item: Item) => void;
+  /** Its handle lost the focus. */
+  leave: (item: Item) => void;
+  step: (item: Item, step: -1 | 1) => void;
+  edit: (item: Item) => void;
+  stopEditing: (item: Item) => void;
+  rename: (item: Item, title: string) => void;
+  remove: (item: Item) => void;
+  toggle: (chapter: string) => void;
+};
+
+/** The same functions for as long as the part is on the page, so a row isn't drawn again for them. Each call runs the latest one. */
+function useSteady(latest: Ask): Ask {
+  const now = useRef(latest);
+  useLayoutEffect(() => {
+    now.current = latest;
+  });
+  const [steady] = useState<Ask>(() => ({
+    keys: (event, item) => now.current.keys(event, item),
+    leave: (item) => now.current.leave(item),
+    step: (item, step) => now.current.step(item, step),
+    edit: (item) => now.current.edit(item),
+    stopEditing: (item) => now.current.stopEditing(item),
+    rename: (item, title) => now.current.rename(item, title),
+    remove: (item) => now.current.remove(item),
+    toggle: (chapter) => now.current.toggle(chapter),
+  }));
+  return steady;
+}
 
 /* A chapter and a lesson may have the same key, so the kind is part of every id. */
 const idOf = ({ kind, key }: Item) => `${kind}:${key}`;
@@ -65,17 +102,22 @@ const handleClasses = "grid size-9 shrink-0 cursor-grab touch-none place-items-c
 /* The menu's button is 36px wide by itself on a touch screen. */
 const menuClasses = "flex shrink-0 pointer-coarse:[&_button]:min-w-11";
 
-export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLessons, newKey, onHalfTyped }: OutlineEditorProps) {
+/** Drawing 100 lessons takes a moment. So a page that is typed in elsewhere gives the same props, and nothing is drawn again. */
+export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLessons, newKey, onHalfTyped, startFolded = [], onFold }: OutlineEditorProps) {
   const id = useId();
-  const halves = useRef(new Set<string>());
+  /** The fields that are half typed, and the chapter each one is in. */
+  const halves = useRef(new Map<string, string | undefined>());
+  /** Those chapters. A folded one says so, because nobody sees the field. */
+  const [halfIn, setHalfIn] = useState<readonly (string | undefined)[]>([]);
   const tell = useRef(onHalfTyped);
   useEffect(() => {
     tell.current = onHalfTyped;
   });
-  const sayHalf = useCallback((field: string, half: boolean) => {
+  const sayHalf = useCallback((field: string, half: boolean, chapter?: string) => {
     const before = halves.current.size > 0;
-    if (half) halves.current.add(field);
+    if (half) halves.current.set(field, chapter);
     else halves.current.delete(field);
+    setHalfIn([...halves.current.values()]);
     const now = halves.current.size > 0;
     if (now !== before) tell.current?.(now);
   }, []);
@@ -86,6 +128,15 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
   const [doomed, setDoomed] = useState<Item | null>(null);
   const [asking, setAsking] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [folded, setFolded] = useState<readonly string[]>(startFolded);
+  /** A lesson held by the keyboard opens the chapter it is over. */
+  const isOpen = (key: string) => !folded.includes(key) || (drag?.kind === "lesson" && drag.by === "keys" && drag.to.chapter === key);
+  const allFolded = chapters.every((chapter) => folded.includes(chapter.key));
+  function fold(next: string[]) {
+    setFolded(next);
+    onFold?.(next);
+  }
+  const unfold = (key: string) => folded.includes(key) && fold(folded.filter((each) => each !== key));
   const [said, setSaid] = useState("");
   /** The id of the row whose menu should get the focus, or "add" for the field for a new chapter. */
   const [focusOn, setFocusOn] = useState<string | null>(null);
@@ -130,6 +181,8 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
       return;
     }
     onChange(next);
+    // So it can be seen where it went.
+    if (item.kind === "lesson") unfold(to.chapter);
     setSaid(`Moved ${named(item)} to ${spot(next, item)}.`);
   }
 
@@ -214,48 +267,23 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
     const box = outline.nearestBox(others, y);
     const chapter = chapters.find((one) => one.key === box?.key);
     if (!chapter) return [];
+    // Its lessons have no place on the screen, so the new one goes after them.
+    if (!isOpen(chapter.key)) return [{ id: "drop", data: { to: { chapter: chapter.key, index: chapter.lessons.filter((lesson) => lesson.key !== dragged.key).length } } }];
     const inside = new Set(chapter.lessons.map((lesson) => lesson.key));
     const rows = boxes("lesson").filter((row) => row.key !== dragged.key && inside.has(row.key));
     return [{ id: "drop", data: { to: { chapter: chapter.key, index: outline.dropIndex(rows, y) } } }];
   };
 
-  /** The line that shows where a drop would put it, drawn above or below a row. */
-  const dropLine = (side: "top" | "bottom") => <span aria-hidden="true" data-drop="" className={cn("pointer-events-none absolute inset-x-0 z-10 h-1 rounded-full bg-ring", side === "top" ? "-top-1" : "-bottom-1")} />;
-
   /** For one row among others: whether the line goes above it, below it (the last one), or not at all. */
-  function lineFor(kind: Kind, list: { key: string }[], key: string, chapterKey: string) {
-    if (!drag || drag.kind !== kind || drag.to.chapter !== chapterKey) return null;
+  function lineFor(kind: Kind, list: { key: string }[], key: string, chapterKey: string): Side | undefined {
+    if (!drag || drag.kind !== kind || drag.to.chapter !== chapterKey) return undefined;
     const from = placeOf(drag);
-    if (from.chapter === drag.to.chapter && from.index === drag.to.index) return null;
+    if (from.chapter === drag.to.chapter && from.index === drag.to.index) return undefined;
     const others = list.filter((one) => one.key !== drag.key);
     const index = others.findIndex((one) => one.key === key);
-    if (index < 0) return null;
-    if (index === drag.to.index) return dropLine("top");
-    return index === others.length - 1 && drag.to.index >= others.length ? dropLine("bottom") : null;
-  }
-
-  function options(item: Item): MenuItem[] {
-    const up = stepped(chapters, item, -1);
-    const down = stepped(chapters, item, 1);
-    const move = (to: LessonPlace) => {
-      place(item, to);
-      setFocusOn(idOf(item));
-    };
-    return [
-      { label: "Rename", icon: "edit", onSelect: () => setEditing((now) => [...now, idOf(item)]) },
-      { label: "Move up", icon: "arrow-up", disabled: !up, onSelect: () => up && move(up) },
-      { label: "Move down", icon: "arrow-down", disabled: !down, onSelect: () => down && move(down) },
-      {
-        label: "Delete",
-        icon: "delete",
-        tone: "danger",
-        separated: true,
-        onSelect: () => {
-          setDoomed(item);
-          setAsking(true);
-        },
-      },
-    ];
+    if (index < 0) return undefined;
+    if (index === drag.to.index) return "top";
+    return index === others.length - 1 && drag.to.index >= others.length ? "bottom" : undefined;
   }
 
   function remove(item: Item) {
@@ -284,31 +312,35 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
   const total = outline.lessonCount(chapters);
   const doomedLessons = doomed?.kind === "chapter" ? (chapters.find((chapter) => chapter.key === doomed.key)?.lessons.length ?? 0) : 0;
 
-  const row = (item: Item, title: ReactNode) => {
-    if (editing.includes(idOf(item))) {
-      return (
-        <RenameField
-          label={`New title for ${named(item)}`}
-          initial={titleOf(item)}
-          maxTitle={maxTitle}
-          onKeep={(next) => rename(item, next)}
-          onCancel={() => {
-            stopEditing(item);
-            setFocusOn(idOf(item));
-          }}
-        />
-      );
-    }
-    return (
-      <div className="flex min-w-0 items-start gap-1.5">
-        <Handle item={item} label={`Drag ${named(item)}`} describedBy={`${id}-how`} onKeyDown={(event) => handleKeys(event, item)} onBlur={() => drag?.by === "keys" && drag.key === item.key && drag.kind === item.kind && cancel(item)} />
-        {title}
-        <span className={menuClasses} data-menu={idOf(item)}>
-          <Menu label={`Options for ${named(item)}`} trigger="icon" size="sm" items={options(item)} />
-        </span>
-      </div>
-    );
-  };
+  const ask = useSteady({
+    keys: handleKeys,
+    leave: (item) => drag?.by === "keys" && drag.key === item.key && drag.kind === item.kind && cancel(item),
+    step: (item, step) => {
+      const to = stepped(chapters, item, step);
+      if (!to) return;
+      place(item, to);
+      setFocusOn(idOf(item));
+    },
+    edit: (item) => setEditing((now) => [...now, idOf(item)]),
+    stopEditing: (item) => {
+      stopEditing(item);
+      setFocusOn(idOf(item));
+    },
+    rename,
+    remove: (item) => {
+      setDoomed(item);
+      setAsking(true);
+    },
+    toggle: (key) => (isOpen(key) ? fold([...folded, key]) : unfold(key)),
+  });
+  const rowOf = (item: Item) => ({
+    ask,
+    maxTitle,
+    describedBy: `${id}-how`,
+    editing: editing.includes(idOf(item)),
+    canGoUp: stepped(chapters, item, -1) !== undefined,
+    canGoDown: stepped(chapters, item, 1) !== undefined,
+  });
 
   return (
     <HalfTyped value={sayHalf}>
@@ -342,54 +374,70 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
           {chapters.length === 0 ? (
             <StateMessage kind="empty" headingLevel={3} title="No chapters yet" description="A course is made of chapters, and each chapter holds lessons. Type a title below to add the first chapter." />
           ) : (
-            <ol aria-label="Chapters" className="flex min-w-0 flex-col gap-3">
-              {chapters.map((chapter, index) => {
-                const item: Item = { kind: "chapter", key: chapter.key };
-                return (
-                  <Droppable key={chapter.key} item={item} lifted={drag?.kind === "chapter" && drag.key === chapter.key} line={lineFor("chapter", chapters, chapter.key, "")} box>
-                    {row(
-                      item,
-                      <h3 className="min-w-0 flex-1 py-1.5 text-base leading-snug [overflow-wrap:anywhere] pointer-coarse:py-2.5">
-                        <span className="text-muted-foreground">{index + 1}. </span>
-                        {chapter.title}
-                      </h3>,
-                    )}
-                    <div className="relative min-w-0 sm:pl-6">
-                      {chapter.lessons.length === 0 ? (
-                        <p className="relative px-2 py-2 text-sm text-muted-foreground">
-                          {drag?.kind === "lesson" && drag.to.chapter === chapter.key && placeOf(drag).chapter !== chapter.key && dropLine("top")}
-                          No lessons in this chapter.
-                        </p>
-                      ) : (
-                        <ol aria-label={`Lessons in “${chapter.title}”`} className="flex min-w-0 flex-col gap-1">
-                          {chapter.lessons.map((lesson) => {
-                            const own: Item = { kind: "lesson", key: lesson.key };
-                            return (
-                              <Droppable key={lesson.key} item={own} lifted={drag?.kind === "lesson" && drag.key === lesson.key} line={lineFor("lesson", chapter.lessons, lesson.key, chapter.key)}>
-                                {row(own, <LessonTitle lesson={lesson} />)}
-                              </Droppable>
-                            );
-                          })}
-                          {/* The chapter's only lesson is the one held: the line still needs a place. */}
-                          {drag?.kind === "lesson" && drag.to.chapter === chapter.key && placeOf(drag).chapter !== chapter.key && chapter.lessons.every((lesson) => lesson.key === drag.key) && <li className="relative">{dropLine("top")}</li>}
-                        </ol>
-                      )}
-                    </div>
-                    <AddField
-                      label={`New lesson in chapter “${chapter.title}”`}
-                      placeholder="Lesson title"
-                      button="Add lesson"
-                      maxTitle={maxTitle}
-                      full={total >= maxLessons ? `A course can have at most ${maxLessons} ${maxLessons === 1 ? "lesson" : "lessons"}.` : undefined}
-                      onAdd={(title) => {
-                        onChange(outline.addLesson(chapters, chapter.key, newKey(), title));
-                        setSaid(`Added lesson “${title}” to chapter “${chapter.title}”.`);
-                      }}
-                    />
-                  </Droppable>
-                );
-              })}
-            </ol>
+            <>
+              {chapters.length > 1 && (
+                <div className="-mb-2 flex justify-end">
+                  <Button variant="ghost" size="sm" onClick={() => fold(allFolded ? [] : chapters.map((chapter) => chapter.key))}>
+                    {allFolded ? "Unfold all chapters" : "Fold all chapters"}
+                  </Button>
+                </div>
+              )}
+              <ol aria-label="Chapters" className="flex min-w-0 flex-col gap-3">
+                {chapters.map((chapter, index) => {
+                  const item: Item = { kind: "chapter", key: chapter.key };
+                  const open = isOpen(chapter.key);
+                  /** A lesson from another chapter would land here. */
+                  const incoming = drag?.kind === "lesson" && drag.to.chapter === chapter.key && placeOf(drag).chapter !== chapter.key;
+                  return (
+                    <Droppable key={chapter.key} item={item} lifted={drag?.kind === "chapter" && drag.key === chapter.key} line={lineFor("chapter", chapters, chapter.key, "")} box>
+                      <Row kind="chapter" itemKey={chapter.key} title={chapter.title} number={index + 1} open={open} lessons={chapter.lessons.length} half={halfIn.includes(chapter.key)} {...rowOf(item)} />
+                      {!open && incoming && <DropLine side="bottom" />}
+                      {/* Hidden and not taken away, so a title that is being typed stays. */}
+                      <InChapter value={chapter.key}>
+                        <div hidden={!open} className="flex min-w-0 flex-col gap-2">
+                          <div className="relative min-w-0 sm:pl-6">
+                            {chapter.lessons.length === 0 ? (
+                              <p className="relative px-2 py-2 text-sm text-muted-foreground">
+                                {incoming && <DropLine side="top" />}
+                                No lessons in this chapter.
+                              </p>
+                            ) : (
+                              <ol aria-label={`Lessons in “${chapter.title}”`} className="flex min-w-0 flex-col gap-1">
+                                {chapter.lessons.map((lesson) => (
+                                  <LessonRow
+                                    key={lesson.key}
+                                    itemKey={lesson.key}
+                                    title={lesson.title}
+                                    href={lesson.href}
+                                    note={lesson.note}
+                                    lifted={drag?.kind === "lesson" && drag.key === lesson.key}
+                                    line={lineFor("lesson", chapter.lessons, lesson.key, chapter.key)}
+                                    {...rowOf({ kind: "lesson", key: lesson.key })}
+                                  />
+                                ))}
+                                {/* The chapter's only lesson is the one held: the line still needs a place. */}
+                                {incoming && chapter.lessons.every((lesson) => lesson.key === drag.key) && <li className="relative"><DropLine side="top" /></li>}
+                              </ol>
+                            )}
+                          </div>
+                          <AddField
+                            label={`New lesson in chapter “${chapter.title}”`}
+                            placeholder="Lesson title"
+                            button="Add lesson"
+                            maxTitle={maxTitle}
+                            full={total >= maxLessons ? `A course can have at most ${maxLessons} ${maxLessons === 1 ? "lesson" : "lessons"}.` : undefined}
+                            onAdd={(title) => {
+                              onChange(outline.addLesson(chapters, chapter.key, newKey(), title));
+                              setSaid(`Added lesson “${title}” to chapter “${chapter.title}”.`);
+                            }}
+                          />
+                        </div>
+                      </InChapter>
+                    </Droppable>
+                  );
+                })}
+              </ol>
+            </>
           )}
           <DragOverlay dropAnimation={null}>
             {drag?.by === "pointer" && (
@@ -427,13 +475,60 @@ export function OutlineEditor({ chapters, onChange, maxTitle, maxChapters, maxLe
       </div>
     </HalfTyped>
   );
-}
+});
+
+type Side = "top" | "bottom";
+/** Shows where a drop would put it, above or below a row. */
+const DropLine = ({ side }: { side: Side }) => <span aria-hidden="true" data-drop="" className={cn("pointer-events-none absolute inset-x-0 z-10 h-1 rounded-full bg-ring", side === "top" ? "-top-1" : "-bottom-1")} />;
+
+/** Only plain values and the steady `ask`: with those, `memo` sees that a row is still the same. */
+type RowProps = {
+  itemKey: string;
+  title: string;
+  ask: Ask;
+  maxTitle: number;
+  describedBy: string;
+  editing: boolean;
+  canGoUp: boolean;
+  canGoDown: boolean;
+};
+type RowKind = { kind: "chapter"; number: number; open: boolean; lessons: number; half: boolean } | { kind: "lesson"; href?: string; note?: string };
+
+/** The handle, the title and the menu, or the field for a new title. */
+const Row = memo(function Row({ itemKey, title, ask, maxTitle, describedBy, editing, canGoUp, canGoDown, ...own }: RowProps & RowKind) {
+  const item: Item = { kind: own.kind, key: itemKey };
+  const name = `${own.kind} “${title}”`;
+  if (editing) return <RenameField label={`New title for ${name}`} initial={title} maxTitle={maxTitle} onKeep={(next) => ask.rename(item, next)} onCancel={() => ask.stopEditing(item)} />;
+  const options: MenuItem[] = [
+    { label: "Rename", icon: "edit", onSelect: () => ask.edit(item) },
+    { label: "Move up", icon: "arrow-up", disabled: !canGoUp, onSelect: () => ask.step(item, -1) },
+    { label: "Move down", icon: "arrow-down", disabled: !canGoDown, onSelect: () => ask.step(item, 1) },
+    { label: "Delete", icon: "delete", tone: "danger", separated: true, onSelect: () => ask.remove(item) },
+  ];
+  return (
+    <div className="flex min-w-0 items-start gap-1.5 @max-[14rem]:flex-wrap @max-[14rem]:justify-between">
+      <Handle item={item} label={`Drag ${name}`} describedBy={describedBy} onKeyDown={(event) => ask.keys(event, item)} onBlur={() => ask.leave(item)} />
+      {own.kind === "lesson" ? <LessonTitle title={title} href={own.href} note={own.note} /> : <ChapterTitle title={title} number={own.number} open={own.open} lessons={own.lessons} half={own.half} onToggle={() => ask.toggle(itemKey)} />}
+      <span className={menuClasses} data-menu={idOf(item)}>
+        <Menu label={`Options for ${name}`} trigger="icon" size="sm" items={options} />
+      </span>
+    </div>
+  );
+});
+
+const LessonRow = memo(function LessonRow({ lifted, line, ...row }: RowProps & { href?: string; note?: string; lifted: boolean; line?: Side }) {
+  return (
+    <Droppable item={{ kind: "lesson", key: row.itemKey }} lifted={lifted} line={line}>
+      <Row kind="lesson" {...row} />
+    </Droppable>
+  );
+});
 
 /** From a row to its handle. One useDraggable per row: a second one with the same id would take its place. */
 const Grip = createContext<Pick<ReturnType<typeof useDraggable>, "listeners" | "setActivatorNodeRef"> | null>(null);
 
 /** A chapter's box or a lesson's row: something that can be dragged, and dragged past. */
-function Droppable({ item, lifted, line, box, children }: { item: Item; lifted: boolean; line: ReactNode; box?: boolean; children: ReactNode }) {
+function Droppable({ item, lifted, line, box, children }: { item: Item; lifted: boolean; line?: Side; box?: boolean; children: ReactNode }) {
   const draggable = useDraggable({ id: idOf(item) });
   const droppable = useDroppable({ id: idOf(item) });
   return (
@@ -442,9 +537,9 @@ function Droppable({ item, lifted, line, box, children }: { item: Item; lifted: 
         draggable.setNodeRef(element);
         droppable.setNodeRef(element);
       }}
-      className={cn("relative min-w-0", box ? "flex flex-col gap-2 rounded-lg border bg-card p-2 sm:p-3" : "rounded-md", lifted && "bg-accent text-accent-foreground outline-2 outline-dashed outline-ring")}
+      className={cn("@container relative min-w-0", box ? "flex flex-col gap-2 rounded-lg border bg-card p-2 sm:p-3" : "rounded-md", lifted && "bg-accent text-accent-foreground outline-2 outline-dashed outline-ring")}
     >
-      {line}
+      {line && <DropLine side={line} />}
       <Grip value={draggable}>{children}</Grip>
     </li>
   );
@@ -460,6 +555,12 @@ function Handle({ item, label, describedBy, onKeyDown, onBlur }: { item: Item; l
       aria-describedby={describedBy}
       data-handle={idOf(item)}
       {...grip.listeners}
+      onPointerDown={(event) => {
+        // A phone scrolls to the field that has the focus, also when it is off the screen, and the page would run away
+        // from under the finger. Without a ring, as for any press: the bar at the bottom moves the page for a ring under it.
+        event.currentTarget.focus({ preventScroll: true, focusVisible: false });
+        grip.listeners?.onPointerDown?.(event);
+      }}
       onKeyDown={onKeyDown}
       // Space clicks a button when the key comes up, in some browsers.
       onKeyUp={(event) => event.key === " " && event.preventDefault()}
@@ -471,22 +572,48 @@ function Handle({ item, label, describedBy, onKeyDown, onBlur }: { item: Item; l
   );
 }
 
-function LessonTitle({ lesson }: { lesson: OutlineLesson }) {
+/** Beside the handle and the menu, and under them where that leaves room for only a few letters. */
+const titleClasses = "min-w-0 flex-1 wrap-anywhere @max-[14rem]:order-last @max-[14rem]:basis-full";
+
+function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title: string; number: number; open: boolean; lessons: number; half: boolean; onToggle: () => void }) {
   return (
-    <div className="min-w-0 flex-1 py-1.5 text-[15px] leading-snug [overflow-wrap:anywhere] pointer-coarse:py-0">
-      {lesson.href ? (
-        <Link href={lesson.href} className="rounded-sm font-semibold text-primary underline underline-offset-4 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
-          <span className="min-w-0">{lesson.title}</span>
+    <h3 className={cn("text-base leading-snug", titleClasses)}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full min-w-0 items-start gap-1.5 rounded-sm py-1.5 text-left pointer-coarse:min-h-11 pointer-coarse:py-2.5">
+        <span className={cn("mt-[calc((1lh-1rem)/2)] text-muted-foreground", open && "rotate-90")}>
+          <Icon name="chevron" />
+        </span>
+        <span className="min-w-0">
+          <span className="text-muted-foreground">{number}. </span>
+          {title}
+          {!open && (
+            <span className="text-[0.8125rem] font-normal tracking-normal text-muted-foreground">
+              {" "}
+              · {lessons === 1 ? "1 lesson" : `${lessons} lessons`}
+              {half && " · a title isn't added yet"}
+            </span>
+          )}
+        </span>
+      </button>
+    </h3>
+  );
+}
+
+function LessonTitle({ title, href, note }: { title: string; href?: string; note?: string }) {
+  return (
+    <div className={cn("py-1.5 text-[0.9375rem] leading-snug pointer-coarse:py-0", titleClasses)}>
+      {href ? (
+        <Link href={href} className="rounded-sm font-semibold text-primary underline underline-offset-4 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+          <span className="min-w-0">{title}</span>
         </Link>
       ) : (
-        <span className="pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">{lesson.title}</span>
+        <span className="pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">{title}</span>
       )}
-      {lesson.note && <span className="block text-[13px] text-muted-foreground">{lesson.note}</span>}
+      {note && <span className="block text-[0.8125rem] text-muted-foreground">{note}</span>}
     </div>
   );
 }
 
-const fieldClasses = cn(controlClasses, "h-[38px] min-w-0 px-3 pointer-coarse:h-11");
+const fieldClasses = cn(controlClasses, "h-[2.375rem] min-w-0 px-3 pointer-coarse:h-11");
 
 /** A title field and its button. Enter adds and the focus stays, for the next one. Not a form: the page may be one. */
 function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label: string; placeholder: string; button: string; maxTitle: number; full?: string; onAdd: (title: string) => void }) {
@@ -509,7 +636,7 @@ function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap gap-2">
-        <div className="min-w-[min(180px,100%)] flex-1">
+        <div className="min-w-[min(11.25rem,100%)] flex-1">
           <input
             ref={input}
             aria-label={label}
@@ -537,12 +664,12 @@ function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label
         </Button>
       </div>
       {full && (
-        <p id={`${id}-full`} className="text-[13px] text-muted-foreground">
+        <p id={`${id}-full`} className="text-[0.8125rem] text-muted-foreground">
           {full}
         </p>
       )}
       {empty && (
-        <p id={`${id}-empty`} role="alert" className="text-[13px] font-semibold text-destructive">
+        <p id={`${id}-empty`} role="alert" className="text-[0.8125rem] font-semibold text-destructive">
           Type a title first.
         </p>
       )}
@@ -576,7 +703,7 @@ function RenameField({ label, initial, maxTitle, onKeep, onCancel }: { label: st
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 flex-wrap justify-end gap-2">
-        <div className="min-w-[min(180px,100%)] flex-1">
+        <div className="min-w-[min(11.25rem,100%)] flex-1">
           <input
             ref={input}
             aria-label={label}
@@ -606,7 +733,7 @@ function RenameField({ label, initial, maxTitle, onKeep, onCancel }: { label: st
         </Button>
       </div>
       {empty && (
-        <p id={`${id}-empty`} role="alert" className="text-[13px] font-semibold text-destructive">
+        <p id={`${id}-empty`} role="alert" className="text-[0.8125rem] font-semibold text-destructive">
           A title can't be empty. Type one, or choose Cancel to keep the old one.
         </p>
       )}

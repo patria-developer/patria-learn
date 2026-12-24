@@ -48,7 +48,7 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
       <>
         {item.icon && <Icon name={item.icon} />}
         <span className="min-w-0 flex-1">{item.label}</span>
-        {item.hint && <span className="text-[12.5px]">{item.hint}</span>}
+        {item.hint && <span className="text-[0.78125rem]">{item.hint}</span>}
       </>
     );
     return (
@@ -84,10 +84,10 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
       {/* Kept in the page when closed, so a link in it can still show that its page is loading. */}
       <Base.Portal container={container} keepMounted>
         <Base.Positioner sideOffset={4} align="end" className="z-50">
-          <Base.Popup className={cn(popupClasses, "min-w-[200px] max-w-[min(340px,calc(100vw-16px))]")}>
+          <Base.Popup className={cn(popupClasses, "min-w-[min(12.5rem,calc(100vw-16px))] max-w-[min(21.25rem,calc(100vw-16px))]")}>
             {heading ? (
               <Base.Group>
-                <Base.GroupLabel className="px-2 pt-1.5 pb-1 text-[12.5px] font-semibold text-muted-foreground">{heading}</Base.GroupLabel>
+                <Base.GroupLabel className="px-2 pt-1.5 pb-1 text-[0.78125rem] font-semibold text-muted-foreground">{heading}</Base.GroupLabel>
                 {rows}
               </Base.Group>
             ) : (
