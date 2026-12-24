@@ -94,7 +94,7 @@ try {
   failed = true;
   console.error(error instanceof Error ? error.message : error);
 } finally {
-  linux(["docker", "rm", "--force", container], { mayFail: true, stdio: "ignore" });
+  linux(["docker", "rm", "--force", "--volumes", container], { mayFail: true, stdio: "ignore" });
   rmSync(temporary, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
