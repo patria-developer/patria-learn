@@ -83,7 +83,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
    - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.
 4. Update the main doc if your change made it wrong.
-5. Commit. One change per commit, with everything you changed staged. A change that needs no note says why in its message: `no note: only fixes a typo`.
+5. Commit. One change per commit, with everything you changed staged. The title is `type(scope): what changed`, such as `feat(web): add a light/dark switch`. Types: feat, fix, test, perf, docs, ci, refactor, chore. Say what changed, not how your own computer is set up. A change that needs no note says why in its message: `no note: only fixes a typo`.
 6. When it's done, tick the box and replace `Next:` with `Proof:`.
 
 ## What "done" means
