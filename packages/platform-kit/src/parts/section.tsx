@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "#lib/utils";
 
 export type SectionProps = {
   title?: string;
@@ -14,7 +15,7 @@ export function Section({ title, description, action, id, children }: SectionPro
   return (
     <section id={id} className="flex min-w-0 flex-col gap-4">
       {title && (
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className={cn("flex flex-wrap justify-between gap-3", description ? "items-end" : "items-center")}>
           <div className="min-w-0 max-w-[62ch]">
             <h2 className="text-2xl">{title}</h2>
             {description && <p className="mt-1 text-muted-foreground">{description}</p>}

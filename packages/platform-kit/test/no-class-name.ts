@@ -46,6 +46,10 @@ type Parts =
   & typeof import("../src/parts/select")
   & typeof import("../src/parts/share-picture")
   & typeof import("../src/parts/sidebar-layout")
+  & typeof import("../src/parts/filter-layout")
+  & typeof import("../src/parts/filter-list")
+  & typeof import("../src/parts/quick-filter")
+  & typeof import("../src/parts/split")
   & typeof import("../src/parts/site-footer")
   & typeof import("../src/parts/site-header")
   & typeof import("../src/parts/skeleton")
@@ -57,7 +61,6 @@ type Parts =
   & typeof import("../src/parts/text-link")
   & typeof import("../src/parts/textarea")
   & typeof import("../src/parts/toast")
-  & typeof import("../src/parts/topic-filter")
   & typeof import("../src/parts/video");
 
 /** Each member of a union of props is looked at: keyof on the union itself sees only shared names. */

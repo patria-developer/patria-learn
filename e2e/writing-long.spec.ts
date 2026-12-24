@@ -32,8 +32,11 @@ test.afterEach(() => expect(errors).toEqual([]));
 test("chapters fold, so the rest of the page is near, and stay folded after a visit to a lesson", async ({ page }) => {
   const id = course(30, 100);
   await page.goto(`/my-courses/${id}`);
-  const top = () => page.getByRole("textbox", { name: "Title", exact: true }).evaluate((field) => field.getBoundingClientRect().top + scrollY);
+  // What comes after the chapters. The fields about the course stand beside them, or below on a small screen.
+  const top = () => page.getByRole("button", { name: "Delete course" }).evaluate((field) => field.getBoundingClientRect().top + scrollY);
   const before = await top();
+  const [chapter, title] = [(await part(page, 1).boundingBox())!, (await page.getByRole("textbox", { name: "Title", exact: true }).boundingBox())!];
+  expect(chapter.x + chapter.width).toBeLessThan(title.x);
   await page.getByRole("button", { name: "Fold all chapters" }).click();
   expect(await folds(page)).toEqual(Array(30).fill(false));
   await expect(part(page, 1)).toHaveText("1. Part 1 · 4 lessons");

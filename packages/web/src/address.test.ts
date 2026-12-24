@@ -64,6 +64,10 @@ test("the catalog's address only says what was picked", () => {
   expect(catalogPath({ topic: undefined, q: "", page: 1 })).toBe("/");
   expect(catalogPath({ topic: 2 })).toBe("/?topic=2");
   expect(catalogPath({ topic: 2, q: "git", page: 3 })).toBe("/?topic=2&q=git&page=3");
+  expect(catalogPath({ topic: 2, level: "Beginner", sort: "title" })).toBe("/?topic=2&level=beginner&sort=title");
+  // The newest come first anyway, but not in a search.
+  expect(catalogPath({ sort: "newest" })).toBe("/");
+  expect(catalogPath({ q: "git", sort: "newest" })).toBe("/?q=git&sort=newest");
   for (const page of [0, -1, NaN]) expect(catalogPath({ page }), String(page)).toBe("/");
 });
 

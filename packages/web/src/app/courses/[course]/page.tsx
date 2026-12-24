@@ -1,9 +1,10 @@
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { ButtonLink } from "@patria/platform-kit/parts/button";
+import { Card } from "@patria/platform-kit/parts/card";
 import { CourseHeader } from "@patria/platform-kit/parts/course-header";
 import { LessonList } from "@patria/platform-kit/parts/lesson-list";
 import { Page } from "@patria/platform-kit/parts/page";
-import { Section } from "@patria/platform-kit/parts/section";
+import { Split } from "@patria/platform-kit/parts/split";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
@@ -41,25 +42,29 @@ export default async function CoursePage(props: Props) {
   const shown = topics.some((topic) => topic.id === course.topic.id);
   const first = course.chapters[0]?.lessons[0];
   return (
-    <Page name="course" width="narrow">
-      <CourseHeader
-        above={
-          <Breadcrumb
-            items={[{ label: "Catalog", href: catalogPath() }, { label: course.topic.name, href: shown ? catalogPath({ topic: course.topic.id }) : undefined }, { label: course.title }]}
+    <Page name="course" width="medium">
+      <Breadcrumb
+        items={[{ label: "Catalog", href: catalogPath() }, { label: course.topic.name, href: shown ? catalogPath({ topic: course.topic.id }) : undefined }, { label: course.title }]}
+      />
+      <Split
+        sideAt="start"
+        side={
+          <CourseHeader
+            title={course.title}
+            description={course.description}
+            topic={course.topic.name}
+            level={course.level}
+            author={{ name: course.author }}
+            lessonCount={course.lessonCount}
+            cover={coverKind(course.cover)}
+            action={first && <ButtonLink variant="primary" size="lg" iconEnd="arrow-right" href={lessonPath(course, first)}>Start course</ButtonLink>}
           />
         }
-        title={course.title}
-        description={course.description}
-        topic={course.topic.name}
-        level={course.level}
-        author={{ name: course.author }}
-        lessonCount={course.lessonCount}
-        cover={coverKind(course.cover)}
-        action={first && <ButtonLink variant="primary" size="lg" iconEnd="arrow-right" href={lessonPath(course, first)}>Start course</ButtonLink>}
-      />
-      <Section title="Lessons">
-        <LessonList chapters={lessonList(course)} />
-      </Section>
+      >
+        <Card title="Lessons" level={2}>
+          <LessonList chapters={lessonList(course)} />
+        </Card>
+      </Split>
     </Page>
   );
 }

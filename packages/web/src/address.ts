@@ -26,11 +26,18 @@ export function idFrom(part: string | undefined): number | undefined {
   return id <= 2_147_483_647 ? id : undefined;
 }
 
+/** Another order than the usual one: for a search the closest first, and otherwise the newest. */
+export const sorts = ["newest", "title", "short"] as const;
+export type Sort = (typeof sorts)[number];
+
 /** The catalog, with only what isn't the default in its address. */
-export function catalogPath({ topic, q, page = 1 }: { topic?: number; q?: string; page?: number } = {}) {
+export function catalogPath({ topic, level, q, sort, page = 1 }: { topic?: number; level?: string; q?: string; sort?: Sort; page?: number } = {}) {
   const query = new URLSearchParams();
   if (topic) query.set("topic", String(topic));
+  if (level) query.set("level", level.toLowerCase());
   if (q) query.set("q", q);
+  // Without a search, the newest come first anyway.
+  if (sort && (q || sort !== "newest")) query.set("sort", sort);
   if (page > 1) query.set("page", String(page));
   return query.size ? `/?${query}` : "/";
 }

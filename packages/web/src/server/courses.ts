@@ -4,6 +4,7 @@
  */
 import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
+import type { Sort } from "../address";
 import { cleanLine } from "../text";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
@@ -13,6 +14,8 @@ const isPublished = eq(courses.status, "published");
 const hasWords = eq(lessons.empty, false);
 
 export const coursesPerPage = 12;
+export const levels = courses.level.enumValues;
+export type Level = (typeof levels)[number];
 /** Longer searches are cut here. The search box then shows what was searched. */
 const longestSearch = 100;
 
@@ -26,7 +29,7 @@ const summary = {
   author: courses.authorName,
 };
 
-/** Counted only for the courses on the page. Joining every lesson of every course took 7 times as long. */
+/** Counted only for the courses on the page, except to sort by it. Joining every lesson of every course took 7 times as long. */
 const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and not ${lessons.empty})`;
 
 /** What was asked for, in the form it is searched: no odd spaces, no characters Postgres refuses, no emoji cut in half. */
@@ -37,11 +40,14 @@ export const cleanSearch = (words: string) =>
 const curved = "‘’“”";
 const plain = `''""`;
 const straight = (words: string) => words.replace(/[‘’“”]/g, (sign) => plain[curved.indexOf(sign)]!);
-const searchable = (text: SQL) => sql`lower(translate(${text}, ${curved}, ${plain}))`;
-const has = (text: SQL, word: string) => sql`${text} like lower(${`%${word.replace(/[\\%_]/g, "\\$&")}%`})`;
+export const searchable = (text: SQL) => sql`lower(translate(${text}, ${curved}, ${plain}))`;
+export const has = (text: SQL, word: string) => sql`${text} like lower(${`%${word.replace(/[\\%_]/g, "\\$&")}%`})`;
+
+/** As a dictionary does: É next to E. By itself the database puts it after Z. */
+const byName = (text: SQL) => sql`${text} collate "und-x-icu"`;
 
 /** The words of a search. "&" between two words says nothing, but by itself it's what is looked for. */
-function wordsOf(search: string) {
+export function wordsOf(search: string) {
   const all = [...new Set(straight(cleanSearch(search)).split(" ").filter(Boolean))];
   const some = all.filter((word) => !/^[\p{P}\p{Sm}\p{Sk}]+$/u.test(word));
   return some.length ? some : all;
@@ -78,30 +84,46 @@ const everyWord = (words: string[], somewhere: (word: string) => SQL) =>
  * The words of each course are gathered once, and then each word that is looked for is compared with them. Asking the
  * tables again for each word took 10 seconds for a search of 50 words among 5,000 courses.
  */
-async function closest(words: string[], where: SQL | undefined, page: number) {
-  const [title, card, titles] = [sql`title`, sql`card`, sql`titles`];
+async function closest(words: string[], where: SQL | undefined, page: number, sort?: Sort) {
+  const near = sql`case when ${everyWord(words, (word) => starts(sql`title`, word))} then 0 when ${everyWord(words, (word) => has(sql`card`, word))} then 1 else 2 end`;
+  const order = { newest: sql`published desc`, title: byName(sql`title`), short: sql`amount = 0, amount` };
   const { rows } = await db().execute<{ id: number; total: number }>(sql`
+    ${gathered(where)} select id, count(*) over ()::int as total from texts where ${matches(words)}
+    order by ${sort ? order[sort] : near}, published desc, id desc
+    limit ${coursesPerPage} offset ${(page - 1) * coursesPerPage}`);
+  return { ids: rows.map(({ id }) => id), total: rows[0]?.total ?? 0 };
+}
+
+const matches = (words: string[]) => everyWord(words, (word) => sql`(${has(sql`card`, word)} or ${has(sql`titles`, word)})`);
+/** `with texts as (…)`: the words of each course, and what courses are sorted and counted by. */
+const gathered = (where: SQL | undefined) => sql`
     with outline as (
-      select ${chapters.courseId} as course, string_agg(${lessons.title}, chr(10)) as titles
+      select ${chapters.courseId} as course, string_agg(${lessons.title}, chr(10)) as titles, count(*)::int as amount
       from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where not ${lessons.empty} group by 1
     ), texts as materialized (
-      select ${courses.id} as id, ${courses.publishedAt} as published,
+      select ${courses.id} as id, ${courses.publishedAt} as published, ${courses.topicId} as topic, ${courses.level} as level, coalesce(outline.amount, 0) as amount,
         ${searchable(sql`${courses.title}`)} as title,
         ${searchable(sql`concat_ws(chr(10), ${courses.title}, ${courses.description}, ${courses.level}, ${courses.authorName}, ${topics.name})`)} as card,
         ${searchable(sql`coalesce(outline.titles, '')`)} as titles
       from ${courses} join ${topics} on ${topics.id} = ${courses.topicId} left join outline on outline.course = ${courses.id}
       where ${where}
-    )
-    select id, count(*) over ()::int as total from texts
-    where ${everyWord(words, (word) => sql`(${has(card, word)} or ${has(titles, word)})`)}
-    order by case when ${everyWord(words, (word) => starts(title, word))} then 0 when ${everyWord(words, (word) => has(card, word))} then 1 else 2 end, published desc, id desc
-    limit ${coursesPerPage} offset ${(page - 1) * coursesPerPage}`);
-  return { ids: rows.map(({ id }) => id), total: rows[0]?.total ?? 0 };
+    )`;
+
+/** How many published courses with these words there are of each topic and level. Without words: how many at all. */
+export async function countPublished(search = "") {
+  const words = wordsOf(search);
+  if (!words.length) return db().select({ topicId: courses.topicId, level: courses.level, courses: count() }).from(courses).where(isPublished).groupBy(courses.topicId, courses.level);
+  const { rows } = await db().execute<{ topicId: number; level: Level; courses: number }>(
+    sql`${gathered(isPublished)} select topic as "topicId", level, count(*)::int as courses from texts where ${matches(words)} group by 1, 2`,
+  );
+  return rows;
 }
 
+type Asked = { topicId?: number; level?: Level; search?: string; sort?: Sort; page?: number };
+
 /** One page of the catalog, the newest first, or for a search the closest. A page past the end shows the last one. */
-export async function listPublished({ topicId, search = "", page = 1 }: { topicId?: number; search?: string; page?: number } = {}) {
-  const where = and(isPublished, topicId === undefined ? undefined : eq(courses.topicId, topicId));
+export async function listPublished({ topicId, level, search = "", sort, page = 1 }: Asked = {}) {
+  const where = and(isPublished, topicId === undefined ? undefined : eq(courses.topicId, topicId), level && eq(courses.level, level));
   // Postgres refuses an offset with more digits than this gives.
   const asked = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), Number.MAX_SAFE_INTEGER);
   const pages = (total: number) => Math.max(1, Math.ceil(total / coursesPerPage));
@@ -110,11 +132,11 @@ export async function listPublished({ topicId, search = "", page = 1 }: { topicI
   const words = wordsOf(search);
   if (words.length) {
     let shown = asked;
-    let found = await closest(words, where, shown);
+    let found = await closest(words, where, shown, sort);
     if (!found.total && shown > 1) {
       // Past the end, or nothing at all. Only a page that has courses says how many there are.
-      shown = pages((await closest(words, where, 1)).total);
-      found = await closest(words, where, shown);
+      shown = pages((await closest(words, where, 1, sort)).total);
+      found = await closest(words, where, shown, sort);
     }
     const { ids, total } = found;
     const list = ids.length ? await cards().where(and(isPublished, inArray(courses.id, ids))) : [];
@@ -126,7 +148,7 @@ export async function listPublished({ topicId, search = "", page = 1 }: { topicI
   const shown = Math.min(asked, pages(total));
   const list = await cards()
     .where(where)
-    .orderBy(desc(courses.publishedAt), desc(courses.id))
+    .orderBy(...(sort === "title" ? [byName(searchable(sql`${courses.title}`))] : sort === "short" ? [sql`nullif(${lessonCount}, 0) nulls last`] : []), desc(courses.publishedAt), desc(courses.id))
     .limit(coursesPerPage)
     .offset((shown - 1) * coursesPerPage);
   return { courses: list, total, page: shown, pageCount: pages(total) };

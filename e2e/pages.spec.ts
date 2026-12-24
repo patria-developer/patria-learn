@@ -8,7 +8,7 @@ test("the catalog shows the topics and the newest courses", async ({ page }) => 
   await expect(page).toHaveTitle("Patria Learn");
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
   // Hidden topics have no place in the filter.
-  await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link")).toHaveText(["All", "Frontend", "Backend", "Mobile", "Design", "English", "Bahasa Indonesia", "Other"]);
+  await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link")).toHaveText([/^All topics/, /^Frontend/, /^Backend/, /^Mobile/, /^Design/, /^English/, /^Bahasa Indonesia/, /^Other/]);
   await expect(page.getByRole("searchbox", { name: "Search courses" })).toBeVisible();
   await expect(page.locator("article")).toHaveCount(12);
   await expect(page.locator('[data-page="catalog"]')).toContainText("30 courses");
@@ -65,7 +65,8 @@ test("the health page says which version runs and that everything works", async 
 test("the first Tab offers to skip the header, and the focus follows", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: "Skip to the content" });
+  // The catalog has a second one, to get past the filters.
+  const skip = page.getByRole("link", { name: "Skip to the content" }).first();
   await expect(skip).toBeFocused();
   await expect(skip).toBeInViewport();
   await page.keyboard.press("Enter");
@@ -163,7 +164,7 @@ test("on a phone everything to tap is big enough, and a long title leaves room f
   test.skip(project.name !== "phone", "only where people tap");
   const low = (links: string) => page.locator(links).evaluateAll((all) => all.filter((link) => link.checkVisibility() && Math.round(link.getBoundingClientRect().height) < 44).map((link) => link.textContent));
   await page.goto("/");
-  expect(await low('nav[aria-label="Topics"] a, nav[aria-label="Pages"] a')).toEqual([]);
+  expect(await low('nav[aria-label="Topics"] a, nav[aria-label="Levels"] a, nav[aria-label="Order"] a, nav[aria-label="Pages"] a, footer a')).toEqual([]);
   // Below 16 px, Safari on an iPhone zooms in on the field.
   await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "16px");
 

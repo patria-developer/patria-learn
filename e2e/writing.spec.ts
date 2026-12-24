@@ -6,7 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { devStack, sql, testStack } from "../scripts/lib/stack";
-import { inTestStack, openAccountMenu, showIn, signIn, version, watchErrors } from "./helpers";
+import { cutLetters, inTestStack, openAccountMenu, showIn, signIn, version, watchErrors } from "./helpers";
 
 const stack = inTestStack ? testStack : devStack;
 const run = (text: string) => sql(stack, version, text);
@@ -45,6 +45,7 @@ async function sound(page: Page) {
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${mode} ${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    expect(await cutLetters(page)).toEqual([]);
   }
   await showIn(page, "light");
   expect(real()).toEqual([]);

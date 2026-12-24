@@ -6,7 +6,7 @@ import { siteName } from "@/site";
 /** What `forbidden()` shows, with status 403. Only the admin page calls it. */
 export default function Forbidden() {
   return (
-    <Page name="forbidden">
+    <Page name="forbidden" width="narrow">
       <title>{`Only admins · ${siteName}`}</title>
       <StateMessage
         kind="refused"

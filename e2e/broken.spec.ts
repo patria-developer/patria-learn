@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { linux, testStack } from "../scripts/lib/stack";
-import { courseId, inTestStack, lessonId } from "./helpers";
+import { courseId, cutLetters, inTestStack, lessonId } from "./helpers";
 
 /** Only in the test stack: on another address this would stop a site somebody uses. */
 const database = `${testStack.project}-db-1`;
@@ -25,6 +25,7 @@ test("without a database the site says so, and works again after a retry", async
   expect((await page.goto("/"))?.status()).toBe(500);
   await expect(page.getByRole("heading", { name: "This page didn't load" })).toBeVisible({ timeout: 20_000 });
   await expect(page).toHaveTitle("This page didn't load · Patria Learn");
+  expect(await cutLetters(page)).toEqual([]);
   for (const address of ["/?q=git", course, lesson]) expect((await request.get(address)).status(), address).toBe(500);
   await expect(page.locator('[data-page="catalog"]')).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/ECONN|postgres|select/i);
@@ -44,6 +45,7 @@ test("without the app nginx says so, in words that can be read on a phone too", 
   expect(answer?.status()).toBe(503);
   expect(answer?.headers()["retry-after"]).toBe("10");
   await expect(page.getByRole("heading", { name: "The site isn't answering right now" })).toBeVisible();
+  expect(await cutLetters(page)).toEqual([]);
   // Without its own width a phone shows a page as if it were 980 px wide, with tiny letters.
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /width=device-width/);
 

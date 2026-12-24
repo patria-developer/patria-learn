@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-/** How wide TopicFilter fades out at the side where more follow, in pixels. What is under it can't be read. */
+/** How wide QuickFilter fades out at the side where more follow, in pixels. What is under it can't be read. */
 const fade = 56;
 
 /**

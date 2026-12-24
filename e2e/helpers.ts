@@ -12,8 +12,51 @@ export async function isSound(page: Page, errors: string[]) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  expect(await cutLetters(page)).toEqual([]);
   expect(errors).toEqual([]);
 }
+
+/**
+ * Texts in a box that hides what doesn't fit, such as one that ends in "…", and that is too low for the tail of a "g" or
+ * the accent of an "É". It counts for every text in such a box: the next title may have the letter that this one hasn't.
+ * Not looked at: boxes that scroll, and what is typed in a field.
+ */
+export const cutLetters = (page: Page) =>
+  page.evaluate(() => {
+    const pen = document.createElement("canvas").getContext("2d")!;
+    const cut = new Set<string>();
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const from = text.parentElement!;
+      if (!text.nodeValue!.trim() || !from.checkVisibility()) continue;
+      const style = getComputedStyle(from);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const letters = pen.measureText("Égjpqy");
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      let lines = [...range.getClientRects()].filter((line) => line.width);
+      for (let box: Element | null = from; box && box !== document.body; box = box.parentElement) {
+        const { overflowY, display, position } = getComputedStyle(box);
+        if (display === "inline" || overflowY === "visible") continue;
+        const { top, bottom, width } = box.getBoundingClientRect();
+        // What is scrolled out of a list isn't on the screen, so a box around that list doesn't cut it.
+        if (overflowY === "auto" || overflowY === "scroll") {
+          lines = lines.filter((line) => line.top >= top && line.bottom <= bottom);
+          continue;
+        }
+        // Words for screen readers only are in a box of one pixel.
+        if (width <= 1 && position === "absolute") break;
+        for (const line of lines) {
+          const baseline = line.top + letters.fontBoundingBoxAscent;
+          // A line further down is hidden on purpose.
+          if (baseline <= top || baseline >= bottom) continue;
+          const [above, below] = [top - (baseline - letters.actualBoundingBoxAscent), baseline + letters.actualBoundingBoxDescent - bottom];
+          if (Math.max(above, below) > 0.5) cut.add(`${text.nodeValue!.trim().slice(0, 40)}: ${Math.max(above, below).toFixed(1)} px`);
+        }
+      }
+    }
+    return [...cut];
+  });
 
 /** Shows the page in light or dark, and the pages after it, as if its button in the header was pressed. A dialog may be in the way of that button. */
 export async function showIn(page: Page, mode: "light" | "dark") {

@@ -1,30 +1,23 @@
 import Link from "#lib/link";
-import { Logo } from "#parts/logo";
 
 export type SiteFooterProps = {
   siteName: string;
-  /** One line about the site. */
-  note?: string;
   links?: { label: string; href: string }[];
   navLabel?: string;
 };
 
-export function SiteFooter({ siteName, note, links = [], navLabel = "Footer" }: SiteFooterProps) {
+/** One quiet line. The header already has the logo. */
+export function SiteFooter({ siteName, links = [], navLabel = "Footer" }: SiteFooterProps) {
   return (
-    <footer className="mt-auto border-t text-sm text-muted-foreground print:hidden">
-      <div className="mx-auto flex max-w-[73.75rem] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 with-sidebar:max-w-none md:with-sidebar:px-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="max-w-full min-w-0 text-foreground">
-            <Logo name={siteName} />
-          </span>
-          {note && <p className="min-w-0">{note}</p>}
-        </div>
+    <footer className="mt-auto border-t text-[0.8125rem] text-muted-foreground print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-5 pointer-coarse:py-0.5">
+        <p className="min-w-0">{siteName}</p>
         {links.length > 0 && (
           <nav aria-label={navLabel} className="max-w-full min-w-0">
-            <ul className="flex flex-wrap gap-4">
+            <ul className="flex flex-wrap gap-x-4">
               {links.map((link) => (
                 <li key={link.href} className="min-w-0">
-                  <Link href={link.href} className="rounded-sm underline underline-offset-4 hover:text-foreground">
+                  <Link href={link.href} className="flex items-center rounded-sm underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11">
                     {link.label}
                   </Link>
                 </li>

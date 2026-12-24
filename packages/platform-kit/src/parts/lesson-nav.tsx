@@ -8,10 +8,12 @@ export type LessonNavProps = {
   next?: { title: string; href: string };
   /** Where "Finish course" goes, on the last lesson. */
   finishHref?: string;
+  /** For a page that has another main button. */
+  quiet?: boolean;
   label?: string;
 };
 
-export function LessonNav({ previous, next, finishHref, label = "Previous and next lesson" }: LessonNavProps) {
+export function LessonNav({ previous, next, finishHref, quiet, label = "Previous and next lesson" }: LessonNavProps) {
   const link = (href: string, text: ReactNode, variant: ButtonVariant, back?: boolean) => (
     <Link href={href} className={buttonClasses({ variant })}>
       {back && <Icon name="arrow-left" />}
@@ -30,7 +32,7 @@ export function LessonNav({ previous, next, finishHref, label = "Previous and ne
         </span>
       )}
       <span className="ml-auto flex max-w-full">
-        {next ? link(next.href, <>Next: <bdi>{next.title}</bdi></>, "primary") : finishHref && link(finishHref, "Finish course", "primary")}
+        {next ? link(next.href, <>Next: <bdi>{next.title}</bdi></>, quiet ? "outline" : "primary") : finishHref && link(finishHref, "Finish course", "primary")}
       </span>
     </nav>
   );

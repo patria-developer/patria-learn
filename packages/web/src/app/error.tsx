@@ -8,7 +8,7 @@ import { siteName } from "@/site";
 /** Any page that can't load. The reason is in the server log, not on screen. */
 export default function PageError({ retry }: { retry: () => void }) {
   return (
-    <Page name="error">
+    <Page name="error" width="narrow">
       {/* A page that failed has no metadata of its own, so the tab gets its title here. */}
       <title>{`This page didn't load · ${siteName}`}</title>
       <StateMessage

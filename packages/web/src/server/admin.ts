@@ -1,17 +1,19 @@
 /** Everything an admin reads or changes. Every function takes the member first and refuses anyone who isn't an admin. */
-import { and, asc, count, desc, eq, isNotNull, max, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { limits } from "../limits";
 import { cleanLine } from "../text";
+import { has, searchable, wordsOf } from "./courses";
 import { db } from "./db";
 import { courses, topics } from "./db/schema";
 import { adminOnly, type Member } from "./permissions";
 
 export const coursesPerAdminPage = 20;
 
-/** Published courses, the newest first. A page past the end shows the last one. */
-export async function newestCourses(member: Member | undefined, page = 1) {
+/** Published courses with these words in the title or the author's name, the newest first. A page past the end shows the last one. */
+export async function newestCourses(member: Member | undefined, page = 1, search = "") {
   adminOnly(member);
-  const published = eq(courses.status, "published");
+  const words = wordsOf(search).map((word) => or(has(searchable(sql`${courses.title}`), word), has(searchable(sql`${courses.authorName}`), word)));
+  const published = and(eq(courses.status, "published"), ...words)!;
   const at = await pageOf(published, page);
   const list = await db()
     .select({ id: courses.id, title: courses.title, author: courses.authorName, publishedAt: courses.publishedAt })

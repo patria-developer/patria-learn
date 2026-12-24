@@ -28,6 +28,8 @@ import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { Field } from "#parts/field";
+import { FilterLayout, FilterRows } from "#parts/filter-layout";
+import { FilterList } from "#parts/filter-list";
 import { GoogleButton } from "#parts/google-button";
 import { Heading } from "#parts/heading";
 import { Emphasis, LineBreak, Strong } from "#parts/inline-text";
@@ -45,6 +47,7 @@ import { ModeSwitch } from "#parts/mode-switch";
 import { Page } from "#parts/page";
 import { PageHeader } from "#parts/page-header";
 import { Pagination } from "#parts/pagination";
+import { QuickFilter } from "#parts/quick-filter";
 import { RadioGroup } from "#parts/radio-group";
 import { Row } from "#parts/row";
 import { SearchBox } from "#parts/search-box";
@@ -52,6 +55,7 @@ import { Section } from "#parts/section";
 import { Select } from "#parts/select";
 import { SidebarLayout } from "#parts/sidebar-layout";
 import { SiteFooter } from "#parts/site-footer";
+import { Split } from "#parts/split";
 import { SharePicture } from "#parts/share-picture";
 import { SiteHeader } from "#parts/site-header";
 import { Skeleton } from "#parts/skeleton";
@@ -63,7 +67,6 @@ import { Text } from "#parts/text";
 import { TextLink } from "#parts/text-link";
 import { Textarea } from "#parts/textarea";
 import { Toaster, useToast } from "#parts/toast";
-import { TopicFilter } from "#parts/topic-filter";
 import { Video } from "#parts/video";
 
 const SITE = "Patria Learn";
@@ -79,6 +82,9 @@ const topicOptions = [
   { value: "ui-ux", label: "UI/UX" },
   { value: "data", label: "Data", disabled: true },
 ];
+
+const topicChoices = ["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, count: index ? index * 7 : 147, current: index === 0 }));
+const manyChoices = Array.from({ length: 40 }, (_, index) => ({ label: index === 29 ? "Communication for teams far from home" : `Topic ${index + 1}`, href: `#many-${index}`, current: index === 29 }));
 
 const levels = [
   { value: "beginner", label: "Beginner", hint: "No experience needed." },
@@ -260,6 +266,33 @@ export const previews: Record<string, ComponentType> = {
   video: () => <VideoPreview />,
 
   "cover-picker": () => <PickACover />,
+
+  "filter-layout": () => {
+    const named = useNamed();
+    return (
+      <FilterLayout
+        label={named("Filters")}
+        filters={
+          <>
+            <FilterList label={named("Topics beside the page")} choices={manyChoices} />
+            <FilterList label={named("Levels beside the page")} choices={topicChoices.slice(0, 4)} />
+          </>
+        }
+      >
+        <Page embedded>
+          <FilterRows>
+            <QuickFilter label={named("Topics above the page")} choices={manyChoices} />
+          </FilterRows>
+          <Text>On a wide screen the filters stand at the left. On a smaller one they are rows above the list. A long filter scrolls by itself, so the others stay in view.</Text>
+        </Page>
+      </FilterLayout>
+    );
+  },
+
+  "filter-list": () => {
+    const named = useNamed();
+    return <FilterList label={named("Topics in a list")} choices={topicChoices} />;
+  },
 
   form: () => (
     <Form onSubmit={() => undefined}>
@@ -478,25 +511,21 @@ export const previews: Record<string, ComponentType> = {
     </CourseGrid>
   ),
 
-  "course-header": () => {
-    const named = useNamed();
-    return (
-      <Stack gap="xl">
-        <CourseHeader
-          {...intro}
-          above={<Breadcrumb label={named("Course header breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}
-          action={
-            <ButtonLink href={HERE} variant="primary" size="lg" iconEnd="arrow-right">
-              Start course
-            </ButtonLink>
-          }
-        />
-        <CourseHeader title={LONG} description={LONG} topic={LONG} level="Advanced" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
-        <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic="Backend" author={{ name: "محمد" }} lessonCount={1} cover="sky" />
-        <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." cover="close" />
-      </Stack>
-    );
-  },
+  "course-header": () => (
+    <Stack gap="xl">
+      <CourseHeader
+        {...intro}
+        action={
+          <ButtonLink href={HERE} variant="primary" size="lg" iconEnd="arrow-right">
+            Start course
+          </ButtonLink>
+        }
+      />
+      <CourseHeader title={LONG} description={LONG} topic={LONG} level="Advanced" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
+      <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic="Backend" author={{ name: "محمد" }} lessonCount={1} cover="sky" />
+      <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." cover="close" />
+    </Stack>
+  ),
 
   dialog: () => (
     <Row>
@@ -679,7 +708,7 @@ export const previews: Record<string, ComponentType> = {
     return (
       <Stack gap="xl">
         <PageHeader eyebrow="Lesson 2 of 4" within="Getting started" title="Your first commit" />
-        <PageHeader title="Catalog" description="Free courses written by Patria members." action={<Button variant="primary" icon="plus">Write a course</Button>} />
+        <PageHeader title="Catalog" description="Courses written by members of Patria Developer." action={<Button variant="primary" icon="plus">Write a course</Button>} />
         <PageHeader
           above={<Breadcrumb label={named("Course breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: "Intro to Git" }]} />}
           title={LONG}
@@ -706,6 +735,17 @@ export const previews: Record<string, ComponentType> = {
         <Text size="sm" tone="muted">
           With one page there is nothing to show.
         </Text>
+      </Stack>
+    );
+  },
+
+  "quick-filter": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <QuickFilter label={named("Topics")} choices={topicChoices.map(({ count, ...choice }) => choice)} />
+        <QuickFilter label={named("State")} choices={topicChoices.slice(0, 3)} />
+        <QuickFilter label={named("Many topics")} choices={manyChoices} />
       </Stack>
     );
   },
@@ -782,7 +822,7 @@ export const previews: Record<string, ComponentType> = {
     <div className="flex flex-wrap gap-3">
       {coverKinds.map((kind) => (
         <div key={kind} className="overflow-hidden rounded-md border [zoom:0.22]">
-          <SharePicture cover={kind} siteName={SITE} line="Free courses. No account needed to read." />
+          <SharePicture cover={kind} siteName={SITE} line="Courses by members of Patria Developer." />
         </div>
       ))}
     </div>
@@ -790,7 +830,7 @@ export const previews: Record<string, ComponentType> = {
 
   "site-footer": () => {
     const named = useNamed();
-    return <SiteFooter siteName={SITE} navLabel={named("Footer")} note="Free courses by Patria members." links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
+    return <SiteFooter siteName={SITE} navLabel={named("Footer")} links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
   },
 
   "site-header": () => {
@@ -832,6 +872,17 @@ export const previews: Record<string, ComponentType> = {
         Hidden until Tab reaches it. It shows in the top left corner.
       </Text>
       <SkipLink />
+    </Stack>
+  ),
+
+  split: () => (
+    <Stack gap="xl">
+      <Split side={<Card title="The smaller column">On a phone this comes last.</Card>}>
+        <Text>The main column.</Text>
+      </Split>
+      <Split sideAt="start" side={<Card title="The smaller column">This one comes first, and stays in view.</Card>}>
+        <Text>The main column.</Text>
+      </Split>
     </Stack>
   ),
 
@@ -906,7 +957,7 @@ export const previews: Record<string, ComponentType> = {
       <ItemList
         label={named("Courses")}
         items={[
-          { id: 1, title: "Intro to Git", href: HERE, badges: <Badge tone="primary">Published</Badge>, meta: "Changed 3 hours ago", links: <TextLink href={HERE}>See what readers see</TextLink> },
+          { id: 1, title: "Intro to Git", href: HERE, badges: <Badge tone="primary">Published</Badge>, meta: "Changed 3 hours ago", actions: <TextLink href={HERE}>See what readers see</TextLink> },
           { id: 2, title: LONG, badges: <Badge tone="danger">Taken off by an admin</Badge>, meta: LONG, actions: <Button size="sm">Put back</Button> },
         ]}
       />
@@ -933,19 +984,6 @@ export const previews: Record<string, ComponentType> = {
       <Toaster label={named("Notifications")}>
         <ToastButtons />
       </Toaster>
-    );
-  },
-
-  "topic-filter": () => {
-    const named = useNamed();
-    return (
-      <Stack>
-        <TopicFilter
-          label={named("Topics")}
-          topics={["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, current: index === 0 }))}
-        />
-        <TopicFilter label={named("Many topics")} topics={Array.from({ length: 40 }, (_, index) => ({ label: index === 29 ? "Communication for teams far from home" : `Topic ${index + 1}`, href: `#many-${index}`, current: index === 29 }))} />
-      </Stack>
     );
   },
 };

@@ -15,19 +15,20 @@ import { CourseHeader } from "../src/parts/course-header";
 import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
+import { FilterLayout } from "../src/parts/filter-layout";
+import { FilterList } from "../src/parts/filter-list";
 import { LessonNav } from "../src/parts/lesson-nav";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
+import { QuickFilter } from "../src/parts/quick-filter";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
-import { SiteFooter } from "../src/parts/site-footer";
 import { SiteHeader } from "../src/parts/site-header";
 import { Skeleton } from "../src/parts/skeleton";
 import { SkipLink } from "../src/parts/skip-link";
 import { TextLink } from "../src/parts/text-link";
-import { TopicFilter } from "../src/parts/topic-filter";
 
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 /** The text of the links or spans marked as the current page. */
@@ -72,8 +73,10 @@ describe("the current one is marked", () => {
     const lessons = [{ id: "a", title: "A", href: "/a" }, { id: "b", title: "B", href: "/b", current: true }];
     expect(current(html(h(LessonList, { chapters: [{ id: "1", title: "Start", lessons }] })))).toEqual(["2B"]);
   });
-  test("topic", () => {
-    expect(current(html(h(TopicFilter, { topics: [{ label: "All", href: "/" }, { label: "Data", href: "/data", current: true }] })))).toEqual(["Data"]);
+  test("topic, beside the page and above it", () => {
+    for (const Filter of [FilterList, QuickFilter]) {
+      expect(current(html(h(Filter, { label: "Topics", choices: [{ label: "All", href: "/" }, { label: "Data", href: "/data", current: true }] })))).toEqual(["Data"]);
+    }
   });
   test("page number", () => {
     expect(current(html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })))).toEqual(["2"]);
@@ -137,14 +140,10 @@ test("PageHeader puts the eyebrow between what is above and the title", () => {
   expect(text(markup)).toBe("crumbslesson 2 of 4Commits");
 });
 
-/** Whether it looks right takes a browser. This holds the three pieces to each other. */
-test("the header and footer line up with a SidebarLayout by CSS alone", () => {
-  const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
-  const marker = css.match(/@custom-variant with-sidebar \(body:has\(> \[([\w-]+)\]\) &\);/)![1]!;
-  expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(new RegExp(`^<div ${marker}=""`));
-  for (const part of [h(SiteHeader, { siteName: "S" }), h(SiteFooter, { siteName: "S" })]) {
-    expect(html(part)).toContain("with-sidebar:max-w-none");
-  }
+test("the way to the next lesson isn't a main button on a page that has another one", () => {
+  const next = { title: "Two", href: "/two" };
+  expect(html(h(LessonNav, { next }))).toContain("bg-primary");
+  expect(html(h(LessonNav, { next, quiet: true }))).not.toContain("bg-primary");
 });
 
 test("a byline without a count, or without a name, says only what it knows", () => {
@@ -163,11 +162,10 @@ test("CourseHeader shows everything it is given", () => {
       topic: "Backend",
       level: "Beginner",
       cover: "soft",
-      above: h("nav", null, "crumbs"),
       action: h("button", null, "Start course"),
     }),
   );
-  expect(text(markup)).toBe("crumbsBackendBeginnerGitSave your work.Start course");
+  expect(text(markup)).toBe("BackendBeginnerGitSave your work.Start course");
   expect(markup).toContain(html(h(CourseCover, { kind: "soft" })));
 });
 
@@ -176,7 +174,8 @@ test("things to tap are bigger on a touch screen", () => {
   const lessons = [{ id: "a", title: "A", href: "/a" }];
   const tapped = [
     html(h(LessonList, { courseTitle: "Git", courseHref: "/git", chapters: [{ id: "1", title: "Start", lessons }] })),
-    html(h(TopicFilter, { topics: [{ label: "All", href: "/" }] })),
+    html(h(QuickFilter, { label: "Topics", choices: [{ label: "All", href: "/" }] })),
+    html(h(FilterList, { label: "Topics", choices: [{ label: "All", href: "/" }] })),
     html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })),
     html(h(LessonNav, { next: { title: "Two", href: "/two" } })),
     html(h(SidebarLayout, { sidebar: "list", children: "page" })),
@@ -212,6 +211,10 @@ test("a crumb is one cut-off line on a small screen", () => {
 
 test("a SidebarLayout begins with a way past its list", () => {
   expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="All lessons"[^>]*><a href="#content"/);
+});
+
+test("a FilterLayout begins with a way past its filters", () => {
+  expect(html(h(FilterLayout, { filters: "topics", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="Filters"[^>]*><a href="#content"/);
 });
 
 test("a title is closed off from the words and numbers before it, whatever its direction", () => {

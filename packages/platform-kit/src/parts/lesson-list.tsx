@@ -45,7 +45,7 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
                     lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground forced-colors:underline" : "rounded-md hover:bg-accent/50",
                   )}
                 >
-                  <span className="w-5 shrink-0 text-[0.78125rem] tabular-nums">{(before[chapterIndex] ?? 0) + index + 1}</span>
+                  <span className="min-w-5 shrink-0 text-[0.78125rem] tabular-nums">{(before[chapterIndex] ?? 0) + index + 1}</span>
                   <span className="min-w-0">{lesson.title}</span>
                 </Link>
               </li>

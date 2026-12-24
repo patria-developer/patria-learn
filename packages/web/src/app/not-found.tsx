@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <Page name="not-found">
+    <Page name="not-found" width="narrow">
       <StateMessage
         kind="not-found"
         headingLevel={1}

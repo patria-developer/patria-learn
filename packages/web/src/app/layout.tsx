@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { currentMember } from "@/server/member";
 import { settings } from "@/server/settings";
 import { whatWentWrong } from "@/server/what-went-wrong";
-import { siteName } from "@/site";
+import { siteLine, siteName } from "@/site";
 import { AccountMenu } from "./account-menu";
 
 // Made on each visit, because the image is built without settings.
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   return {
     title: { default: siteName, template: `%s · ${siteName}` },
-    description: "Free courses, written by members of Patria Developer. Reading needs no account.",
+    description: siteLine,
     icons: { icon: icon.src },
     // Until the owner opens the site, every page asks search engines to stay out.
     ...(settings().OPEN_TO_SEARCH !== "yes" && { robots: { index: false } }),
@@ -75,7 +75,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         {children}
         <SiteFooter
           siteName={siteName}
-          note="Free courses, written by members of Patria Developer."
           links={[{ label: "Privacy", href: "/privacy" }]}
         />
       </body>

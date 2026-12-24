@@ -16,7 +16,7 @@ Members come from many fields: programming, design, English and more. Nothing on
 
 ## What's in v1
 
-- A catalog of published courses, with a topic filter and search.
+- A catalog of published courses, to filter by topic and level, sort and search.
 - A course page, and lessons read one after the other.
 - Sign-in with Google, needed only for writing.
 - An editor with a `/` menu: heading, code, image, YouTube video, callout.

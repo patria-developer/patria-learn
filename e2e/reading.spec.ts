@@ -7,7 +7,7 @@ const errors = watchErrors();
 
 const cards = (page: Page) => page.locator("article h2");
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
-const topic = (page: Page, name: string) => page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name, exact: true });
+const topic = (page: Page, name: string) => page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
 const search = async (page: Page, words: string) => {
   const box = page.getByRole("searchbox", { name: "Search courses" });
   await box.fill(words);
@@ -44,8 +44,8 @@ test("a course is found with a topic, a search and the pages", async ({ page }) 
   // Another topic keeps the words.
   await topic(page, "Backend").click();
   await asks(page, { topic: String(topicId("Backend")), q: "rina" });
-  await expect(heading(page, "Nothing in Backend matches “rina”")).toBeVisible();
-  await page.getByRole("link", { name: "Search all topics" }).click();
+  await expect(heading(page, "No Backend courses match “rina”")).toBeVisible();
+  await page.getByRole("link", { name: "Search all courses" }).click();
   await asks(page, { q: "rina" });
   await expect(page.getByRole("searchbox")).toHaveValue("rina");
   // So do the pages.
@@ -53,13 +53,13 @@ test("a course is found with a topic, a search and the pages", async ({ page }) 
   await asks(page, { q: "e" });
   await page.getByRole("link", { name: "Page 2" }).click();
   await asks(page, { q: "e", page: "2" });
-  await topic(page, "All").click();
+  await topic(page, "All topics").click();
   await asks(page, { q: "e" });
   await page.goto(`/?topic=${topicId("Other")}`);
   await page.getByRole("link", { name: "Page 2" }).click();
   await asks(page, { topic: String(topicId("Other")), page: "2" });
   await expect(cards(page)).toHaveCount(1);
-  await topic(page, "All").click();
+  await topic(page, "All topics").click();
   await asks(page, {});
   await search(page, "grid rina");
   await asks(page, { q: "grid rina" });

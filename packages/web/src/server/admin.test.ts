@@ -123,6 +123,21 @@ describe("newestCourses", () => {
     expect((await newestCourses(sari, 2)).courses[0]?.title).toBe("Course 21");
   });
 
+  test("a search looks in the title and the author's name, for every word", async () => {
+    await seed({ title: "Git for all", authorName: "Rina" });
+    await seed({ title: "CSS 100%", authorName: "Budi Git" });
+    await seed({ title: "Git draft", status: "draft", publishedAt: null });
+    const found = async (words: string) => (await newestCourses(sari, 1, words)).courses.map((course) => course.title).sort();
+    expect(await found("git")).toEqual(["CSS 100%", "Git for all"]);
+    expect(await found("RINA git")).toEqual(["Git for all"]);
+    expect(await found("%")).toEqual(["CSS 100%"]);
+    expect(await found("nobody")).toEqual([]);
+    await many(41);
+    expect(await newestCourses(sari, 9, "course")).toMatchObject({ page: 3, pageCount: 3 });
+    // The pages of what was found, not of everything.
+    expect(await newestCourses(sari, 9, "rina")).toMatchObject({ page: 1, pageCount: 1 });
+  });
+
   test.each([[4, 3], [1e9, 3], [0, 1], [-1, 1], [1.5, 1], [NaN, 1], [Infinity, 1]])("page %d is page %i", async (asked, shown) => {
     await many(41);
     expect(await newestCourses(sari, asked)).toMatchObject({ page: shown, pageCount: 3 });

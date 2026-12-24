@@ -21,7 +21,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function MyCoursePage(props: Props) {
   const { member, course } = await at(props);
   return (
-    <Page name="my-course" width="narrow">
+    <Page name="my-course" width="medium">
       {/* A new one for another course, so nothing typed for one ends up in another. */}
       <CourseForm key={course.id} memberId={member.id} course={course} topics={await topicOptions(course.details.topicId)} />
     </Page>

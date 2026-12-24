@@ -30,7 +30,7 @@ export function SearchBox({ action = "/", name = "q", defaultValue, label = "Sea
   }, []);
 
   return (
-    <form ref={form} role="search" aria-label={label} action={action} className="relative w-full min-w-0 sm:w-60">
+    <form ref={form} role="search" aria-label={label} action={action} className="relative w-full min-w-0 sm:w-80">
       {keep && Object.entries(keep).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-[11px] size-4 -translate-y-1/2 text-muted-foreground" />
       <input

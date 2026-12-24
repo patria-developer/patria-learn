@@ -56,7 +56,7 @@ test("on a phone the row of topics follows the chosen one, also with Back", asyn
     await expect(current(topics)).toHaveText(name);
     await expect.poll(() => seen(current(topics)), { message: name }).toBe(true);
   }
-  for (const name of ["Design", "All"]) {
+  for (const name of ["Design", "All topics"]) {
     await page.goBack();
     await expect(current(topics)).toHaveText(name);
     await expect.poll(() => seen(current(topics)), { message: name }).toBe(true);
@@ -96,7 +96,7 @@ test("the row of topics also opens at the chosen one once a phone is turned upri
 test("a chosen topic wider than the row shows its first letters", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/kit");
-  const topics = page.locator("#topic-filter .light nav").last();
+  const topics = page.locator("#quick-filter .light nav").last();
   const start = () => current(topics).evaluate((link) => link.getBoundingClientRect().left - link.closest("ul")!.parentElement!.getBoundingClientRect().left);
   await expect.poll(start).toBeLessThan(5);
   expect(await start()).toBeGreaterThanOrEqual(-0.5);
@@ -105,7 +105,7 @@ test("a chosen topic wider than the row shows its first letters", async ({ page 
 
 test("on a wide screen every topic is in sight", async ({ page }) => {
   await page.goto("/kit");
-  const topics = page.locator("#topic-filter .light nav").last();
+  const topics = page.locator("#quick-filter .light nav").last();
   await topics.scrollIntoViewIfNeeded();
   await expect(topics.getByRole("link")).toHaveCount(40);
   expect(await topics.evaluate((nav) => [...nav.querySelectorAll("*")].some((box) => box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).display !== "inline"))).toBe(false);

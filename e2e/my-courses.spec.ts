@@ -34,6 +34,45 @@ test("a member sees their courses with the state of each", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a member can look at the drafts only, or at another state", async ({ page, request }) => {
+  expect((await request.get("/my-courses?show=other", { maxRedirects: 0 })).status()).toBe(404);
+  expect((await request.get("/my-courses?show=draft", { maxRedirects: 0 })).headers().location).toBe("/sign-in?next=%2Fmy-courses%3Fshow%3Ddraft");
+  await signIn(page, "Rina");
+  await page.goto("/my-courses");
+  const show = page.getByRole("navigation", { name: "Show" }).getByRole("link");
+  // Each page is compared with itself only, because the admin's tests change one of these courses meanwhile.
+  const look = () =>
+    page.evaluate(() => {
+      const count = (link: Element) => Number(/\d+$/.exec(link.textContent)![0]);
+      const links = [...document.querySelectorAll('nav[aria-label="Show"] a')];
+      return { shown: document.querySelectorAll('ul[aria-label="My courses"] > li').length, chosen: count(links.find((link) => link.ariaCurrent)!), states: links.slice(1).map(count) };
+    });
+  const all = await look();
+  expect(all.chosen).toBe(all.shown);
+  expect(all.states.reduce((sum, count) => sum + count, 0)).toBe(all.shown);
+  for (const state of ["draft", "published", "unpublished", "taken-off"]) {
+    await page.goto(`/my-courses?show=${state}`);
+    const { shown, chosen } = await look();
+    expect(shown, state).toBeGreaterThan(0);
+    expect(chosen, state).toBe(shown);
+  }
+  await page.goto("/my-courses");
+  await show.filter({ hasText: "Drafts" }).click();
+  await expect(page).toHaveURL(/\?show=draft$/);
+  await expect(item(page, "Animation with CSS")).toBeVisible();
+  await expect(item(page, "Keyboard friendly pages")).toHaveCount(0);
+  await isSound(page, errors);
+});
+
+test("a state without courses says so", async ({ page }) => {
+  await signIn(page, "Dimas");
+  await page.goto("/my-courses?show=draft");
+  await expect(page.getByRole("heading", { name: "Nothing under “Drafts”" })).toBeVisible();
+  await isSound(page, errors);
+  await page.getByRole("link", { name: "Show all my courses" }).click();
+  await expect(page).toHaveURL(/\/my-courses$/);
+});
+
 test("someone without a course is told what will be here", async ({ page }) => {
   // The practice server takes any other name, and that person has written nothing.
   await page.goto("/sign-in");
@@ -43,6 +82,7 @@ test("someone without a course is told what will be here", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Account menu for Wulan" })).toBeVisible();
   await page.goto("/my-courses");
   await expect(page.getByRole("heading", { name: "No courses yet" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Show" })).toHaveCount(0);
   await expect(page.locator('[data-page="my-courses"]').getByRole("link", { name: "Write a course" })).toHaveAttribute("href", "/my-courses/new");
   await isSound(page, errors);
 });

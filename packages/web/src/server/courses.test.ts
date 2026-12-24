@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import { beforeAll, beforeEach, expect, test } from "vitest";
-import { cleanSearch, coursesPerPage, listPublished, publishedCourse, publishedLesson } from "./courses";
+import { beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { cleanSearch, countPublished, coursesPerPage, levels, listPublished, publishedCourse, publishedLesson } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, topics } from "./db/schema";
 
@@ -162,6 +162,60 @@ test("the pages, the total and the topic filter work together with a search", as
   expect(await listPublished({ topicId: design })).toMatchObject({ total: 5, pageCount: 1 });
   expect(await listPublished({ topicId: design, search: "git" })).toMatchObject({ total: 2 });
   expect(await listPublished({ topicId: 999 })).toMatchObject({ total: 0, courses: [] });
+});
+
+describe("the filters and the order", () => {
+  const start = new Date("2026-01-01");
+  const day = (days: number) => new Date(start.getTime() + days * 86_400_000);
+  beforeEach(async () => {
+    await add({ title: "banana Git", publishedAt: day(1), chapters: [["One", "a", "b", "c"]] });
+    await add({ title: "Apple", description: "git", publishedAt: day(2), level: "Advanced", chapters: [["One", "a"]] });
+    await add({ title: "Cherry git", publishedAt: day(3), topicId: design });
+    await add({ title: "Éclair", authorName: "Git Dimas", publishedAt: day(4), topicId: design, level: "Advanced", chapters: [["One", "a", "b"]] });
+    await add({ title: "Draft git", status: "draft", publishedAt: null });
+    await add({ title: "Unpublished git", status: "unpublished", topicId: design });
+  });
+
+  test.each(["", "git", "nothing has this"])("a choice shows as many courses as it says, with the search %j", async (search) => {
+    const counts = await countPublished(search);
+    const amount = (topicId?: number, level?: string) => counts.filter((each) => (!topicId || each.topicId === topicId) && (!level || each.level === level)).reduce((sum, each) => sum + each.courses, 0);
+    expect(amount()).toBe(search.startsWith("nothing") ? 0 : 4);
+    for (const topicId of [undefined, backend, design]) {
+      for (const level of [undefined, ...levels]) expect((await listPublished({ topicId, level, search })).total, `${topicId} ${level}`).toBe(amount(topicId, level));
+    }
+  });
+
+  test("a level goes with a topic, a search and the pages", async () => {
+    expect(await titles({ level: "Advanced" })).toEqual(["Éclair", "Apple"]);
+    expect(await titles({ level: "Advanced", topicId: design })).toEqual(["Éclair"]);
+    expect(await titles({ level: "Advanced", topicId: backend, search: "git" })).toEqual(["Apple"]);
+    expect(await titles({ level: "Intermediate" })).toEqual([]);
+    await addMany(13, { level: "Intermediate" });
+    expect(await listPublished({ level: "Intermediate", page: 2 })).toMatchObject({ total: 13, page: 2, pageCount: 2 });
+  });
+
+  test("the order is the newest, or for a search the closest, unless another one was picked", async () => {
+    expect(await titles({})).toEqual(["Éclair", "Cherry git", "Apple", "banana Git"]);
+    expect(await titles({ search: "git" })).toEqual(["Cherry git", "banana Git", "Éclair", "Apple"]);
+    expect(await titles({ search: "git", sort: "newest" })).toEqual(["Éclair", "Cherry git", "Apple", "banana Git"]);
+    await add({ title: "“Demo” of git", publishedAt: day(0) });
+    await add({ title: "Zebra git", publishedAt: day(0) });
+    for (const search of ["", "git"]) {
+      // Capital letters and accents say nothing. A course without lessons is only short because it isn't there yet, so it is last.
+      expect(await titles({ search, sort: "title" }), search).toEqual(["“Demo” of git", "Apple", "banana Git", "Cherry git", "Éclair", "Zebra git"]);
+      expect((await titles({ search, sort: "short" })).slice(0, 4), search).toEqual(["Apple", "Éclair", "banana Git", "Cherry git"]);
+    }
+  });
+
+  test("in every order each course is on one page, also when many are the same", async () => {
+    await addMany(30, { title: "Same git", publishedAt: start });
+    for (const search of ["", "git"]) {
+      for (const sort of [undefined, "newest", "title", "short"] as const) {
+        const ids = (await Promise.all([1, 2, 3].map((page) => listPublished({ search, sort, page })))).flatMap((list) => list.courses.map((course) => course.id));
+        expect(new Set(ids).size, `${search} ${sort}`).toBe(34);
+      }
+    }
+  });
 });
 
 test("a course is counted and shown once, with all its lessons", async () => {

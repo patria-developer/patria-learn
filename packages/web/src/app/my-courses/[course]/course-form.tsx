@@ -12,6 +12,7 @@ import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { Row } from "@patria/platform-kit/parts/row";
 import { SaveState } from "@patria/platform-kit/parts/save-state";
 import { Section } from "@patria/platform-kit/parts/section";
+import { Split } from "@patria/platform-kit/parts/split";
 import { Stack } from "@patria/platform-kit/parts/stack";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -324,12 +325,17 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
       {course.takenOff && <Alert tone="danger" title={takenOff} />}
       {found && <FoundOffer older={found.older} cost="Chapters and lessons added since then are deleted." onUse={takeBack} onThrowAway={throwAway} />}
       <Hold when={found !== undefined}>
-        <Section title="Chapters and lessons" description="Add a chapter, then its lessons. Press a lesson's title to write it.">
-          <OutlineEditor chapters={chapters} onChange={changeChapters} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} startFolded={startFolded} onFold={keepFolded} />
-        </Section>
-        <Section title="About the course">
-          <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />
-        </Section>
+        <Split
+          side={
+            <Section title="About the course">
+              <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />
+            </Section>
+          }
+        >
+          <Section title="Chapters and lessons" description="Add a chapter, then its lessons. Press a lesson's title to write it.">
+            <OutlineEditor chapters={chapters} onChange={changeChapters} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} startFolded={startFolded} onFold={keepFolded} />
+          </Section>
+        </Split>
         {!published && !course.takenOff && missing && (
           <Alert title="Before you can publish">
             The course still needs {missing}.

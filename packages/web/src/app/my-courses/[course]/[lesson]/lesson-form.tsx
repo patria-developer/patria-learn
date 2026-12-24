@@ -171,7 +171,7 @@ export function LessonForm({ memberId, course, lesson, eyebrow, chapter, previou
           )}
         </FormBar>
       </Hold>
-      {(previous || next) && <LessonNav previous={previous} next={next} />}
+      {(previous || next) && <LessonNav quiet previous={previous} next={next} />}
       <LeaveGuard
         ask={() => saver.unsaved && stuck}
         description={leaving(published)}

@@ -37,6 +37,26 @@ test("a member who isn't an admin is refused, and nobody signed in is asked to",
   await isSound(page, errors.filter((error) => !error.includes("403")));
 });
 
+test("an admin finds a published course by its title or its author", async ({ page }) => {
+  await signIn(page, "Admin Sari", "/admin");
+  const box = page.getByRole("searchbox", { name: "Search title or author" });
+  await box.fill("rina grid");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/admin\?q=rina(\+|%20)grid$/);
+  await expect(page.getByRole("list", { name: "Newest courses" }).getByRole("heading")).toHaveText([course]);
+  const [newest, topics] = [(await page.getByRole("list", { name: "Newest courses" }).boundingBox())!, (await page.getByRole("list", { name: "Topics" }).boundingBox())!];
+  expect(newest.x + newest.width).toBeLessThan(topics.x);
+  await isSound(page, errors);
+  await box.fill("zzzz");
+  await box.press("Enter");
+  await expect(page.getByRole("heading", { name: "No published course matches “zzzz”" })).toBeVisible();
+  await page.getByRole("link", { name: "Clear search" }).click();
+  await expect(item(page, "Newest courses", course)).toBeVisible();
+  // Another page keeps the words.
+  await page.goto("/admin?q=e");
+  await expect(page.getByRole("navigation", { name: "Pages of the newest courses" }).getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/admin?q=e&page=2");
+});
+
 test("nobody, a member and another site change nothing through /api/admin", async ({ page, browser, baseURL, request }) => {
   const origin = new URL(baseURL!).origin;
   await signIn(page, "Admin Sari");
@@ -46,7 +66,7 @@ test("nobody, a member and another site change nothing through /api/admin", asyn
   await rina.goto("/my-courses");
   const off = await numberIn(rina, "My courses", "Learn all of CSS in one hour");
   await page.goto("/");
-  const topic = Number(new URL((await filter(page).filter({ hasText: /^Backend$/ }).getAttribute("href"))!, origin).searchParams.get("topic"));
+  const topic = Number(new URL((await filter(page).filter({ hasText: /^Backend/ }).getAttribute("href"))!, origin).searchParams.get("topic"));
   const calls = [
     ["put", `/api/admin/courses/${published}/taken-off`],
     ["delete", `/api/admin/courses/${off}/taken-off`],
@@ -122,7 +142,8 @@ test("topics an admin changes are changed in the catalog's filter", async ({ pag
   const reader = await visitor(browser, baseURL);
   const readerSees = async () => {
     await reader.goto("/");
-    return filter(reader).allTextContents();
+    // Without the number of courses behind each name.
+    return (await filter(reader).allTextContents()).map((topic) => topic.replace(/\d+$/, ""));
   };
   const add = async (name: string) => {
     await page.getByLabel("New topic").fill(name);
@@ -225,6 +246,13 @@ test("a long list of courses that were taken off has pages, and turning one leav
     expect(await newest()).toEqual(before);
     await expect(page.getByRole("heading", { name: "Taken off by an admin" })).toBeInViewport();
     await isSound(page, errors);
+    // Searching the newest courses, and clearing that, leaves this list where it is too.
+    await page.getByRole("searchbox", { name: "Search title or author" }).fill("zzzz");
+    await page.getByRole("searchbox", { name: "Search title or author" }).press("Enter");
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ off: "3", q: "zzzz" });
+    await page.getByRole("link", { name: "Clear search" }).click();
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ off: "3" });
+    expect((await titles())[0]).toBe("Many taken off 1");
   } finally {
     run("DELETE FROM courses WHERE title LIKE 'Many taken off %'");
   }

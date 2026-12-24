@@ -52,7 +52,8 @@ export function CourseCard({ title, href, description, topic, level, status, aut
             )}
           </div>
         )}
-        <Title className="line-clamp-2 text-lg leading-tight">
+        {/* The box that cuts off a long text is a little higher than its lines, or it also cuts the accent of an "É". */}
+        <Title className="-mt-[0.1em] line-clamp-2 pt-[0.1em] text-lg leading-tight">
           <Link href={href} className="outline-none after:absolute after:inset-0">
             {title}
           </Link>
@@ -62,7 +63,7 @@ export function CourseCard({ title, href, description, topic, level, status, aut
           <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
             {author && <Avatar name={author.name} src={author.image} size="sm" decorative />}
             {/* Only the name gives way, so the number of lessons is always there. */}
-            <span className="flex min-w-0 whitespace-pre [&>bdi]:truncate">{byline}</span>
+            <span className="flex min-w-0 whitespace-pre [&>bdi]:-my-[0.1em] [&>bdi]:truncate [&>bdi]:py-[0.1em]">{byline}</span>
           </div>
         )}
       </div>

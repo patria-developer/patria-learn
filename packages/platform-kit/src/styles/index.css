@@ -7,10 +7,6 @@
 /* Only the kit writes class names, so only the kit is searched for them. */
 @source "../";
 
-/* On a page that is a SidebarLayout, which runs edge to edge. Only a direct child of <body>
-   counts, so the preview of one inside /kit leaves the site's own header alone. */
-@custom-variant with-sidebar (body:has(> [data-sidebar-layout]) &);
-
 @theme inline {
   /* Tailwind's own palette is off: every color is a token. */
   --color-*: initial;

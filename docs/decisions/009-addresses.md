@@ -14,4 +14,5 @@
 
 1. Make every address with `packages/web/src/address.ts`. Never put one together by hand.
 2. Send people on with a temporary redirect, never a permanent one. Browsers remember a permanent one. After renaming a course and then naming it back, the two would send the reader in circles.
-3. The topic filter uses the topic's number, `/?topic=2`, for the same reason: an admin can rename a topic.
+3. The topic filter uses the topic's number, `/?topic=2`, for the same reason: an admin can rename a topic. The levels are fixed, so they are words: `/?level=beginner`.
+4. A filtered list and its pages are addresses that last. A search and an order are not: for search engines, their one address is the same list without them.

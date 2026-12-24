@@ -10,9 +10,7 @@ export type ListItem = {
   badges?: ReactNode;
   /** A short line under the title: who and when. */
   meta?: string;
-  /** Text links under that line. */
-  links?: ReactNode;
-  /** Buttons at the right end. On a phone they come below. */
+  /** Buttons or links at the right end. Without room for them there they come below. */
   actions?: ReactNode;
 };
 
@@ -28,9 +26,9 @@ export type ItemListProps = {
 export function ItemList({ label, items, headingLevel = 3 }: ItemListProps) {
   const Title = `h${headingLevel}` as const;
   return (
-    <ul aria-label={label} className="flex min-w-0 flex-col divide-y rounded-lg border bg-card text-card-foreground">
+    <ul aria-label={label} className="@container flex min-w-0 flex-col divide-y rounded-lg border bg-card text-card-foreground">
       {items.map((item) => (
-        <li key={item.id} className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <li key={item.id} className="flex min-w-0 flex-col gap-3 px-4 py-3.5 @md:flex-row @md:items-center @md:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
               <Title className="min-w-0 text-[1rem] leading-snug wrap-anywhere">
@@ -45,10 +43,9 @@ export function ItemList({ label, items, headingLevel = 3 }: ItemListProps) {
               {item.badges}
             </div>
             {item.meta && <p className="text-sm text-muted-foreground wrap-anywhere">{item.meta}</p>}
-            {item.links && <div className="flex flex-wrap gap-x-4 text-sm">{item.links}</div>}
           </div>
           {item.actions && (
-            <div role="group" aria-label={item.title} className="flex min-w-0 shrink-0 flex-col gap-1.5 sm:max-w-[45%] sm:items-end">
+            <div role="group" aria-label={item.title} className="flex min-w-0 shrink-0 flex-col gap-1.5 @md:max-w-[50%] @md:items-end">
               <div className="flex flex-wrap items-center gap-2">{item.actions}</div>
             </div>
           )}

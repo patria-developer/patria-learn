@@ -104,8 +104,8 @@ Rules:
 
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
 - A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
-- The catalog shows the newest published course first, 12 a page.
-- Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses.
+- The catalog shows the newest published course first, 12 a page. It can also sort them by title or by the number of lessons.
+- Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses. The filters count them in a second question, at the same time.
 - A card shows the course's `author_name`, a copy of the member's name. When a member signs in with a new name, the copies change too.
 - On your PC, `bun run sample` puts "Intro to Git" and the made-up courses of `packages/web/sample-data.sql` into an empty database.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).
@@ -132,7 +132,7 @@ State: built. A public page reads only published courses, an author only their o
 
 | Address | Page | State |
 |---|---|---|
-| `/` | Catalog. `?topic=` takes a topic's number, `?q=` searches, `?page=` turns pages | Built |
+| `/` | Catalog. `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/sign-in` | Sign in with Google. `?next=` says where to go afterwards | Built |
 | `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer | Built |
@@ -141,8 +141,8 @@ State: built. A public page reads only published courses, an author only their o
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
-| `/my-courses` | A member's courses, the last changed first. Nobody signed in goes to `/sign-in` first | Built |
-| `/admin` | Newest courses, the ones an admin took off, and the topic list. A member who isn't an admin gets status 403 | Built |
+| `/my-courses` | A member's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first | Built |
+| `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
 | `/my-courses/new` | A new course. Members only, hidden from search engines, as is all of `/my-courses` | Built |
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
@@ -152,7 +152,7 @@ State: built. A public page reads only published courses, an author only their o
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/published` | Make, save, delete, publish and unpublish. Only for the site's own pages | Built |
 
-Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic and a page of the catalog have their own, and a search has the catalog's. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
+Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 
 Only the numbers find the page, so a link keeps working after a rename. [Decision 9](decisions/009-addresses.md)
 

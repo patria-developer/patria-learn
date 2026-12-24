@@ -16,7 +16,6 @@ export type SidebarLayoutProps = {
 export function SidebarLayout({ sidebar, sidebarLabel = "All lessons", children }: SidebarLayoutProps) {
   return (
     // The rows keep the folded sidebar short on a phone, also when the page is short.
-    // The header and footer look for this to line up with it.
     <div data-sidebar-layout="" className="grid w-full flex-1 grid-cols-1 grid-rows-[auto_1fr] md:grid-cols-[16.25rem_minmax(0,1fr)] md:grid-rows-1 print:block">
       <section aria-label={sidebarLabel} className="min-w-0 border-b bg-muted px-3 py-2 md:contain-size md:border-r md:border-b-0 md:p-0 print:hidden">
         {/* A way past the list of lessons for a keyboard. Inside a landmark, as all of a page should be. */}
