@@ -33,7 +33,7 @@ test("chapters fold, so the rest of the page is near, and stay folded after a vi
   const id = course(30, 100);
   await page.goto(`/my-courses/${id}`);
   // What comes after the chapters. The fields about the course stand beside them, or below on a small screen.
-  const top = () => page.getByRole("button", { name: "Delete course" }).evaluate((field) => field.getBoundingClientRect().top + scrollY);
+  const top = () => page.getByRole("textbox", { name: "New chapter" }).evaluate((field) => field.getBoundingClientRect().top + scrollY);
   const before = await top();
   const [chapter, title] = [(await part(page, 1).boundingBox())!, (await page.getByRole("textbox", { name: "Title", exact: true }).boundingBox())!];
   expect(chapter.x + chapter.width).toBeLessThan(title.x);
@@ -111,10 +111,9 @@ test("without a mouse, a folded chapter opens for the lesson that goes into it",
   expect(await folds(page)).toEqual([true, true, false]);
   await page.keyboard.press("Escape");
   expect(await folds(page)).toEqual([true, false, false]);
-  // From the menu, and the focus goes along.
-  await page.getByRole("button", { name: "Options for lesson “Step 4”" }).click();
-  await page.getByRole("menuitem", { name: "Move down" }).click();
-  await expect(page.getByRole("button", { name: "Options for lesson “Step 4”" })).toBeFocused();
+  // By the button of its row, and the focus goes along.
+  await page.getByRole("button", { name: "Move lesson “Step 4” down" }).click();
+  await expect(page.getByRole("button", { name: "Move lesson “Step 4” down" })).toBeFocused();
   expect(await folds(page)).toEqual([true, true, false]);
   await expect.poll(() => lessonsOf(id, 2), { timeout: 20_000 }).toBe("Step 4, Step 2, Step 5");
 });
@@ -155,7 +154,11 @@ test("a new chapter that is folded before it is saved is still folded after a vi
   expect(await folds(page)).toEqual([true, false]);
 });
 
+/** On a wide screen the bar stands beside the page. */
+const narrower = { width: 1100, height: 720 };
+
 test("pressing a handle next to the bar at the bottom doesn't move the page", async ({ page }) => {
+  await page.setViewportSize(narrower);
   await page.goto(`/my-courses/${course(3, 12)}`, { waitUntil: "networkidle" });
   const field = page.getByRole("textbox", { name: "New lesson in chapter “Part 1”" });
   await field.pressSequentially("a");
@@ -203,8 +206,7 @@ for (const [kind, title] of [["lesson", "Step 2"], ["chapter", "Part 2"]] as con
     await page.mouse.up();
     await saved(page);
     // The list still works.
-    await page.getByRole("button", { name: "Options for lesson “Step 1”" }).click();
-    await page.getByRole("menuitem", { name: "Move down" }).click();
+    await page.getByRole("button", { name: "Move lesson “Step 1” down" }).click();
     await expect.poll(() => lessonsOf(id, 1)).toBe("Step 4, Step 1, Step 7");
   });
 
@@ -218,8 +220,7 @@ for (const [kind, title] of [["lesson", "Step 2"], ["chapter", "Part 2"]] as con
     await expect(page.locator("[data-drop]")).toHaveCount(0);
 
     const other = kind === "lesson" ? "Step 3" : "Part 3";
-    await page.getByRole("button", { name: `Options for ${kind} “${other}”` }).click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page.getByRole("button", { name: `Delete ${kind} “${other}”` }).click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await takenAway(page, id, kind, other);
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -230,8 +231,7 @@ for (const [kind, title] of [["lesson", "Step 2"], ["chapter", "Part 2"]] as con
 test("the question before deleting a chapter counts the lessons that another tab adds meanwhile", async ({ page }) => {
   const id = course(2, 2);
   await page.goto(`/my-courses/${id}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Options for chapter “Part 2”" }).click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete chapter “Part 2”" }).click();
   const question = page.getByRole("alertdialog");
   await expect(question).toContainText("1 lesson");
   run(`INSERT INTO lessons (chapter_id, title, position, body) SELECT id, 'Added elsewhere', 9, '{"type":"doc","content":[]}' FROM chapters WHERE course_id = ${id} AND title = 'Part 2'; UPDATE courses SET revision = revision + 1 WHERE id = ${id}`);
@@ -240,12 +240,16 @@ test("the question before deleting a chapter counts the lessons that another tab
 });
 
 test("the bar at the bottom is as wide on both sides, also with large letters", async ({ page }) => {
+  await page.setViewportSize(narrower);
   await page.goto(`/my-courses/${course(1, 1)}`, { waitUntil: "networkidle" });
   for (const size of ["100%", "200%"]) {
     const over = await page.evaluate((size) => {
       document.documentElement.style.fontSize = size;
       const bar = document.querySelector("[data-form-bar]")!;
-      const [outer, inner] = [bar.getBoundingClientRect(), bar.parentElement!.getBoundingClientRect()];
+      let around = bar.parentElement!;
+      // A box that only groups has no size of its own.
+      while (getComputedStyle(around).display === "contents") around = around.parentElement!;
+      const [outer, inner] = [bar.getBoundingClientRect(), around.getBoundingClientRect()];
       return [inner.left - outer.left, outer.right - inner.right].map(Math.round);
     }, size);
     expect(over[0], size).toBeGreaterThanOrEqual(6);

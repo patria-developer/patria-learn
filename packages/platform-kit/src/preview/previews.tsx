@@ -31,6 +31,15 @@ import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
+import { MyCourseRows } from "#parts/my-course-rows";
+import { CourseSketch } from "#parts/course-sketch";
+import { CourseState } from "#parts/course-state";
+import { CoverMark } from "#parts/cover-mark";
+import { Desk } from "#parts/desk";
+import { DoneNote } from "#parts/done-note";
+import { Invitation } from "#parts/invitation";
+import { MovesBetweenPages } from "#parts/moves-between-pages";
+import { ProblemList } from "#parts/problem-list";
 import { Field } from "#parts/field";
 import { FilterBar } from "#parts/filter-bar";
 import { FrontTable } from "#parts/front-table";
@@ -230,7 +239,7 @@ const sampleOutline: OutlineChapter[] = [
     lessons: [
       { key: "1", title: "What Git is", href: HERE },
       { key: "2", title: "Your first commit", href: HERE },
-      { key: "3", title: LONG, note: "Empty, so readers don't see it" },
+      { key: "3", title: LONG, note: "Empty, readers don't see it", empty: true, href: HERE },
     ],
   },
   { key: "2", title: "Working with others", lessons: [{ key: "4", title: "Branches", href: HERE }] },
@@ -524,6 +533,92 @@ export const previews: Record<string, ComponentType> = {
         <Button variant="primary">Save changes</Button>
       </FormBar>
     </Stack>
+  ),
+
+  "my-course-rows": () => {
+    const named = useNamed();
+    return (
+      <MyCourseRows
+        label={named("Courses")}
+        headingLevel={3}
+        items={[
+          { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
+          { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
+          { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
+          { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
+        ]}
+      />
+    );
+  },
+
+  "course-sketch": () => (
+    <Row>
+      <CourseSketch title="Your course" faint author="Rina Wulandari" />
+      <CourseSketch title={LONG} description="What this course is about, in a sentence or two." author="Rina Wulandari" lessonCount={3} picture={{ src: PICTURE, across: 50, down: 50, zoom: 1 }} />
+    </Row>
+  ),
+
+  "course-state": () => (
+    <Row>
+      <CourseState state="draft" />
+      <CourseState state="published" />
+      <CourseState state="unpublished" />
+      <CourseState state="taken-off" />
+    </Row>
+  ),
+
+  "cover-mark": () => (
+    <Row>
+      {coverKinds.map((kind) => (
+        <CoverMark key={kind} title="Intro to Git" cover={kind} />
+      ))}
+      <CoverMark title="Intro to Git" picture={{ src: PICTURE, across: 50, down: 50, zoom: 2 }} />
+    </Row>
+  ),
+
+  desk: () => (
+    <Desk
+      outline={<Text>The work itself.</Text>}
+      about={<Text>What is said about it.</Text>}
+      bar={
+        <FormBar beside>
+          <SaveState state="saved">Saved</SaveState>
+          <Button variant="primary">Publish</Button>
+        </FormBar>
+      }
+      foot={<Button variant="destructive">Delete course</Button>}
+    />
+  ),
+
+  "done-note": () => (
+    <DoneNote text="Published. It is on the catalog now.">
+      <TextLink href={HERE}>See what readers see</TextLink>
+    </DoneNote>
+  ),
+
+  invitation: () => (
+    <Invitation
+      title="You have not written a course yet"
+      description="A course starts with a title. You can publish it as soon as one lesson has text."
+      action={<Button variant="primary">Write a course</Button>}
+      aside={<CourseSketch title="Your first course" faint author="Rina Wulandari" />}
+    />
+  ),
+
+  "moves-between-pages": () => (
+    <MovesBetweenPages name={`kit-${useId().replace(/[^a-z0-9]/gi, "")}`}>
+      <Text>It moves to its place on the next page.</Text>
+    </MovesBetweenPages>
+  ),
+
+  "problem-list": () => (
+    <ProblemList
+      title="Before you can publish"
+      items={[
+        { text: "Choose a topic.", find: () => null },
+        { text: "Write at least one lesson. Empty lessons are not shown to readers.", find: () => null },
+      ]}
+    />
   ),
 
   "outline-editor": () => (

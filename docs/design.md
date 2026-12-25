@@ -51,10 +51,18 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
-| The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which |
+| The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which. `startAtChapter` puts the cursor in "Chapter title" for a course without chapters, and after a chapter is added it goes to that chapter's "Lesson title". A lesson with `empty` and `href` offers "Write", the first one as the page's main button while no lesson has text. A chapter without lessons is deleted at once; anything with text in it asks first |
+| An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
+| Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
+| A page without anything yet, that asks for the first one | `Invitation` |
+| How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
+| The page on which a course is put together | `Desk`: the outline, what is said about it, and a `FormBar beside`. Three columns from 76rem, two from 56rem with the bar at the bottom, one below |
+| What is missing before something can happen | `ProblemList`. Each line leads to its field |
+| The answer that something worked, next to the button | `DoneNote` |
+| Something that moves from one page to the next, such as a course from its row to its own page | `MovesBetweenPages`, or `moving` on a row of `MyCourseRows`, with the same name on both |
 | Picking a course's cover | `CoverPicker` |
 | Whether the page's changes are saved | `SaveState`, with words that are true. Give it `onRetry` when "Try again" can help |
-| The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen. On the page where a lesson is written, the `end` of `WritingLayout` does this |
+| The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen. With `beside`, from 76rem on it stands beside the page: the buttons, then the `SaveState`. `notes` holds answers above them. On the page where a lesson is written, the `end` of `WritingLayout` does this |
 
 ## Buttons
 
@@ -67,7 +75,7 @@ A button that sends something takes `loading` all the time, also while it is fal
 Movement shows what changed and where it went. It is quick, and off for people who turned movement off: then everything changes at once, and the dots stand still. The rules are in `styles/index.css`.
 
 - **Between pages** the old page fades into the new one (0.18 s), and the header and footer stand still. A page loaded in full does it by the `@view-transition` rule. A link within the site does it by React's `ViewTransition`, which `app/page-movement.tsx` puts around the page: only another path counts, so a search, a save or a refresh moves nothing. The browser's Back and Forward don't animate. A page at the site's own address that a form or link leads to needs the `@view-transition` rule too, or the browser writes an error to its console: the practice sign-in page has it for that reason.
-- **What is on both pages moves to its new place** when both give it the same `view-transition-name`: `course-<id>` on a course's cover, `outline` on the list of lessons. A name may be on a page only once, or the whole page changes without movement.
+- **What is on both pages moves to its new place** when both give it the same `view-transition-name`: `course-<id>` on a course's cover, `my-<id>` on an author's course, `outline` on the list of lessons. A name may be on a page only once, or the whole page changes without movement.
 - **A dialog** rises 8 px and fades in (0.18 s).
 
 ## The header

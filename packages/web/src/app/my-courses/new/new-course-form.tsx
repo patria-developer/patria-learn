@@ -1,24 +1,32 @@
 "use client";
 
 import { Alert } from "@patria/platform-kit/parts/alert";
+import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { Button } from "@patria/platform-kit/parts/button";
+import { CourseSketch } from "@patria/platform-kit/parts/course-sketch";
+import { Field } from "@patria/platform-kit/parts/field";
 import { Form } from "@patria/platform-kit/parts/form";
+import { Input } from "@patria/platform-kit/parts/input";
+import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { Row } from "@patria/platform-kit/parts/row";
+import { Split } from "@patria/platform-kit/parts/split";
+import { Stack } from "@patria/platform-kit/parts/stack";
+import { Text } from "@patria/platform-kit/parts/text";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { change } from "@/change";
+import { limits } from "@/limits";
 import { cleanLine } from "@/text";
 import { findUnsaved, forgetUnsaved, keepUnsaved } from "@/unsaved";
-import { DetailFields, type Details, type Topic } from "../fields";
-import { createNo, needs } from "../words";
+import { beforeReaders, createNo } from "../words";
 
-/** Where the tab keeps the form until the course is made. */
+/** Where the tab keeps what is typed until the course is made. */
 const path = "/api/my-courses/new";
-const blank: Details = { title: "", description: "", level: "Beginner", topicId: 0, cover: "indigo" };
 
-export function NewCourseForm({ memberId, topics }: { memberId: string; topics: Topic[] }) {
+/** Starts a course with its title. Everything else is on the course's own page, which opens next. */
+export function NewCourseForm({ memberId, author }: { memberId: string; author: string }) {
   const router = useRouter();
-  const [details, setDetails] = useState(blank);
+  const [title, setTitle] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -27,26 +35,24 @@ export function NewCourseForm({ memberId, topics }: { memberId: string; topics: 
   // Put back without asking: there is nothing on the server it could replace. Read after the first drawing, because the
   // server doesn't know about it.
   useEffect(() => {
-    const kept = findUnsaved<Details>(memberId, path)?.value;
-    // Its topic may have been hidden or removed meanwhile.
-    if (kept) setDetails({ ...kept, topicId: topics.some((topic) => topic.id === kept.topicId) ? kept.topicId : 0 });
-  }, [memberId]); // eslint-disable-line react-hooks/exhaustive-deps
-  function edit(next: Details) {
-    setDetails(next);
+    const kept = findUnsaved<{ title: string }>(memberId, path)?.value;
+    if (kept) setTitle(kept.title);
+  }, [memberId]);
+  function edit(next: string) {
+    setTitle(next);
+    setProblem(undefined);
     // A form that says nothing again has nothing to keep, or signing out would ask about it.
-    const nothing = !next.title.trim() && !next.description.trim() && next.level === blank.level && next.topicId === blank.topicId && next.cover === blank.cover;
-    if (nothing) forgetUnsaved(memberId, path);
-    else keepUnsaved(memberId, path, { value: next, revision: 0 });
+    if (!next.trim()) forgetUnsaved(memberId, path);
+    else keepUnsaved(memberId, path, { value: { title: next }, revision: 0 });
   }
-  const errors = tried ? { title: cleanLine(details.title) ? undefined : needs.title, topic: details.topicId ? undefined : needs.topic } : {};
 
   async function create() {
     setTried(true);
-    if (sent.current || !cleanLine(details.title) || !details.topicId) return;
+    if (sent.current || !cleanLine(title)) return;
     sent.current = true;
     setBusy(true);
     setProblem(undefined);
-    const answer = await change<{ course: { id: number } }>("POST", "/api/my-courses", details);
+    const answer = await change<{ course: { id: number } }>("POST", "/api/my-courses", { title });
     if (answer.ok) {
       forgetUnsaved(memberId, path);
       // Replaced, so Back doesn't show the form of a course that is made.
@@ -57,16 +63,32 @@ export function NewCourseForm({ memberId, topics }: { memberId: string; topics: 
     setProblem(createNo(answer.why));
   }
 
+  const left = limits.title - title.length;
   return (
-    <Form onSubmit={() => void create()}>
-      <DetailFields value={details} onChange={edit} topics={topics} errors={errors} />
-      {(errors.title || errors.topic) && <Alert tone="danger" title="Not created yet">{[errors.title, errors.topic].filter(Boolean).join(" ")}</Alert>}
-      {problem && <Alert tone="danger" title={problem} />}
-      <Row>
-        <Button type="submit" variant="primary" loading={busy} busyLabel="Creating course">
-          Create course
-        </Button>
-      </Row>
-    </Form>
+    <Split
+      side={
+        <Stack gap="sm">
+          <Text size="sm" tone="muted">
+            In the catalog
+          </Text>
+          <CourseSketch title={cleanLine(title) || "Your course"} faint={!cleanLine(title)} author={author} headingLevel={2} />
+        </Stack>
+      }
+    >
+      <Stack gap="lg">
+        <PageHeader above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: "New course" }]} />} title="Write a course" />
+        <Form onSubmit={() => void create()}>
+          <Field label="What is your course called?" error={tried && !cleanLine(title) ? beforeReaders.title : undefined} count={left <= 20 ? `${left} ${left === 1 ? "letter" : "letters"} left` : undefined}>
+            <Input large value={title} maxLength={limits.title} onValueChange={edit} autoComplete="off" autoFocus />
+          </Field>
+          {problem && <Alert tone="danger" title={problem} />}
+          <Row>
+            <Button type="submit" variant="primary" loading={busy} busyLabel="Starting the course">
+              Start the course
+            </Button>
+          </Row>
+        </Form>
+      </Stack>
+    </Split>
   );
 }

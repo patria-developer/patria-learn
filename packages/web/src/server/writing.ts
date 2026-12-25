@@ -56,13 +56,17 @@ function valid<Shape extends z.ZodType>(shape: Shape, value: unknown): z.output<
 
 const id = z.int().positive().max(2_147_483_647);
 const title = z.string().transform(cleanLine).pipe(z.string().min(1).max(limits.title));
+/** No topic is `null` or nothing. Only a course that has none yet can be saved without one. */
+const topic = id.nullish().transform((number) => number ?? null);
 const details = z.object({
   title,
   description: z.string().transform(cleanLine).pipe(z.string().max(limits.description)),
   level: z.enum(courses.level.enumValues),
-  topicId: id,
+  topicId: topic,
   cover: z.enum(coverKinds),
 });
+/** A new course needs only its title. The rest is picked on the course's own page. */
+const started = details.extend({ description: details.shape.description.default(""), level: details.shape.level.default("Beginner"), cover: details.shape.cover.default("indigo") });
 const outline = z
   .array(z.object({ id: id.optional(), title, lessons: z.array(z.object({ id: id.optional(), title })) }))
   .max(limits.chaptersPerCourse)
@@ -79,6 +83,7 @@ const coverChoice = z.object({
 
 export type CoverChoice = z.input<typeof coverChoice>;
 export type CourseDetails = z.input<typeof details>;
+export type NewCourse = z.input<typeof started>;
 export type Outline = z.input<typeof outline>;
 export type Saving = z.input<typeof saving>;
 
@@ -128,10 +133,10 @@ async function pickable(tx: Tx, topicId: number) {
 }
 
 /** Makes a draft. */
-export const createCourse = (member: Member, input: CourseDetails) =>
+export const createCourse = (member: Member, input: NewCourse) =>
   change(async (tx) => {
-    const about = valid(details, input);
-    await pickable(tx, about.topicId);
+    const about = valid(started, input);
+    if (about.topicId !== null) await pickable(tx, about.topicId);
     // One after the other, or two at the same moment would both count the same courses.
     await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("update");
     const [mine] = await tx.select({ total: count() }).from(courses).where(isMine(member));
@@ -187,7 +192,11 @@ export const saveCourse = (member: Member, courseId: number, input: Saving & { d
     if (course.revision !== revision) throw new Refused("changed");
     const about = valid(details, input.details);
     const wanted = valid(outline, input.outline);
-    if (about.topicId !== course.topicId) await pickable(tx, about.topicId);
+    if (about.topicId !== course.topicId) {
+      // A topic that was picked can be changed, not taken away.
+      if (about.topicId === null) throw new Refused("invalid");
+      await pickable(tx, about.topicId);
+    }
 
     const now = await outlineOf(tx, course.id);
     const oldChapters = new Map(now.map((chapter) => [chapter.id, chapter]));
@@ -300,6 +309,7 @@ export const publish = (member: Member, courseId: number) =>
   change(async (tx) => {
     const course = await take(tx, member, courseId);
     if (!mayPublish(course)) throw new Refused("taken-off");
+    if (course.topicId === null) throw new Refused("nothing-to-read");
     await staysReadable(tx, { ...course, status: "published" });
     await tx.update(courses).set({ status: "published", publishedAt: course.publishedAt ?? new Date() }).where(eq(courses.id, course.id));
     return {};

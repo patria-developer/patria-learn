@@ -93,7 +93,8 @@ export const courses = pgTable(
     title: text().notNull(),
     description: text().notNull().default(""),
     level: text({ enum: ["Beginner", "Intermediate", "Advanced"] }).notNull(),
-    topicId: integer("topic_id").notNull().references(() => topics.id),
+    /** Empty while the author of a draft hasn't picked one. */
+    topicId: integer("topic_id").references(() => topics.id),
     /** One of the kit's covers. A name the kit doesn't know shows the first one. */
     cover: text().notNull().default("indigo"),
     /**
@@ -128,6 +129,7 @@ export const courses = pgTable(
     check("courses_level_known", sql`${table.level} in ('Beginner', 'Intermediate', 'Advanced')`),
     check("courses_status_known", sql`${table.status} in ('draft', 'published', 'unpublished')`),
     check("courses_taken_off_not_published", sql`${table.takenOffAt} is null or ${table.status} <> 'published'`),
+    check("courses_published_has_topic", sql`${table.status} <> 'published' or ${table.topicId} is not null`),
     check("courses_published_has_date", sql`${table.status} <> 'published' or ${table.publishedAt} is not null`),
   ],
 );

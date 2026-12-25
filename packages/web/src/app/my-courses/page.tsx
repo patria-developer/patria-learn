@@ -1,6 +1,8 @@
-import { Badge, type BadgeTone } from "@patria/platform-kit/parts/badge";
 import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
-import { ItemList } from "@patria/platform-kit/parts/item-list";
+import { MyCourseRows } from "@patria/platform-kit/parts/my-course-rows";
+import { CourseSketch } from "@patria/platform-kit/parts/course-sketch";
+import type { CourseStateKind } from "@patria/platform-kit/parts/course-state";
+import { Invitation } from "@patria/platform-kit/parts/invitation";
 import { Page } from "@patria/platform-kit/parts/page";
 import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
@@ -13,20 +15,21 @@ import { ago } from "@/ago";
 import { limits } from "@/limits";
 import { memberOrSignIn } from "@/server/member";
 import { myCourses } from "@/server/writing";
+import { coverKind } from "../cover";
+import { Said } from "./said";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My courses" };
 
 type Course = Awaited<ReturnType<typeof myCourses>>[number];
 
-type State = "draft" | "published" | "unpublished" | "taken-off";
-const states: Record<State, { word: string; tone: BadgeTone; filter: string }> = {
-  draft: { word: "Draft", tone: "outline", filter: "Drafts" },
-  published: { word: "Published", tone: "primary", filter: "Published" },
-  unpublished: { word: "Unpublished", tone: "muted", filter: "Unpublished" },
-  "taken-off": { word: "Taken off by an admin", tone: "danger", filter: "Taken off" },
+const states: Record<CourseStateKind, { filter: string; none: string }> = {
+  draft: { filter: "Drafts", none: "You have no drafts." },
+  published: { filter: "Published", none: "None of your courses is published." },
+  unpublished: { filter: "Unpublished", none: "None of your courses is unpublished." },
+  "taken-off": { filter: "Taken off", none: "None of your courses was taken off." },
 };
-const stateOf = ({ status, takenOff }: Course): State => (takenOff ? "taken-off" : status);
+const stateOf = ({ status, takenOff }: Course): CourseStateKind => (takenOff ? "taken-off" : status);
 
 export default async function MyCoursesPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
   const show = [(await searchParams).show].flat()[0];
@@ -49,7 +52,7 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
   );
 
   return (
-    <Page name="my-courses" width="medium">
+    <Page name="my-courses">
       <PageHeader
         title="My courses"
         description={full ? `You have ${limits.coursesPerMember} courses, the most one member can have. Delete one to write another.` : undefined}
@@ -64,31 +67,32 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
           ))
         }
       />
+      <Said />
       {choices.length > 1 && <QuickFilter label="Show" choices={[{ label: "All", href: path(), count: courses.length, current: !show }, ...choices]} />}
       {shown.length ? (
-        <ItemList
+        <MyCourseRows
           label="My courses"
-          headingLevel={2}
-          items={shown.map((course) => {
-            const { word, tone } = states[stateOf(course)];
-            return {
-              id: course.id,
-              title: course.title,
-              href: `/my-courses/${course.id}`,
-              badges: <Badge tone={tone}>{word}</Badge>,
-              meta: `Changed ${ago(course.updatedAt, now)}`,
-              actions: course.status === "published" && <TextLink href={coursePath(course)}>See what readers see</TextLink>,
-            };
-          })}
+          items={shown.map((course) => ({
+            id: course.id,
+            title: course.title,
+            href: `/my-courses/${course.id}`,
+            state: stateOf(course),
+            changed: `Changed ${ago(course.updatedAt, now)}`,
+            cover: coverKind(course.cover),
+            picture: course.picture ?? undefined,
+            moving: `my-${course.id}`,
+            see: course.status === "published" && <TextLink href={coursePath(course)}>See what readers see</TextLink>,
+          }))}
         />
       ) : courses.length ? (
-        <StateMessage kind="empty" title={`Nothing under “${states[show as State].filter}”`} action={<ButtonLink href={path()}>Show all my courses</ButtonLink>} />
+        <StateMessage kind="empty" title={states[show as CourseStateKind].none} action={<ButtonLink href={path()}>{courses.length === 1 ? "Show all courses" : `Show all ${courses.length} courses`}</ButtonLink>} />
       ) : (
-        <StateMessage
-          kind="empty"
-          title="No courses yet"
-          description="The courses you write show up here: your drafts and the published ones. A draft is seen only by you."
+        <Invitation
+          title="You have not written a course yet"
+          description="A course starts with a title. You can publish it as soon as one lesson has text."
           action={write}
+          // The card beside the invitation is the one their course will be.
+          aside={<CourseSketch title="Your first course" faint author={member.name} />}
         />
       )}
     </Page>

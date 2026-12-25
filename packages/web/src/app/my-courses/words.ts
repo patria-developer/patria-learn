@@ -14,7 +14,7 @@ export type What = "course" | "lesson";
 const signedOut = "You're signed out. Sign in again in a new tab, then come back here.";
 const otherSite = "Not saved. This page was opened at another address than the site's own, so nothing can be changed from it.";
 
-export const takenOff = "An admin took this course off the catalog. You can still change it, but not publish it until an admin allows it.";
+export const takenOff = "An admin took this course off. You can change it, and publish it again after an admin allows it.";
 
 /** Asked before a link leads away from changes that won't save by themselves. */
 export const leaving = (published: boolean) =>
@@ -98,8 +98,18 @@ function no(why: Why, start: string): string {
 }
 
 /** What a course needs before readers get it, as the end of a sentence. */
-export const stillNeeds = ({ description, lesson }: { description: boolean; lesson: boolean }) =>
-  [description && "a short description", lesson && "at least one lesson with something in it"].filter(Boolean).join(", and ");
+export function stillNeeds({ description, topic, lesson }: { description: boolean; topic?: boolean; lesson: boolean }) {
+  const all = [description && "a short description", topic && "a topic", lesson && "at least one lesson with something in it"].filter((each): each is string => Boolean(each));
+  return all.length > 2 ? `${all.slice(0, -1).join(", ")}, and ${all.at(-1)}` : all.join(", and ");
+}
+
+/** The same as lines of their own, when Publish or Save changes is pressed too soon. */
+export const beforeReaders = {
+  title: "Give the course a title.",
+  description: "Add a short description. Readers see it in the catalog.",
+  topic: "Choose a topic.",
+  lesson: "Write at least one lesson. Empty lessons are not shown to readers.",
+};
 /** `needed` is what the page sees missing. It sees nothing when another tab took something away meanwhile. */
 export function publishNo(why: Why, needed: string) {
   if (why !== "nothing-to-read") return no(why, "Not published.");
@@ -119,5 +129,7 @@ export function createNo(why: Why) {
 
 export const needs = {
   title: "Give it a title.",
-  topic: "Pick a topic.",
 };
+
+/** Said once on My courses, after a course was deleted on its own page. */
+export const saidKey = "patria:said";

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import type { PlacedPicture } from "#lib/cover-placing";
 import type { CoverKind } from "#lib/covers";
 import Link from "#lib/link";
-import { CourseCover } from "#parts/course-cover";
+import { CoverMark } from "#parts/cover-mark";
 
 export type CourseRow = {
   id: number;
@@ -15,8 +16,8 @@ export type CourseRow = {
   /** Such as "published 3 days ago". */
   when: string;
   cover?: CoverKind;
-  /** The author's own picture in place of the cover, with where it sits: across and down in percent, zoom 1 to 3. */
-  picture?: { src: string; across: number; down: number; zoom: number };
+  /** The author's own picture in place of the cover. */
+  picture?: PlacedPicture;
   /** The one thing that can be done with it. */
   actions?: ReactNode;
 };
@@ -30,28 +31,6 @@ export type CourseRowsProps = {
   /** Under the list: how many are shown, and a link that shows more. */
   more?: { shown: string; next?: { href: string; label: string } };
 };
-
-function Mark({ cover, picture }: Pick<CourseRow, "cover" | "picture">) {
-  return (
-    <span aria-hidden="true" className="relative block size-11 shrink-0 overflow-hidden rounded-md">
-      {picture ? (
-        <img
-          src={picture.src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover"
-          style={{ objectPosition: `${picture.across}% ${picture.down}%`, transformOrigin: `${picture.across}% ${picture.down}%`, transform: `scale(${picture.zoom})` }}
-        />
-      ) : (
-        // The default cover as it is, three times smaller.
-        <span className="absolute top-0 left-0 block w-[132px] origin-top-left scale-[0.3334]">
-          <CourseCover kind={cover} />
-        </span>
-      )}
-    </span>
-  );
-}
 
 /**
  * Courses as rows: the cover, the title, who wrote it, when, and one button. In a narrow list the facts stand under the
@@ -75,7 +54,7 @@ export function CourseRows({ label, rows, named, more }: CourseRowsProps) {
       <ul ref={list} aria-label={label} className="min-w-0 divide-y border-y empty:hidden">
         {rows.map((row) => (
           <li key={row.id} style={named ? { viewTransitionName: `c-${row.id}` } : undefined} className={`grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 bg-background py-2.5 @[52rem]:gap-4 ${columns}`}>
-            <Mark cover={row.cover} picture={row.picture} />
+            <CoverMark title={row.title} cover={row.cover} picture={row.picture} />
             <div className="min-w-0">
               <h3 className="-my-[0.1em] line-clamp-2 py-[0.1em] text-read leading-snug font-semibold tracking-normal wrap-anywhere">
                 {row.href ? (

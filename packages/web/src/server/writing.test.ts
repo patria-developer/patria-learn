@@ -4,7 +4,8 @@ import { limits } from "../limits";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, images, lessons, members, topics } from "./db/schema";
 import type { Member } from "./permissions";
-import { publishedCourse, publishedLesson } from "./courses";
+import { adminCourses, takeOff } from "./admin";
+import { catalogFront, countPublished, listPublished, moreCourses, publishedCourse, publishedLesson } from "./courses";
 import * as writing from "./writing";
 import { createCourse, deleteCourse, myCourse, myCourses, myLesson, publish, saveCourse, saveCover, saveLesson, unpublish, type CourseDetails, type Outline } from "./writing";
 
@@ -880,6 +881,51 @@ describe("the hardest cases", () => {
     expect((await publishedLesson(course.id, a))!.lesson.body).toEqual(words("body of a"));
     expect(await saveLesson(ana, course.id, a, { ...late, by: "hand" })).toMatchObject({ ok: true });
     expect((await publishedLesson(course.id, a))!.lesson.body).toEqual(words("not for readers yet"));
+  });
+});
+
+describe("a course that has no topic yet", () => {
+  /** Every place that lists or opens courses for somebody who is not the author. */
+  const elsewhere = async (id: number) => ({
+    catalog: (await listPublished()).courses.map((course) => course.id),
+    front: JSON.stringify(await catalogFront()).includes("Only a title"),
+    counted: await countPublished(),
+    found: (await listPublished({ search: "title" })).total,
+    page: await publishedCourse(id),
+    more: await moreCourses(id),
+    admin: (await Promise.all([adminCourses(sari, "published"), adminCourses(sari, "taken-off")])).map(({ courses, found, total }) => [courses.length, found, total]),
+  });
+  const nowhere = { catalog: [], front: false, counted: [], found: 0, page: undefined, more: undefined, admin: [[0, 0, 0], [0, 0, 0]] };
+
+  async function started() {
+    const made = await createCourse(ana, { title: "Only a title" });
+    if (!made.ok) throw new Error(made.why);
+    return made.course.id;
+  }
+
+  test("is its author's to see, and nobody else's", async () => {
+    const id = await started();
+    expect((await myCourses(ana)).map((course) => course.id)).toEqual([id]);
+    expect((await myCourse(ana, id))!.details.topicId).toBeNull();
+    expect(await elsewhere(id)).toEqual(nowhere);
+  });
+
+  test("can't be published, not even past the app", async () => {
+    const id = await started();
+    expect(await save(id, { details: { title: "Only a title", description: "Words", level: "Beginner", topicId: null, cover: "indigo" }, outline: [{ title: "One", lessons: [{ title: "a" }] }] })).toMatchObject({ ok: true });
+    const lesson = (await myCourse(ana, id))!.outline[0]!.lessons[0]!.id;
+    expect(await saveLesson(ana, id, lesson, page())).toMatchObject({ ok: true });
+    expect(await publish(ana, id)).toEqual({ ok: false, why: "nothing-to-read" });
+    await expect(db.update(courses).set({ status: "published", publishedAt: new Date() }).where(eq(courses.id, id))).rejects.toMatchObject({ cause: { constraint: "courses_published_has_topic" } });
+    expect(await elsewhere(id)).toEqual(nowhere);
+  });
+
+  test("a course that was published keeps a topic, also after an admin takes it off", async () => {
+    const course = await seed(ana, { status: "published" });
+    expect(await save(course.id, { details: { ...details, topicId: null } })).toEqual(invalid);
+    expect(await takeOff(sari, course.id)).toBe(true);
+    expect(await save(course.id, { details: { ...details, topicId: null } })).toEqual(invalid);
+    expect((await adminCourses(sari, "taken-off")).courses).toMatchObject([{ id: course.id, topic: { id: backend } }]);
   });
 });
 

@@ -30,6 +30,12 @@ const bar = (page: Page) => page.locator("[data-form-bar]");
 const editor = (page: Page) => page.getByRole("textbox", { name: "Text of the lesson" });
 const lessonTitle = (page: Page) => page.getByRole("textbox", { name: "Lesson title" });
 const saved = (page: Page) => expect(bar(page)).toContainText("Saved", { timeout: 20_000 });
+const courseTitle = (page: Page) => page.getByRole("textbox", { name: "What is your course called?" });
+const start = (page: Page) => page.getByRole("button", { name: "Start the course" });
+const newChapter = (page: Page) => page.getByRole("textbox", { name: "New chapter" });
+const newLesson = (page: Page) => page.getByRole("textbox", { name: /New lesson in chapter/ });
+/** In the head of the course, and again beside the button that published it. */
+const seeReaders = (page: Page) => page.getByRole("link", { name: "See what readers see" }).first();
 
 const courseRow = (id: number) => JSON.parse(run(`SELECT row_to_json(c) FROM courses c WHERE id = ${id}`) || "null") as { title: string; status: string; description: string } | null;
 const lessonRow = (id: number) =>
@@ -59,12 +65,12 @@ async function pickTopic(page: Page) {
 /** Makes a draft with one chapter and its lessons, through the pages. */
 async function draft(page: Page, title: string, lessons = ["First steps"]) {
   await page.goto("/my-courses/new");
-  await page.getByRole("textbox", { name: "Title" }).fill(title);
-  await page.getByRole("textbox", { name: "Short description" }).fill("What you will be able to do.");
-  await pickTopic(page);
-  await page.getByRole("button", { name: "Create course" }).click();
+  await courseTitle(page).fill(title);
+  await start(page).click();
   await expect(page).toHaveURL(/\/my-courses\/\d+$/);
   const id = Number(page.url().split("/").at(-1));
+  await page.getByRole("textbox", { name: "Short description" }).fill("What you will be able to do.");
+  await pickTopic(page);
   await page.getByRole("textbox", { name: "New chapter" }).fill("Getting started");
   await page.getByRole("button", { name: "Add chapter" }).click();
   for (const lesson of lessons) {
@@ -96,7 +102,7 @@ async function published(page: Page, title: string, words = "The first words.") 
   await saved(page);
   await page.goto(course.path);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("link", { name: "See it as readers do" })).toBeVisible();
+  await expect(seeReaders(page)).toBeVisible();
   return { ...course, lessonPath: path, lesson: course.lessons[0]! };
 }
 
@@ -132,41 +138,55 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 
-  await page.getByRole("button", { name: "Create course" }).click();
-  await expect(page.getByRole("main")).toContainText("Give it a title.");
-  await expect(page.getByRole("main")).toContainText("Pick a topic.");
+  await expect(courseTitle(page)).toBeFocused();
+  await start(page).click();
+  await expect(page.getByRole("main")).toContainText("Give the course a title.");
   await sound(page);
 
-  await page.getByRole("textbox", { name: "Title" }).fill(title);
-  await pickTopic(page);
-  await page.getByRole("radio", { name: "Intermediate" }).check();
-  await page.getByRole("radio", { name: "Sky blue" }).check();
+  await courseTitle(page).fill(title);
   // Pressed twice: one course.
-  await page.getByRole("button", { name: "Create course" }).dblclick();
+  await start(page).dblclick();
   await expect(page).toHaveURL(/\/my-courses\/\d+$/);
   await expect(page).toHaveTitle(`${title} · Patria Learn`);
   expect(run(`SELECT count(*) FROM courses WHERE title = ${quoted(title)}`)).toBe("1");
   const id = Number(page.url().split("/").at(-1));
+  // Nothing was made for the author.
+  expect(run(`SELECT count(*) FROM chapters WHERE course_id = ${id}`)).toBe("0");
 
   const main = page.getByRole("main");
   await expect(main).toContainText("Only you can see it.");
-  await expect(main).toContainText("The course still needs a short description, and at least one lesson with something in it.");
-  await expect(page.getByRole("link", { name: "See it as readers do" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(main).toContainText("Not published. The course still needs a short description, and at least one lesson with something in it.");
+  await expect(page.getByRole("link", { name: "See what readers see" })).toHaveCount(0);
 
-  await page.getByRole("textbox", { name: "New chapter" }).fill("Seeds");
-  await page.getByRole("button", { name: "Add chapter" }).click();
-  await page.getByRole("textbox", { name: /New lesson in chapter/ }).fill("Sowing");
-  await page.getByRole("button", { name: "Add lesson" }).click();
-  await page.getByRole("textbox", { name: "Short description" }).fill("Grow your first tomato plant.");
-  await expect(main).toContainText("Empty, so readers don't see it");
+  await expect(newChapter(page)).toBeFocused();
+  await page.keyboard.type("Seeds");
+  await page.keyboard.press("Enter");
+  await expect(newLesson(page)).toBeFocused();
+  await page.keyboard.type("Sowing");
+  await page.keyboard.press("Enter");
+  await expect(newLesson(page)).toBeFocused();
+  await expect(main).toContainText("Empty, readers don't see it");
+  await saved(page);
+
+  // Publishing lists what is missing, and each line leads to its field.
+  const publish = page.getByRole("button", { name: "Publish", exact: true });
+  const missing = page.locator("[data-problems]").getByRole("button");
+  await publish.click();
+  await expect(missing).toHaveText(["Add a short description. Readers see it in the catalog.", "Choose a topic.", "Write at least one lesson. Empty lessons are not shown to readers."]);
+  await sound(page);
+  await missing.filter({ hasText: "Write at least one" }).click();
+  await expect(page.getByRole("link", { name: "Write “Sowing”" })).toBeFocused();
+  await missing.filter({ hasText: "Choose a topic." }).click();
+  await expect(page.getByRole("combobox", { name: "Topic" })).toBeFocused();
+  await pickTopic(page);
+  await missing.filter({ hasText: "Add a short description." }).click();
+  await expect(page.getByRole("textbox", { name: "Short description" })).toBeFocused();
+  await page.keyboard.type("Grow your first tomato plant.");
+  await page.getByRole("radio", { name: "Intermediate" }).check();
   await saved(page);
   // Only what is still missing is named.
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(bar(page)).toContainText("Not published. The course still needs at least one lesson with something in it.");
+  await expect(missing).toHaveText(["Write at least one lesson. Empty lessons are not shown to readers."]);
+  expect(courseRow(id)!.status).toBe("draft");
   await expect(page.getByRole("link", { name: "Sowing", exact: true })).toBeVisible();
-  await sound(page);
 
   await page.getByRole("link", { name: "Sowing", exact: true }).click();
   await expect(page).toHaveTitle(`Sowing · ${title} · Patria Learn`);
@@ -179,11 +199,11 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
 
   await page.getByRole("link", { name: "Back to the course" }).click();
   await expect(page).toHaveURL(new RegExp(`/my-courses/${id}$`));
-  await expect(main).not.toContainText("Empty, so readers don't see it");
+  await expect(main).not.toContainText("Empty, readers don't see it");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(main).toContainText("Anyone can read it.");
   await sound(page);
-  const readerPath = (await page.getByRole("link", { name: "See it as readers do" }).getAttribute("href"))!;
+  const readerPath = (await seeReaders(page).getAttribute("href"))!;
 
   const reader = await visitor(browser, baseURL);
   await reader.page.goto(readerPath);
@@ -216,7 +236,8 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   await expect(page.getByRole("alertdialog")).toContainText(title);
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete course" }).click();
   await expect(page).toHaveURL(/\/my-courses$/);
-  await expect(page.getByRole("main")).not.toContainText(title);
+  await expect(page.getByRole("main")).toContainText(`Deleted “${title}”.`);
+  await expect(page.getByRole("main").getByRole("heading", { name: title })).toHaveCount(0);
   expect(courseRow(id)).toBeNull();
   expect(real()).toEqual([]);
 });
@@ -258,7 +279,7 @@ test("chapters and lessons are dragged to another place, and keep their addresse
 
   await drag(page, handle("lesson", "Alpha"), lessonRow("Gamma"), hasTouch);
   await expect.poll(order, { timeout: 20_000 }).toBe(`Getting started: ${beta}, ${gamma}, ${alpha} | Second: -`);
-  await drag(page, handle("lesson", "Beta"), page.getByText("No lessons in this chapter."), hasTouch);
+  await drag(page, handle("lesson", "Beta"), page.getByText("No lessons yet, so readers don't see this chapter"), hasTouch);
   await expect.poll(order, { timeout: 20_000 }).toBe(`Getting started: ${gamma}, ${alpha} | Second: ${beta}`);
   await drag(page, handle("chapter", "Getting started"), page.getByRole("list", { name: "Chapters" }).locator("> li").last(), hasTouch);
   await expect.poll(order, { timeout: 20_000 }).toBe(`Second: ${beta} | Getting started: ${gamma}, ${alpha}`);
@@ -289,22 +310,23 @@ test("the whole way by keyboard", async ({ page }) => {
   const title = named("Keyboard only");
   await signIn(page, "Rina");
   await press(page, page.getByRole("link", { name: "Write a course" }));
-  await tabTo(page, page.getByRole("textbox", { name: "Title" }));
+  await expect(courseTitle(page)).toBeFocused();
   await page.keyboard.type(title);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/my-courses\/\d+$/);
+
+  await expect(newChapter(page)).toBeFocused();
+  await page.keyboard.type("One");
+  await page.keyboard.press("Enter");
+  await expect(newLesson(page)).toBeFocused();
+  await page.keyboard.type("Only lesson");
+  await page.keyboard.press("Enter");
+  await expect(newLesson(page)).toBeFocused();
   await tabTo(page, page.getByRole("textbox", { name: "Short description" }));
   await page.keyboard.type("Without a mouse.");
   await press(page, page.getByRole("combobox", { name: "Topic" }));
   await expect(page.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await press(page, page.getByRole("button", { name: "Create course" }));
-  await expect(page).toHaveURL(/\/my-courses\/\d+$/);
-
-  await tabTo(page, page.getByRole("textbox", { name: "New chapter" }));
-  await page.keyboard.type("One");
-  await page.keyboard.press("Enter");
-  await tabTo(page, page.getByRole("textbox", { name: /New lesson in chapter/ }));
-  await page.keyboard.type("Only lesson");
   await page.keyboard.press("Enter");
   await saved(page);
   await press(page, page.getByRole("link", { name: "Only lesson", exact: true }));
@@ -420,8 +442,7 @@ test("renamed in one tab, written in another: the new name stays, both ways roun
   // The lesson is open, and renamed in the outline.
   const open = await otherTab(context, path);
   await page.goto(course.path);
-  await page.getByRole("button", { name: "Options for lesson “First steps”" }).click();
-  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("button", { name: "Rename lesson “First steps”" }).click();
   await page.getByRole("textbox", { name: /New title for lesson/ }).fill("Renamed in the outline");
   await page.keyboard.press("Enter");
   await expect.poll(() => lessonRow(lesson)!.title, { timeout: 20_000 }).toBe("Renamed in the outline");
@@ -446,8 +467,7 @@ test("a lesson deleted in another tab: the text stays", async ({ page, context }
   const course = await draft(page, named("Deleted"));
   await page.goto(`${course.path}/${course.lessons[0]}`);
   const outline = await otherTab(context, course.path);
-  await outline.getByRole("button", { name: "Options for lesson “First steps”" }).click();
-  await outline.getByRole("menuitem", { name: "Delete" }).click();
+  await outline.getByRole("button", { name: "Delete lesson “First steps”" }).click();
   await outline.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect.poll(() => lessonRow(course.lessons[0]!), { timeout: 20_000 }).toBeNull();
   await editor(page).click();
@@ -642,7 +662,7 @@ test("taken off by an admin, a hidden topic, and someone who has 50 courses", as
     run(`UPDATE courses SET taken_off_at = now(), status = 'unpublished', topic_id = (SELECT id FROM topics WHERE name = ${quoted(topic)}) WHERE id = ${course.id}`);
     await page.goto(course.path);
     const main = page.getByRole("main");
-    await expect(main).toContainText("An admin took this course off the catalog. You can still change it, but not publish it until an admin allows it.");
+    await expect(main).toContainText("An admin took this course off. You can change it, and publish it again after an admin allows it.");
     await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Topic" })).toContainText(topic);
     await page.getByRole("textbox", { name: "Short description" }).fill("Still mine to change.");
@@ -657,7 +677,7 @@ test("taken off by an admin, a hidden topic, and someone who has 50 courses", as
     SELECT c.title || ' ' || n, c.level, c.topic_id, c.author_name, c.author_id FROM courses c, generate_series(1, 49) n WHERE c.id = ${course.id}`);
   await page.goto("/my-courses/new");
   await expect(page.getByRole("main")).toContainText("You have 50 courses, which is the most one member can have. Delete one to make another.");
-  await expect(page.getByRole("button", { name: "Create course" })).toHaveCount(0);
+  await expect(start(page)).toHaveCount(0);
   await sound(page);
 });
 
@@ -782,7 +802,7 @@ test("a refused Publish or Unpublish leaves the bar once things went well, and s
 
   await description.fill("Fine again.");
   await publish.click();
-  await expect(page.getByRole("link", { name: "See it as readers do" })).toBeVisible();
+  await expect(seeReaders(page)).toBeVisible();
   await page.route(`**/api/my-courses/${course.id}/published`, (route) => route.fulfill({ json: { ok: false, why: "failed" } }));
   await page.getByRole("button", { name: "Unpublish" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }).click();
@@ -797,22 +817,16 @@ test("the new course form keeps what was typed until the course is made", async 
   const title = named("Kept form");
   await page.goto("/my-courses");
   await page.getByRole("main").getByRole("link", { name: "Write a course" }).click();
-  const field = page.getByRole("textbox", { name: "Title" });
-  const description = page.getByRole("textbox", { name: "Short description" });
+  const field = courseTitle(page);
   await field.fill(title);
-  await description.fill("Kept while I look around.");
-  await pickTopic(page);
-  await page.getByRole("radio", { name: "Advanced" }).check();
 
   await page.goBack();
   await page.getByRole("main").getByRole("link", { name: "Write a course" }).click();
   await expect(field).toHaveValue(title);
   await page.reload();
   await expect(field).toHaveValue(title);
-  await expect(description).toHaveValue("Kept while I look around.");
-  await expect(page.getByRole("radio", { name: "Advanced" })).toBeChecked();
 
-  await page.getByRole("button", { name: "Create course" }).click();
+  await start(page).click();
   await expect(page).toHaveURL(/\/my-courses\/\d+$/);
   // Back doesn't show the form again, and a new one starts empty.
   await page.goBack();
@@ -824,12 +838,12 @@ test("the new course form keeps what was typed until the course is made", async 
 test("signing out on the new course form asks first, when something is typed", async ({ page }) => {
   await signIn(page, "Rina");
   await page.goto("/my-courses/new");
-  await page.getByRole("textbox", { name: "Title" }).fill("Not a course yet");
+  await courseTitle(page).fill("Not a course yet");
   await signOut(page);
   const question = page.getByRole("alertdialog");
   await expect(question).toContainText("This tab keeps changes that aren't saved.");
   await question.getByRole("button", { name: "Stay here" }).click();
-  await page.getByRole("textbox", { name: "Title" }).fill("");
+  await courseTitle(page).fill("");
   await signOut(page);
   await expect(account(page)).toHaveCount(0);
 });
@@ -878,12 +892,12 @@ test("by keyboard, the focus goes on to what comes next", async ({ page }) => {
   await page.goto(course.path);
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   await press(page, publish);
-  await expect(page.getByRole("link", { name: "See it as readers do" })).toBeFocused();
+  await expect(bar(page).getByRole("link", { name: "See what readers see" })).toBeFocused();
   await press(page, page.getByRole("button", { name: "Unpublish" }));
   await press(page, page.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }));
   await expect(publish).toBeFocused();
   await press(page, publish);
-  await expect(page.getByRole("link", { name: "See it as readers do" })).toBeFocused();
+  await expect(bar(page).getByRole("link", { name: "See what readers see" })).toBeFocused();
 
   page.on("dialog", (dialog) => void dialog.accept());
   for (const [path, first] of [
@@ -976,7 +990,7 @@ test("signing out elsewhere asks about what other pages left in the tab", async 
   await page.goto(course.lessonPath);
   await page.getByRole("button", { name: "Throw away" }).click();
   await page.goto("/my-courses/new");
-  await page.getByRole("textbox", { name: "Title" }).fill("Half a course");
+  await courseTitle(page).fill("Half a course");
   await myCoursesCrumb(page).click();
   await expect(page).toHaveURL(/\/my-courses$/);
   await signOut(page);
@@ -1157,26 +1171,28 @@ const field = (page: Page, name: string) => page.getByRole("textbox", { name, ex
 test("what is typed before the page's script works is kept: a new course, its page and a lesson", async ({ page }) => {
   await signIn(page, "Rina");
   const title = named("Typed early");
-  let start = await lateScript(page, "/my-courses/new");
-  await field(page, "Title").pressSequentially(title);
-  await field(page, "Short description").pressSequentially("Two\nlines.");
+  let ready = await lateScript(page, "/my-courses/new");
+  await courseTitle(page).pressSequentially(title);
   // Enter would send the form by the browser itself, and that loads the page anew.
-  await field(page, "Title").press("Enter");
-  await expect(page.getByRole("button", { name: "Create course" })).toBeDisabled();
-  await start();
-  await expect(field(page, "Title")).toHaveValue(title);
-  await expect(field(page, "Short description")).toHaveValue("Two lines.");
-  await pickTopic(page);
-  await page.getByRole("button", { name: "Create course" }).click();
+  await courseTitle(page).press("Enter");
+  await expect(start(page)).toBeDisabled();
+  await ready();
+  await expect(courseTitle(page)).toHaveValue(title);
+  await start(page).click();
   await expect(page).toHaveURL(/\/my-courses\/\d+$/);
   const id = Number(page.url().split("/").at(-1));
-  expect(courseRow(id)).toMatchObject({ title, description: "Two lines." });
 
-  start = await lateScript(page, `/my-courses/${id}`);
+  ready = await lateScript(page, `/my-courses/${id}`);
+  await field(page, "Short description").pressSequentially("Two\nlines.");
+  await ready();
+  await expect(field(page, "Short description")).toHaveValue("Two lines.");
+  await expect.poll(() => courseRow(id), { timeout: 20_000 }).toMatchObject({ title, description: "Two lines." });
+
+  ready = await lateScript(page, `/my-courses/${id}`);
   await field(page, "New chapter").fill("Half a chapter");
   await field(page, "Title").fill(`${title}, renamed`);
   await field(page, "Short description").fill("Another one.");
-  await start();
+  await ready();
   await expect.poll(() => courseRow(id), { timeout: 20_000 }).toMatchObject({ title: `${title}, renamed`, description: "Another one." });
   await expect(field(page, "New chapter")).toHaveValue("Half a chapter");
   await page.getByRole("button", { name: "Add chapter" }).click();
@@ -1185,9 +1201,9 @@ test("what is typed before the page's script works is kept: a new course, its pa
   await expect(page.getByRole("link", { name: "First steps", exact: true })).toBeVisible({ timeout: 20_000 });
   const path = (await page.getByRole("link", { name: "First steps", exact: true }).getAttribute("href"))!;
 
-  start = await lateScript(page, path);
+  ready = await lateScript(page, path);
   await lessonTitle(page).fill("Second thoughts");
-  await start();
+  await ready();
   await expect.poll(() => lessonRow(Number(path.split("/").at(-1)))!.title, { timeout: 20_000 }).toBe("Second thoughts");
   expect(real()).toEqual([]);
 });
@@ -1246,14 +1262,11 @@ test("a key that makes React start again loses nothing either, and the cursor st
 test("a new course that this tab still has comes back, also over what is typed early", async ({ page }) => {
   await signIn(page, "Rina");
   await page.goto("/my-courses/new", { waitUntil: "networkidle" });
-  await field(page, "Title").fill("The older title");
-  const start = await lateScript(page, "/my-courses/new", { slowReact: true });
-  await field(page, "Title").fill("Typed early");
-  await field(page, "Short description").fill("Typed early too");
-  await start();
-  await expect(field(page, "Title")).toHaveValue("The older title");
-  // It had no description, so there is nothing to lose.
-  await expect(field(page, "Short description")).toHaveValue("Typed early too");
+  await courseTitle(page).fill("The older title");
+  const ready = await lateScript(page, "/my-courses/new", { slowReact: true });
+  await courseTitle(page).fill("Typed early");
+  await ready();
+  await expect(courseTitle(page)).toHaveValue("The older title");
 });
 
 test("a title typed early isn't sent for a lesson that can't be edited", async ({ page }) => {

@@ -1,19 +1,22 @@
 "use client";
 
 import { Alert } from "@patria/platform-kit/parts/alert";
-import { Badge } from "@patria/platform-kit/parts/badge";
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
 import { ConfirmDialog } from "@patria/platform-kit/parts/confirm-dialog";
+import { CourseState } from "@patria/platform-kit/parts/course-state";
+import { Desk } from "@patria/platform-kit/parts/desk";
+import { DoneNote } from "@patria/platform-kit/parts/done-note";
 import { FormBar } from "@patria/platform-kit/parts/form-bar";
 import { Hold } from "@patria/platform-kit/parts/hold";
+import { MovesBetweenPages } from "@patria/platform-kit/parts/moves-between-pages";
 import { OutlineEditor, type OutlineChapter } from "@patria/platform-kit/parts/outline-editor";
 import { PageHeader } from "@patria/platform-kit/parts/page-header";
-import { Row } from "@patria/platform-kit/parts/row";
+import { ProblemList } from "@patria/platform-kit/parts/problem-list";
 import { SaveState } from "@patria/platform-kit/parts/save-state";
 import { Section } from "@patria/platform-kit/parts/section";
-import { Split } from "@patria/platform-kit/parts/split";
 import { Stack } from "@patria/platform-kit/parts/stack";
+import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { coursePath } from "@/address";
@@ -23,17 +26,18 @@ import { limits } from "@/limits";
 import { cleanLine } from "@/text";
 import { forgetUnsaved, keepUnsaved } from "@/unsaved";
 import type { Details, Topic } from "../fields";
-import { DetailFields } from "../fields";
+import { DetailFields, fieldIds } from "../fields";
 import { FoundOffer } from "../found-offer";
 import { LeaveGuard } from "../leave-guard";
 import { useAskingAgain } from "../use-asking-again";
 import { useSaving } from "../use-saving";
-import { deleteNo, leaving, needs, notAdded, publishNo, saveWords, signingOutLoses, stillNeeds, takenOff, unpublishNo } from "../words";
+import { beforeReaders, deleteNo, leaving, needs, notAdded, publishNo, saidKey, saveWords, signingOutLoses, stillNeeds, takenOff, unpublishNo } from "../words";
 
 type ServerChapter = { id: number; title: string; lessons: { id: number; title: string; empty: boolean }[] };
 type Course = {
   id: number;
-  details: Omit<Details, "topicId"> & { topicId: number };
+  /** A draft has no topic until its author picks one. */
+  details: Omit<Details, "topicId"> & { topicId: number | null };
   outline: ServerChapter[];
   revision: number;
   status: "draft" | "published" | "unpublished";
@@ -45,7 +49,8 @@ type Draft = { details: Details; chapters: OutlineChapter[] };
 type Ids = Map<string, number>;
 /** What goes to the server. A number learned after this was made is still sent, because it's looked up then. */
 type Item = { key: string; title: string; id?: number };
-type Sent = { details: Details; outline: (Item & { lessons: Item[] })[] };
+type SentDetails = Omit<Details, "topicId"> & { topicId: number | null };
+type Sent = { details: SentDetails; outline: (Item & { lessons: Item[] })[] };
 type Saved = { revision: number; outline: { id: number; lessons: { id: number }[] }[] };
 
 /** Which chapters are folded, by course. Kept while the tab is open, so an author who comes back from a lesson finds the list as it was. */
@@ -54,7 +59,7 @@ const foldedHere = new Map<number, string[]>();
 const newKey = () => `new-${Math.random().toString(36).slice(2, 10)}`;
 
 /** From the server, or from what this tab kept. `keys` has the ones in use, by `c` or `l` and the number. Numbers that aren't in `known` are dropped: those rows are new again. */
-function fromSent(value: { details: Details; outline: { id?: number; title: string; lessons: { id?: number; title: string }[] }[] }, known?: { chapters: Set<number>; lessons: Set<number> }, keys?: Map<string, string>) {
+function fromSent(value: { details: SentDetails; outline: { id?: number; title: string; lessons: { id?: number; title: string }[] }[] }, known?: { chapters: Set<number>; lessons: Set<number> }, keys?: Map<string, string>) {
   const ids: Ids = new Map();
   const keyFor = (kind: "c" | "l", id: number | undefined) => {
     if (id === undefined || (known && !known[kind === "c" ? "chapters" : "lessons"].has(id))) return newKey();
@@ -68,7 +73,8 @@ function fromSent(value: { details: Details; outline: { id?: number; title: stri
     title: chapter.title,
     lessons: chapter.lessons.map((lesson) => ({ key: keyFor("l", lesson.id), title: lesson.title })),
   }));
-  return { draft: { details: value.details, chapters }, ids };
+  // On the page "no topic" is 0, and the server is told `null`.
+  return { draft: { details: { ...value.details, topicId: value.details.topicId ?? 0 }, chapters }, ids };
 }
 
 function toSent({ details, chapters }: Draft, ids: Ids): Sent {
@@ -80,7 +86,7 @@ function toSent({ details, chapters }: Draft, ids: Ids): Sent {
       return { id: ids.get(key), title, ...rest };
     },
   });
-  return { details, outline: chapters.map((chapter) => item(chapter.key, chapter.title, { lessons: chapter.lessons.map((lesson) => item(lesson.key, lesson.title, {})) })) };
+  return { details: { ...details, topicId: details.topicId || null }, outline: chapters.map((chapter) => item(chapter.key, chapter.title, { lessons: chapter.lessons.map((lesson) => item(lesson.key, lesson.title, {})) })) };
 }
 
 /** The title each lesson has on the server, by number. */
@@ -113,6 +119,10 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
   const next = useRef<string>(undefined);
   const [busy, setBusy] = useState<"publish" | "save">();
   const [askUnpublish, setAskUnpublish] = useState(false);
+  /** What went well last, until something else happens. */
+  const [done, setDone] = useState<keyof typeof answers>();
+  /** Publish or Save changes was pressed while something was missing. */
+  const [showMissing, setShowMissing] = useState(false);
 
   const [startFolded] = useState(() => foldedHere.get(course.id));
   const folded = useRef(startFolded ?? []);
@@ -160,6 +170,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     setDraft(next);
     setProblem(undefined);
     setHeldBack(false);
+    setDone(undefined);
   }
 
   const askAgain = useAskingAgain({ saver, state, found: found !== undefined, published, typing: half, refusedAsPublished: saving.refusedAsPublished });
@@ -210,7 +221,19 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     focusSoon(() => document.querySelector<HTMLElement>(where));
   }, [course.status]);
 
+  /** Says what is missing instead of doing anything. */
+  function notReady() {
+    setProblem(undefined);
+    setHeldBack(false);
+    setDone(undefined);
+    if (!lacking.length) return false;
+    setShowMissing(true);
+    focusSoon(() => document.querySelector<HTMLElement>("[data-problems]"));
+    return true;
+  }
+
   async function publishNow() {
+    if (notReady()) return;
     setBusy("publish");
     setProblem(undefined);
     setHeldBack(false);
@@ -219,7 +242,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
       return setHeldBack(true);
     }
     setPublishedHere(true);
-    next.current = 'main a[href^="/courses/"]';
+    next.current = '[data-form-bar] a[href^="/courses/"]';
     const answer = await change("PUT", `${path}/published`);
     setBusy(undefined);
     if (!answer.ok) {
@@ -228,23 +251,26 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
       setProblem(publishNo(answer.why, missing));
       // Only these change what the page shows. Signed out, asking again would leave it.
       if (answer.why !== "taken-off") return;
-    }
+    } else setDone("published");
     askAgain();
   }
 
   async function saveChanges() {
+    if (notReady()) return;
     setBusy("save");
-    setProblem(undefined);
     await saver.saveNow();
     setBusy(undefined);
+    if (!saver.unsaved) setDone("saved");
     askAgain();
   }
 
   async function unpublishNow() {
     setProblem(undefined);
+    setDone(undefined);
     const answer = await change("DELETE", `${path}/published`);
     if (!answer.ok) return setProblem(unpublishNo(answer.why));
     setPublishedHere(false);
+    setDone("unpublished");
     // The Publish button, the last one in the bar.
     next.current = "[data-form-bar] button:last-child";
     router.refresh();
@@ -256,6 +282,9 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     if (!answer.ok && answer.why !== "gone") return setProblem(deleteNo(answer.why));
     saver.stop();
     forgetUnsaved(memberId, path);
+    try {
+      sessionStorage.setItem(saidKey, `Deleted “${name}”.`);
+    } catch {}
     router.push("/my-courses");
     router.refresh();
   }
@@ -276,7 +305,8 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
         const id = numbers.get(lesson.key);
         // Its page shows the title, so it has to be the saved one.
         const linked = id !== undefined && savedTitles.get(id) === cleanLine(lesson.title);
-        return { ...lesson, href: linked ? `/my-courses/${course.id}/${id}` : undefined, note: (id === undefined ? true : (empties.get(id) ?? true)) ? "Empty, so readers don't see it" : undefined };
+        const empty = id === undefined ? true : (empties.get(id) ?? true);
+        return { ...lesson, href: linked ? `/my-courses/${course.id}/${id}` : undefined, empty, note: empty ? "Empty, readers don't see it" : undefined };
       }),
     }));
   }, [draft.chapters, numbers, savedTitles, course.outline, course.id]);
@@ -284,9 +314,24 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     folded.current = keys;
     rememberFolded();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const written = chapters.some((chapter) => chapter.lessons.some((lesson) => !lesson.note));
-  const missing = stillNeeds({ description: !cleanLine(details.description), lesson: !written });
+  const written = chapters.some((chapter) => chapter.lessons.some((lesson) => !lesson.empty));
+  const lessons = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
   const titleMissing = !cleanLine(details.title);
+  const lacks = { title: titleMissing, description: !cleanLine(details.description), topic: !details.topicId, lesson: !written };
+  const missing = stillNeeds(lacks);
+  const field = (id: string) => () => document.getElementById(id);
+  const finds: Record<keyof typeof beforeReaders, () => HTMLElement | null> = {
+    title: field(fieldIds.title),
+    description: field(fieldIds.description),
+    topic: field(fieldIds.topic),
+    // The first empty lesson's "Write", or else where a lesson or a chapter is added. A folded one can't be seen.
+    lesson: () => [...document.querySelectorAll<HTMLElement>("[data-write], [data-add-lesson] input, [data-add-chapter] input")].find((each) => each.offsetParent !== null) ?? null,
+  };
+  const lacking = (Object.keys(beforeReaders) as (keyof typeof beforeReaders)[]).filter((what) => lacks[what]).map((what) => ({ text: beforeReaders[what], find: finds[what] }));
+  // Once everything is there, the list is gone until the button is pressed again.
+  useEffect(() => {
+    if (showMissing && !lacking.length) setShowMissing(false);
+  }, [showMissing, lacking.length]);
   const words = saveWords(state, "course", published, published && !openedPublished && !publishedHere && unsaved);
   // Never "Saved" while a title waits to be added.
   const line = half && words.kind === "saved" ? { kind: "unsaved" as const, text: notAdded } : words;
@@ -302,88 +347,98 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     if (half) return { description: `${notAdded} Signing out throws it away.`, changes: false };
   }
   const stopped = state.kind === "problem" && state.final;
-  const label = course.takenOff ? "Taken off" : { draft: "Draft", published: "Published", unpublished: "Unpublished" }[course.status];
+  const at = course.takenOff ? "taken-off" : course.status;
+
+  const readers = coursePath({ id: course.id, title: details.title });
 
   return (
     <Stack gap="lg">
-      <PageHeader
-        above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: cleanLine(details.title) || "Course without a title" }]} />}
-        title={cleanLine(details.title) || "Course without a title"}
-        meta={
-          <>
-            <Badge tone={published ? "primary" : course.takenOff ? "danger" : "muted"}>{label}</Badge>
-            {course.takenOff ? null : published ? "Anyone can read it." : "Only you can see it."}
-          </>
-        }
-        action={
-          published ? (
-            <ButtonLink href={coursePath({ id: course.id, title: details.title })} variant="outline" iconEnd="arrow-right">
-              See it as readers do
-            </ButtonLink>
-          ) : undefined
-        }
-      />
+      <MovesBetweenPages name={`my-${course.id}`}>
+        <PageHeader
+          above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: cleanLine(details.title) || "Course without a title" }]} />}
+          title={cleanLine(details.title) || "Course without a title"}
+          meta={
+            <>
+              <CourseState state={at} />
+              {published ? "Anyone can read it." : course.status === "draft" && !course.takenOff ? "Only you can see it." : "Readers can't open it."}
+              {published && <TextLink href={readers}>See what readers see</TextLink>}
+            </>
+          }
+        />
+      </MovesBetweenPages>
       {course.takenOff && <Alert tone="danger" title={takenOff} />}
       {found && <FoundOffer older={found.older} cost="Chapters and lessons added since then are deleted." onUse={takeBack} onThrowAway={throwAway} />}
       <Hold when={found !== undefined}>
-        <Split
-          side={
+        <Desk
+          outline={
+            <Section title="Chapters and lessons" description={`${count(chapters.length, "chapter")}, ${count(lessons, "lesson")}`}>
+              <OutlineEditor chapters={chapters} onChange={changeChapters} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} startAtChapter startFolded={startFolded} onFold={keepFolded} />
+            </Section>
+          }
+          about={
             <Section title="About the course">
               <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />
             </Section>
           }
-        >
-          <Section title="Chapters and lessons" description="Add a chapter, then its lessons. Press a lesson's title to write it.">
-            <OutlineEditor chapters={chapters} onChange={changeChapters} maxTitle={limits.title} maxChapters={limits.chaptersPerCourse} maxLessons={limits.lessonsPerCourse} newKey={newKey} onHalfTyped={setHalf} startFolded={startFolded} onFold={keepFolded} />
-          </Section>
-        </Split>
-        {!published && !course.takenOff && missing && (
-          <Alert title="Before you can publish">
-            The course still needs {missing}.
-          </Alert>
-        )}
-        <FormBar>
-          {/* What a button was told is said here, where the button is. */}
-          {refusal ? (
-            <SaveState state="problem" onRetry={retry}>{refusal}</SaveState>
-          ) : (
-            <SaveState state={line.kind} byButton={published} onRetry={retry}>
-              {line.text}
-            </SaveState>
-          )}
-          {state.kind === "problem" && state.why === "signed-out" && (
-            <ButtonLink href="/sign-in" newTab>
-              Sign in in a new tab
-            </ButtonLink>
-          )}
-          {stopped && !gone && <Button onClick={() => window.location.reload()}>Reload</Button>}
-          {gone && <ButtonLink href="/my-courses">Go to My courses</ButtonLink>}
-          {published ? (
-            <>
-              <Button onClick={() => setAskUnpublish(true)}>Unpublish</Button>
-              <Button variant="primary" loading={busy === "save"} busyLabel="Saving" disabled={stopped} onClick={() => void saveChanges()}>
-                Save changes
-              </Button>
-            </>
-          ) : (
-            !course.takenOff && (
-              <Button variant="primary" loading={busy === "publish"} busyLabel="Publishing" disabled={stopped} onClick={() => void publishNow()}>
-                Publish
-              </Button>
-            )
-          )}
-        </FormBar>
-        <Row justify="end">
-          <ConfirmDialog
-            trigger={{ label: "Delete course", variant: "destructive" }}
-            title={`Delete “${name}”?`}
-            description="The course, its chapters and all its lessons are deleted. This can't be undone."
-            confirmLabel="Delete course"
-            busyLabel="Deleting"
-            tone="danger"
-            onConfirm={remove}
-          />
-        </Row>
+          bar={
+            <FormBar
+              beside
+              notes={
+                <>
+                  {showMissing && lacking.length > 0 && <ProblemList title={published ? "Before these changes can go live" : "Before you can publish"} items={lacking} />}
+                  <DoneNote text={done && answers[done]}>
+                    {done !== "unpublished" && <TextLink href={readers}>See what readers see</TextLink>}
+                    <TextLink href="/my-courses">Back to my courses</TextLink>
+                  </DoneNote>
+                </>
+              }
+            >
+              {/* What a button was told is said here, where the button is. */}
+              {refusal ? (
+                <SaveState state="problem" onRetry={retry}>
+                  {refusal}
+                </SaveState>
+              ) : (
+                <SaveState state={line.kind} byButton={published} onRetry={retry}>
+                  {line.text}
+                </SaveState>
+              )}
+              {state.kind === "problem" && state.why === "signed-out" && (
+                <ButtonLink href="/sign-in" newTab>
+                  Sign in in a new tab
+                </ButtonLink>
+              )}
+              {stopped && !gone && <Button onClick={() => window.location.reload()}>Reload</Button>}
+              {gone && <ButtonLink href="/my-courses">Go to My courses</ButtonLink>}
+              {published ? (
+                <>
+                  <Button variant="primary" loading={busy === "save"} busyLabel="Saving" disabled={stopped} onClick={() => void saveChanges()}>
+                    Save changes
+                  </Button>
+                  <Button onClick={() => setAskUnpublish(true)}>Unpublish</Button>
+                </>
+              ) : (
+                !course.takenOff && (
+                  // While no lesson has text, writing one is the page's main thing.
+                  <Button variant={written ? "primary" : "outline"} loading={busy === "publish"} busyLabel="Publishing" disabled={stopped} onClick={() => void publishNow()}>
+                    Publish
+                  </Button>
+                )
+              )}
+            </FormBar>
+          }
+          foot={
+            <ConfirmDialog
+              trigger={{ label: "Delete course", variant: "destructive" }}
+              title={`Delete “${name}”?`}
+              description="The course, its chapters and all its lessons are deleted. This can't be undone."
+              confirmLabel="Delete course"
+              busyLabel="Deleting"
+              tone="danger"
+              onConfirm={remove}
+            />
+          }
+        />
       </Hold>
       <ConfirmDialog
         open={askUnpublish}
@@ -402,6 +457,13 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     </Stack>
   );
 }
+
+const answers = {
+  published: "Published. It is on the catalog now.",
+  saved: "Saved. Readers see your changes now.",
+  unpublished: "Unpublished. Readers can't open it any more.",
+};
+const count = (amount: number, one: string) => `${amount} ${amount === 1 ? one : `${one}s`}`;
 
 /** What the outline editor gives back, without what the page adds for showing it. */
 const plain = ({ key, title, lessons }: OutlineChapter): OutlineChapter => ({ key, title, lessons: lessons.map((lesson) => ({ key: lesson.key, title: lesson.title })) });

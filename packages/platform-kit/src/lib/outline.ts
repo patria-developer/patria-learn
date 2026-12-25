@@ -3,7 +3,7 @@
  * No React, so it can be tested without a browser. Nothing here changes the list it is given.
  */
 
-export type OutlineLesson = { key: string; title: string; /** A short remark, such as "Empty, so readers don't see it". */ note?: string; /** Where its text is written. */ href?: string };
+export type OutlineLesson = { key: string; title: string; /** A short remark, such as "Empty, readers don't see it". */ note?: string; /** It has no text yet, so its row offers to write it. */ empty?: boolean; /** Where its text is written. */ href?: string };
 export type OutlineChapter = { key: string; title: string; lessons: OutlineLesson[] };
 
 /** Where something goes: its index once it has been taken out of the list. */

@@ -94,7 +94,7 @@ On a PC there are separate copies of the whole setup, each with its own database
 | Table | What it holds | State |
 |---|---|---|
 | `topics` | The topic list an admin edits: name, position, hidden | Built. Starts with six topics |
-| `courses` | What authors write: title, description, level, topic, default cover, the author's own cover picture and where it sits, author's name, status (draft, published, unpublished), when it was first published, and whether an admin took it off | Built |
+| `courses` | What authors write: title, description, level, topic (a draft may have none yet, a published course always has one), default cover, the author's own cover picture and where it sits, author's name, status (draft, published, unpublished), when it was first published, and whether an admin took it off | Built |
 | `chapters` | A course's chapters: title and position | Built |
 | `lessons` | A chapter's lessons: title, position and body | Built |
 | `members`, `sessions`, `accounts`, `verifications` | Who signed in, and their sessions. Better Auth's own tables. No IP address, browser or Google token is stored, and an email address is never shown | Built |
@@ -145,7 +145,7 @@ State: built. A public page reads only published courses, an author only their o
 | `/my-courses` | A member's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first | Built |
 | `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
-| `/my-courses/new` | A new course. Members only, hidden from search engines, as is all of `/my-courses` | Built |
+| `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Members only, hidden from search engines, as is all of `/my-courses` | Built |
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
 | `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |

@@ -6,7 +6,6 @@ import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
 import { limits } from "@/limits";
 import { memberOrSignIn } from "@/server/member";
-import { listTopics } from "@/server/topics";
 import { myCourses } from "@/server/writing";
 import { tooMany } from "../words";
 import { NewCourseForm } from "./new-course-form";
@@ -16,20 +15,16 @@ export const metadata: Metadata = { title: "New course" };
 
 export default async function NewCoursePage() {
   const member = await memberOrSignIn("/my-courses/new");
-  const [topics, mine] = await Promise.all([listTopics(), myCourses(member)]);
+  const mine = await myCourses(member);
   return (
-    <Page name="new-course" width="narrow">
-      <PageHeader
-        above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: "New course" }]} />}
-        title="New course"
-        description="Start with the basics. Nobody else sees it until you publish, and you can change all of this later."
-      />
+    <Page name="new-course">
       {mine.length >= limits.coursesPerMember ? (
-        <StateMessage kind="refused" title="You can't make another course yet" description={tooMany} action={<ButtonLink href="/my-courses">Go to my courses</ButtonLink>} />
-      ) : !topics.length ? (
-        <StateMessage kind="empty" title="No topics to pick yet" description="A course needs a topic, and the list is empty. An admin can add one." />
+        <>
+          <PageHeader above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: "New course" }]} />} title="Write a course" />
+          <StateMessage kind="refused" title="You can't make another course yet" description={tooMany} action={<ButtonLink href="/my-courses">Go to my courses</ButtonLink>} />
+        </>
       ) : (
-        <NewCourseForm memberId={member.id} topics={topics} />
+        <NewCourseForm memberId={member.id} author={member.name} />
       )}
     </Page>
   );

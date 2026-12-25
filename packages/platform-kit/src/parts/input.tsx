@@ -22,9 +22,11 @@ export type InputProps = {
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** For the one field a page is about, such as the title of a new course. */
+  large?: boolean;
 };
 
-export function Input({ label, type = "text", name, placeholder, value, defaultValue, onValueChange, maxLength, autoComplete, autoFocus, required, disabled, readOnly }: InputProps) {
+export function Input({ label, type = "text", name, placeholder, value, defaultValue, onValueChange, maxLength, autoComplete, autoFocus, required, disabled, readOnly, large }: InputProps) {
   const field = useField();
   const own = useId();
   const id = field?.controlId ?? own;
@@ -47,7 +49,7 @@ export function Input({ label, type = "text", name, placeholder, value, defaultV
       required={required}
       disabled={disabled}
       readOnly={readOnly}
-      className={cn(controlClasses, "h-[2.375rem] px-3 read-only:bg-muted")}
+      className={cn(controlClasses, "h-[2.375rem] px-3 read-only:bg-muted", large && "h-14 px-4 text-card-title font-extrabold sm:text-h2 pointer-coarse:text-card-title")}
     />
   );
 }

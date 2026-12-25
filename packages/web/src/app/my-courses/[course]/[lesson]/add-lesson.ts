@@ -16,7 +16,7 @@ export type Course = {
   title: string;
   status: "draft" | "published" | "unpublished";
   takenOff: boolean;
-  details: { title: string; description: string; level: string; topicId: number; cover: string };
+  details: { title: string; description: string; level: string; topicId: number | null; cover: string };
   revision: number;
   outline: { id: number; title: string; lessons: { id: number; title: string; empty: boolean }[] }[];
 };

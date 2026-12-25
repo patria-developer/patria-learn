@@ -124,7 +124,7 @@ describe("OutlineEditor", () => {
   const button = (markup: string, words: string) => markup.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*>${words}</span></button>`))![0];
 
   test("says so when there is nothing yet", () => {
-    expect(draw({ chapters: [] })).toContain("No chapters yet");
+    expect(draw({ chapters: [] })).toContain("This course has no chapters yet. A chapter holds lessons.");
   });
   test("a title is a link only when it has somewhere to go", () => {
     const markup = draw({ chapters: [{ key: "A", title: "A", lessons: [{ key: "1", title: "Saved one", href: "/x" }, { key: "2", title: "New one", note: "Empty" }] }] });

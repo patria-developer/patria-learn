@@ -1,10 +1,10 @@
+import { placedStyle, type PlacedPicture } from "#lib/cover-placing";
 import type { CoverKind } from "#lib/covers";
 import { cn } from "#lib/utils";
 
 export { coverKinds, type CoverKind } from "#lib/covers";
 
-/** An author's own picture: which part of it shows (0 to 100) and how much it is enlarged (1 to 3). */
-export type CoverPicture = { src: string; across: number; down: number; zoom: number };
+export type CoverPicture = PlacedPicture;
 
 export type CourseCoverProps = {
   kind?: CoverKind;
@@ -54,7 +54,7 @@ export function CourseCover({ kind = "indigo", picture, seed = 0, letter, transi
           loading="lazy"
           decoding="async"
           className="size-full object-cover"
-          style={{ objectPosition: `${picture.across}% ${picture.down}%`, transform: `scale(${picture.zoom})`, transformOrigin: `${picture.across}% ${picture.down}%` }}
+          style={placedStyle(picture)}
         />
       ) : (
         <>

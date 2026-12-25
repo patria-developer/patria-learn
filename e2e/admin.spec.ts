@@ -129,7 +129,7 @@ test("a course an admin unpublishes is gone for readers at once, and its author 
   const rina = await visitor(browser, baseURL, "Rina");
   await rina.goto("/my-courses");
   const mine = item(rina, "My courses", course);
-  await expect(mine).toContainText("Taken off by an admin");
+  await expect(mine).toContainText("Taken off");
   await expect(mine.getByRole("link", { name: "See what readers see" })).toHaveCount(0);
   const refused = await rina.request.put(`/api/my-courses/${await numberIn(rina, "My courses", course)}/published`, { headers: { origin } });
   expect([refused.status(), await refused.json()]).toEqual([409, { ok: false, why: "taken-off" }]);

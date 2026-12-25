@@ -21,7 +21,7 @@ test("a member sees their courses with the state of each", async ({ page }) => {
     ["Animation with CSS", "Draft"],
     ["Keyboard friendly pages", "Published"],
     ["Naming CSS classes", "Unpublished"],
-    ["Learn all of CSS in one hour", "Taken off by an admin"],
+    ["Learn all of CSS in one hour", "Taken off"],
   ] as const) {
     await expect(item(page, title).getByText(state, { exact: true })).toBeVisible();
     await expect(item(page, title)).toContainText(/Changed (just now|\d+ (minute|hour|day|month|year)s? ago)/);
@@ -67,9 +67,9 @@ test("a member can look at the drafts only, or at another state", async ({ page,
 test("a state without courses says so", async ({ page }) => {
   await signIn(page, "Dimas");
   await page.goto("/my-courses?show=draft");
-  await expect(page.getByRole("heading", { name: "Nothing under “Drafts”" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You have no drafts." })).toBeVisible();
   await isSound(page, errors);
-  await page.getByRole("link", { name: "Show all my courses" }).click();
+  await page.getByRole("link", { name: /^Show all( [0-9]+)? courses$/ }).click();
   await expect(page).toHaveURL(/\/my-courses$/);
 });
 
@@ -81,7 +81,7 @@ test("someone without a course is told what will be here", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in with this name" }).click();
   await expect(page.getByRole("button", { name: "Account menu for Wulan" })).toBeVisible();
   await page.goto("/my-courses");
-  await expect(page.getByRole("heading", { name: "No courses yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You have not written a course yet" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Show" })).toHaveCount(0);
   await expect(page.locator('[data-page="my-courses"]').getByRole("link", { name: "Write a course" })).toHaveAttribute("href", "/my-courses/new");
   await isSound(page, errors);
