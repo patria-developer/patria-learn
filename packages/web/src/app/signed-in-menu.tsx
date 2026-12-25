@@ -52,13 +52,16 @@ function Account({ name, image, isAdmin }: Props) {
     <>
       <Menu
         label={`Account menu for ${name}`}
+        size="md"
         trigger="avatar"
         avatar={{ name, src: image ?? undefined }}
         heading={name}
         items={[
           { label: "My courses", href: "/my-courses" },
+          // The header has no room for its button on a phone.
+          { label: "Write a course", href: "/my-courses/new", phoneOnly: true },
           ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
-          { label: "Sign out", separated: true, onSelect: ask },
+          { label: "Sign out", onSelect: ask },
         ]}
       />
       <ConfirmDialog

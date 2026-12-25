@@ -122,8 +122,14 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   test.setTimeout(180_000);
   const title = named("Growing tomatoes");
   await signIn(page, "Rina");
-  await page.getByRole("link", { name: "Write a course" }).click();
+  // On a phone the header has no room for the button, so it is in the account menu.
+  if (page.viewportSize()!.width < 640) {
+    await openAccountMenu(page);
+    await page.getByRole("menuitem", { name: "Write a course" }).click();
+  } else await page.getByRole("link", { name: "Write a course" }).click();
   await expect(page).toHaveTitle("New course · Patria Learn");
+  // For a moment the page before may have left its tag behind.
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 
   await page.getByRole("button", { name: "Create course" }).click();

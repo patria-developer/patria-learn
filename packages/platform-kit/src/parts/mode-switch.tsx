@@ -23,10 +23,9 @@ export function ModeSwitch() {
   const dark = useSyncExternalStore(watch, isDark, () => null);
   // For a page that is made in the browser: see ModeHead.
   useLayoutEffect(showRememberedMode, []);
-  if (dark === null) return <span aria-hidden="true" className={buttonClasses({ variant: "ghost", size: "sm", square: true })} />;
+  if (dark === null) return <span aria-hidden="true" className={buttonClasses({ variant: "ghost", square: true })} />;
   return (
     <IconButton
-      size="sm"
       label={dark ? "Switch to light" : "Switch to dark"}
       icon={dark ? "sun" : "moon"}
       onClick={() => chooseMode(dark ? "light" : "dark")}

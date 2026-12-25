@@ -2,6 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useFormStatus } from "react-dom";
+import { cn } from "#lib/utils";
 
 /*
  * "Continue with Google", after Google's branding rules: https://developers.google.com/identity/branding-guidelines
@@ -41,22 +42,24 @@ export type GoogleButtonProps = {
   fields?: Record<string, string>;
   /** For a preview: shows what a press looks like. */
   loading?: boolean;
+  /** Takes the full width of what holds it. */
+  block?: boolean;
 };
 
 /** The button, with the form that it sends. */
-export function GoogleButton({ action, fields = {}, loading }: GoogleButtonProps) {
+export function GoogleButton({ action, fields = {}, loading, block }: GoogleButtonProps) {
   return (
-    <form action={action}>
+    <form action={action} className={block ? "w-full" : undefined}>
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <Press loading={loading} />
+      <Press loading={loading} block={block} />
     </form>
   );
 }
 
 /** A part of its own, because only something inside a form knows that it's on its way. */
-function Press({ loading }: { loading?: boolean }) {
+function Press({ loading, block }: { loading?: boolean; block?: boolean }) {
   const { pending } = useFormStatus();
   const busy = loading || pending;
   return (
@@ -65,7 +68,7 @@ function Press({ loading }: { loading?: boolean }) {
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : undefined}
-      className="inline-flex min-h-10 max-w-full items-center justify-center gap-2.5 rounded border border-google-outline bg-google-fill px-3 py-2 font-[family-name:Google_Sans,Roboto,system-ui,sans-serif] text-ui leading-5 font-medium text-google-text hover:bg-[color-mix(in_srgb,var(--google-text)_8%,var(--google-fill))] pointer-coarse:min-h-11 aria-disabled:pointer-events-none aria-disabled:opacity-60"
+      className={cn(block && "w-full", "inline-flex min-h-10 max-w-full items-center justify-center gap-2.5 rounded border border-google-outline bg-google-fill px-3 py-2 font-[family-name:Google_Sans,Roboto,system-ui,sans-serif] text-ui leading-5 font-medium text-google-text hover:bg-[color-mix(in_srgb,var(--google-text)_8%,var(--google-fill))] pointer-coarse:min-h-11 aria-disabled:pointer-events-none aria-disabled:opacity-60")}
     >
       {busy ? <LoaderCircle aria-hidden="true" className="size-5 shrink-0 animate-spin" /> : <GoogleG />}
       <span className="min-w-0">Continue with Google</span>

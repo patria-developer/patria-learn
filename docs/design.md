@@ -38,7 +38,12 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | What happened after a press, and where to go next | `Answer`, a line of words and links. Keep it on the page while it has nothing to say |
 | Nothing here, an error, not allowed, or not found | `StateMessage`. With `headingLevel={1}` it is the whole page: the words at the left, the logo's shapes at the right. Below that it is the one look of an empty list, with no box |
 | A way back for a page somebody landed on by mistake | `BackButton`, which shows only when there is a page to go back to |
+| The site's header and footer | `SiteHeader` and `SiteFooter`, once, in the root layout |
+| The search box in the header | `HeaderSearch`: "/" puts the cursor in it |
 | The button for light and dark | `ModeSwitch`, once, in the site's header |
+| "Sign in" for a visitor | `SignInPanel` in the header, with a `GoogleButton` in it. It opens without JavaScript |
+| The sign-in page | `SignInDoor` |
+| What signing in keeps from Google | `GoogleKeeps`. The panel and the sign-in page already have it |
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog`, with `busyLabel` for what its button says while it works. Its button is the one place with a filled red (`Button filled`) |
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
@@ -62,6 +67,10 @@ Movement shows what changed and where it went. It is quick, and off for people w
 - **Between pages** the old page fades into the new one (0.18 s), and the header and footer stand still. A page loaded in full does it by the `@view-transition` rule. A link within the site does it by React's `ViewTransition`, which `app/page-movement.tsx` puts around the page: only another path counts, so a search, a save or a refresh moves nothing. The browser's Back and Forward don't animate. A page at the site's own address that a form or link leads to needs the `@view-transition` rule too, or the browser writes an error to its console: the practice sign-in page has it for that reason.
 - **What is on both pages moves to its new place** when both give it the same `view-transition-name`: `course-<id>` on a course's cover, `outline` on the list of lessons. A name may be on a page only once, or the whole page changes without movement.
 - **A dialog** rises 8 px and fades in (0.18 s).
+
+## The header
+
+Up to 52rem wide it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
 
 ## Long texts and long lists
 

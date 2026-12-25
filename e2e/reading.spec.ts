@@ -10,7 +10,7 @@ const cards = (page: Page) => page.locator("article:visible h3");
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const topic = (page: Page, name: string) => page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
 const search = async (page: Page, words: string) => {
-  const box = page.getByRole("searchbox", { name: "Search courses" });
+  const box = page.getByRole("searchbox", { name: "Search courses and lessons" });
   await box.fill(words);
   await box.press("Enter");
 };
@@ -93,7 +93,7 @@ test("a printed lesson is dark words on white, code too, without what only a scr
   await page.getByRole("button", { name: "Switch to dark" }).click();
   // As wide as A4 between its margins.
   await page.setViewportSize({ width: 718, height: 1000 });
-  const onlyOnScreen = [page.getByRole("button", { name: /^Lesson 3 of 5/ }), page.getByRole("button", { name: "Copy" }).first(), page.getByRole("navigation", { name: "Previous and next lesson" }), page.getByRole("contentinfo"), page.getByRole("link", { name: "Sign in" })];
+  const onlyOnScreen = [page.getByRole("button", { name: /^Lesson 3 of 5/ }), page.getByRole("button", { name: "Copy" }).first(), page.getByRole("navigation", { name: "Previous and next lesson" }), page.getByRole("contentinfo"), page.getByRole("banner").locator("summary"), page.getByRole("searchbox")];
   for (const part of onlyOnScreen) await expect(part).toBeVisible();
   await page.emulateMedia({ media: "print" });
   const ink = "rgb(22, 27, 51)";

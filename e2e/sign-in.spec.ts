@@ -3,11 +3,15 @@
  * of one that is its own.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { isSound, openAccountMenu, signIn, watchErrors } from "./helpers";
+import { courseId, isSound, lessonId, openAccountMenu, signIn, watchErrors } from "./helpers";
 
 const errors = watchErrors();
 const button = (page: Page) => page.getByRole("button", { name: "Continue with Google" });
 const menu = (page: Page) => page.getByRole("button", { name: /^Account menu for / });
+/** "Sign in" in the header: it opens a panel under itself, except on the sign-in page. */
+const word = (page: Page) => page.getByRole("banner").locator("summary", { hasText: "Sign in" });
+const panel = (page: Page) => page.getByRole("banner").locator("details");
+const lesson = () => `/courses/${courseId("Intro to Git")}/${lessonId("Intro to Git", "Undo a mistake")}`;
 
 /** Signs in with the form for another name. `as` is the name the same person had before. */
 async function signInAs(page: Page, name: string, as = "") {
@@ -22,26 +26,93 @@ async function signInAs(page: Page, name: string, as = "") {
 async function signOut(page: Page) {
   await openAccountMenu(page);
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(word(page)).toBeVisible();
 }
 
 test("a visitor reads without signing in, and is offered to", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Write a course" })).toBeHidden();
-  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("banner").getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog"]);
+  await expect(button(page)).toBeHidden();
+  await word(page).click();
   await expect(button(page)).toBeVisible();
+  await expect(panel(page)).toContainText("Your email addressOnly for signing in. It is never shown.");
+  await expect(page).toHaveURL(new URL("/", page.url()).href);
   await isSound(page, errors);
   await button(page).click();
   await expect(page.getByText("This is not Google.")).toBeVisible();
 });
 
-test("on a phone the header of a member is one row", async ({ browser, baseURL }) => {
+test("signing in from the panel on a lesson leads back to that lesson, signed in", async ({ page }) => {
+  await page.goto(lesson());
+  const address = page.url();
+  await word(page).click();
+  await button(page).click();
+  await page.getByRole("button", { name: "Rina", exact: true }).click();
+  await expect(menu(page)).toBeVisible();
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole("heading", { level: 1, name: "Undo a mistake" })).toBeVisible();
+});
+
+test("the sign-in panel closes with Escape, a press outside and the focus going elsewhere", async ({ page }) => {
+  // Once the light/dark button is there, the page's script works.
+  await page.goto(lesson());
+  await expect(page.getByRole("button", { name: "Switch to dark" })).toBeVisible();
+  await word(page).press("Enter");
+  await expect(button(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(button(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button(page)).toBeHidden();
+  await expect(word(page)).toBeFocused();
+  await word(page).click();
+  await panel(page).getByText("What the site keeps from Google").click();
+  await expect(button(page)).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(button(page)).toBeHidden();
+  await word(page).click();
+  await button(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(button(page)).toBeHidden();
+});
+
+test("without JavaScript the panel opens and its button leads to Google and back", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto(lesson());
+  const address = page.url();
+  await word(page).click();
+  await button(page).click();
+  await page.getByRole("button", { name: "Rina", exact: true }).click();
+  await expect(page).toHaveURL(address);
+  // The menu needs JavaScript, its button is there all the same.
+  await expect(menu(page)).toBeVisible();
+  await page.close();
+});
+
+test("a slash puts the cursor in the search box, on any page", async ({ page }) => {
+  await page.goto(lesson());
+  const box = page.getByRole("searchbox", { name: "Search courses and lessons" });
+  await expect(page.locator("header kbd")).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("");
+  await page.keyboard.type("a/b");
+  await expect(box).toHaveValue("a/b");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/\?q=a%2Fb$/);
+});
+
+test("on a phone the header of a member is two rows, and \"Write a course\" is in the menu", async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
   await signIn(page, "Rina");
   const place = async (part: ReturnType<Page["locator"]>) => (await part.boundingBox())!;
   const logo = await place(page.getByRole("banner").getByRole("link", { name: "Patria Learn" }));
   await expect(page.getByRole("banner").getByRole("button", { name: "Switch to dark" })).toBeVisible();
   expect((await place(menu(page))).y).toBeLessThan(logo.y + logo.height);
+  expect((await place(page.getByRole("searchbox"))).y).toBeGreaterThanOrEqual(logo.y + logo.height);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Write a course" })).toBeHidden();
+  await openAccountMenu(page);
+  await expect(page.getByRole("menuitem")).toHaveText(["My courses", "Write a course", "Sign out"]);
   await page.close();
 });
 
@@ -60,7 +131,15 @@ test("signing in leads to where the visitor wanted to go, and the session is kep
 
 test("the header of a member, and of an admin", async ({ page }) => {
   await signIn(page, "Rina");
-  await expect(page.getByRole("banner").getByRole("link", { name: "Write a course" })).toBeVisible();
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Write a course" })).toBeVisible();
+  await expect(header.getByRole("navigation", { name: "Site" }).getByRole("link")).toHaveText(["Catalog", "My courses"]);
+  // Both of these pages have their own button for it.
+  for (const path of ["/my-courses", "/my-courses/new"]) {
+    await page.goto(path);
+    await expect(header.getByRole("link", { name: "Write a course" }), path).toHaveCount(0);
+  }
+  await page.goto("/");
   await openAccountMenu(page);
   await expect(page.getByRole("menu")).toContainText("Rina");
   await expect(page.getByRole("menuitem")).toHaveText(["My courses", "Sign out"]);
@@ -103,15 +182,15 @@ test("signing out ends the session, also for a copy of its cookie, and forgets w
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   // The tab keeps something, so it asks first.
   await page.getByRole("alertdialog").getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(word(page)).toBeVisible();
   await expect(page).toHaveURL(new URL("/", page.url()).href);
   expect(await page.evaluate(() => Object.keys(sessionStorage))).not.toContain("patria:draft");
   expect(await page.evaluate(() => sessionStorage.getItem("someone-else's"))).toBe("stays");
   await page.goBack();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(word(page)).toBeVisible();
   await context.addCookies(cookies);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(word(page)).toBeVisible();
 });
 
 test("a changed name is followed at the next sign-in", async ({ page }) => {

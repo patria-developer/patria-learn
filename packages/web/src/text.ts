@@ -6,3 +6,8 @@ export const cleanLine = (text: string) => (canBeSeen(text) ? clean(text).replac
 
 /** Postgres refuses the character NUL and half an emoji. A paste can bring in both. */
 export const clean = (text: string) => text.normalize("NFC").replace(/\0/g, "").replace(/\p{Cs}/gu, "");
+
+/** Longer searches are cut here. The search box then shows what was searched. */
+const longestSearch = 100;
+/** What was asked for, in the form it is searched: no odd spaces, no characters Postgres refuses, no emoji cut in half. */
+export const cleanSearch = (words: string) => cleanLine(cleanLine(words).slice(0, longestSearch));

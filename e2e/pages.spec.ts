@@ -9,7 +9,7 @@ test("the catalog shows the topics and the newest courses", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
   // Hidden topics have no place in the filter.
   await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link")).toHaveText([/^All topics/, /^Frontend/, /^Backend/, /^Mobile/, /^Design/, /^English/, /^Bahasa Indonesia/, /^Other/]);
-  await expect(page.getByRole("searchbox", { name: "Search courses" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search courses and lessons" })).toBeVisible();
   // Four of each topic at most, and the number of each topic in the row above them.
   await expect(page.locator("article:visible")).toHaveCount(20);
   await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link").first()).toHaveText("All topics30");

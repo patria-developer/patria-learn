@@ -1,9 +1,6 @@
-import { Alert } from "@patria/platform-kit/parts/alert";
 import { GoogleButton } from "@patria/platform-kit/parts/google-button";
 import { Page } from "@patria/platform-kit/parts/page";
-import { PageHeader } from "@patria/platform-kit/parts/page-header";
-import { Stack } from "@patria/platform-kit/parts/stack";
-import { Text } from "@patria/platform-kit/parts/text";
+import { SignInDoor } from "@patria/platform-kit/parts/sign-in-door";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/address";
@@ -30,24 +27,18 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const to = safeNext(next);
   if (await currentMember()) redirect(to);
   const ready = signInIsSetUp();
+  // What signing in is for depends on where the visitor was going.
+  const lead = to === "/my-courses/new" ? "Then you can start your course." : to.startsWith("/my-courses/") ? "Then you can go on writing." : undefined;
+  const said = !ready
+    ? "Signing in isn't set up yet. Nobody can sign in on this site for now. Reading works as usual."
+    : error === undefined
+      ? undefined
+      : (sentences.get(String(error)) ?? "Signing in didn't work. Try again.");
   return (
-    <Page name="sign-in" width="narrow">
-      <PageHeader title="Sign in" description="Then you can write and publish courses." />
-      {!ready ? (
-        <Alert title="Signing in isn't set up yet">Nobody can sign in on this site for now. Reading works as usual.</Alert>
-      ) : (
-        <Stack align="start">
-          {error !== undefined && (
-            <Alert tone="danger" title="You're not signed in">
-              {sentences.get(String(error)) ?? "Signing in didn't work. Try again."}
-            </Alert>
-          )}
-          <GoogleButton action={signIn} fields={{ next: to }} />
-          <Text size="sm" tone="muted">
-            We keep your name, picture and email address from Google. Your email address is never shown.
-          </Text>
-        </Stack>
-      )}
+    <Page name="sign-in">
+      <SignInDoor lead={lead} said={said} back={{ label: "Back to the catalog", href: "/" }}>
+        {ready && <GoogleButton action={signIn} fields={{ next: to }} />}
+      </SignInDoor>
     </Page>
   );
 }

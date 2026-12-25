@@ -1,20 +1,18 @@
 import "@patria/platform-kit/styles.css";
 import icon from "@patria/platform-kit/icon.svg";
-import { ButtonLink } from "@patria/platform-kit/parts/button";
 import { ModeHead } from "@patria/platform-kit/mode-head";
-import { ModeSwitch } from "@patria/platform-kit/parts/mode-switch";
 import { SiteFooter } from "@patria/platform-kit/parts/site-footer";
-import { SiteHeader } from "@patria/platform-kit/parts/site-header";
 import { SkipLink } from "@patria/platform-kit/parts/skip-link";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { signInIsSetUp } from "@/server/auth";
 import { currentMember } from "@/server/member";
 import { settings } from "@/server/settings";
 import { whatWentWrong } from "@/server/what-went-wrong";
 import { siteLine, siteName } from "@/site";
-import { AccountMenu } from "./account-menu";
+import { Header } from "./header";
 import { PageMovement } from "./page-movement";
 
 // Made on each visit, because the image is built without settings.
@@ -29,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** The right end of the header. */
-async function Account() {
+/** The header, with who is signed in. */
+async function SignedHeader() {
   let member;
   try {
     member = await currentMember();
@@ -39,21 +37,8 @@ async function Account() {
     unstable_rethrow(error);
     console.error("The header couldn't tell who is signed in:", whatWentWrong(error));
   }
-  if (!member) {
-    return (
-      <ButtonLink href="/sign-in" variant="ghost" size="sm">
-        Sign in
-      </ButtonLink>
-    );
-  }
-  return (
-    <>
-      <ButtonLink href="/my-courses/new" variant="outline" size="sm">
-        Write a course
-      </ButtonLink>
-      <AccountMenu name={member.name} image={member.image} isAdmin={member.isAdmin} />
-    </>
-  );
+  // Only what the header shows goes to the browser.
+  return <Header siteName={siteName} member={member && { name: member.name, image: member.image, isAdmin: member.isAdmin }} signInReady={signInIsSetUp()} />;
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -64,15 +49,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <ModeHead />
       <body>
         <SkipLink />
-        <SiteHeader
-          siteName={siteName}
-          actions={
-            <>
-              <ModeSwitch />
-              <Account />
-            </>
-          }
-        />
+        <SignedHeader />
         <PageMovement>{children}</PageMovement>
         <SiteFooter
           siteName={siteName}

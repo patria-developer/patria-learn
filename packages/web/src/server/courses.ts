@@ -5,7 +5,7 @@
 import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { authorFrom, lessonPath, type Sort } from "../address";
-import { cleanLine } from "../text";
+import { cleanSearch } from "../text";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
@@ -14,11 +14,10 @@ const isPublished = eq(courses.status, "published");
 /** Its author has started a lesson and not written anything yet. Readers don't see it. */
 const hasWords = eq(lessons.empty, false);
 
+export { cleanSearch };
 export const coursesPerPage = 12;
 export const levels = courses.level.enumValues;
 export type Level = (typeof levels)[number];
-/** Longer searches are cut here. The search box then shows what was searched. */
-const longestSearch = 100;
 
 /** An author's courses, or every course without one. What can't name a member names nobody, so it finds nothing. */
 const writtenBy = (author: string | undefined) => (author === undefined ? undefined : eq(courses.authorId, authorFrom(author) ?? ""));
@@ -38,10 +37,6 @@ const summary = {
 
 /** Counted only for the courses on the page, except to sort by it. Joining every lesson of every course took 7 times as long. */
 const lessonCount = sql<number>`(select count(*)::int from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} where ${chapters.courseId} = ${courses.id} and not ${lessons.empty})`;
-
-/** What was asked for, in the form it is searched: no odd spaces, no characters Postgres refuses, no emoji cut in half. */
-export const cleanSearch = (words: string) =>
-  cleanLine(cleanLine(words).slice(0, longestSearch));
 
 /** Curved quotes are straight ones here: a phone types them by itself, and so may the author have. */
 const curved = "‘’“”";

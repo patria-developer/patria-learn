@@ -10,7 +10,6 @@ import { PickMenu } from "@patria/platform-kit/parts/pick-menu";
 import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { HiddenTitle, NothingFound, ResultsHeader } from "@patria/platform-kit/parts/results";
 import { Row } from "@patria/platform-kit/parts/row";
-import { SearchBox } from "@patria/platform-kit/parts/search-box";
 import { Invite, Shelf, Shelves } from "@patria/platform-kit/parts/shelf";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { ViewSwitch } from "@patria/platform-kit/parts/view-switch";
@@ -142,13 +141,6 @@ export default async function CatalogPage(props: Props) {
     <Page name="catalog" width="full" gap="sm">
       {/* The one title of the page: the front table and the shelves already show the eye what it is. */}
       <HiddenTitle title="Catalog" />
-      {/* The search box stands here until the header has one. */}
-      <Row justify="end">
-        <SearchBox
-          defaultValue={q}
-          keep={{ ...(author && { author: author.id }), ...(topic && { topic: String(topic.id) }), ...(level && { level: level.toLowerCase() }), ...(sort && { sort }) }}
-        />
-      </Row>
       {shelves?.front && (
         <FrontTable
           course={{

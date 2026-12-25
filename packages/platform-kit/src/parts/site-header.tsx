@@ -8,22 +8,37 @@ export type SiteHeaderProps = {
   siteName: string;
   homeHref?: string;
   links?: { label: string; href: string; current?: boolean }[];
-  /** Search, account menu, sign-in: at the right end. */
+  /** The search box. On a narrow screen it is a row of its own, under the rest. */
+  search?: ReactNode;
+  /** The button for light or dark, first at the right end. */
+  mode?: ReactNode;
+  /** A button-like link for what a member does most. Not on a phone, where the header has no room: give it to their menu too. */
+  write?: { label: string; href: string };
+  /** The account menu or "Sign in": last at the right end. */
   actions?: ReactNode;
   navLabel?: string;
 };
 
-export function SiteHeader({ siteName, homeHref = "/", links = [], actions, navLabel = "Site" }: SiteHeaderProps) {
+/** Up to 52rem wide (its own width, so a preview shows it too) the header is two rows and has no links: the logo leads home, and a member's pages are in their menu. */
+export function SiteHeader({ siteName, homeHref = "/", links = [], search, mode, write, actions, navLabel = "Site" }: SiteHeaderProps) {
   return (
-    <header className="border-b bg-card text-card-foreground">
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2.5 sm:gap-x-4 sm:px-5">
-        <Logo name={siteName} href={homeHref} />
+    // Above the page, so what opens under it is never behind something on the page.
+    <header className="@container relative z-30 bg-card text-card-foreground">
+      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3 px-[clamp(1rem,2.5vw,3rem)] py-3", search && "@min-[52rem]:flex-nowrap")}>
+        {/* Only the search box gives way when the row gets tight. */}
+        <div className="flex max-w-full shrink-0">
+          <Logo name={siteName} href={homeHref} />
+        </div>
         {links.length > 0 && (
-          <nav aria-label={navLabel} className="order-last w-full sm:order-none sm:w-auto print:hidden">
-            <ul className="flex flex-wrap gap-0.5">
+          <nav aria-label={navLabel} className="shrink-0 @max-[52rem]:hidden print:hidden">
+            <ul className="flex">
               {links.map((link) => (
-                <li key={link.href} className="min-w-0">
-                  <Link href={link.href} aria-current={link.current ? "page" : undefined} className={cn(buttonClasses({ variant: "ghost", size: "sm" }), "wrap-anywhere", link.current && "bg-muted forced-colors:underline")}>
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    aria-current={link.current ? "page" : undefined}
+                    className={cn("flex items-center rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap text-muted-foreground no-underline hover:text-foreground pointer-coarse:min-h-11", link.current && "bg-muted text-foreground forced-colors:underline")}
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -31,8 +46,18 @@ export function SiteHeader({ siteName, homeHref = "/", links = [], actions, navL
             </ul>
           </nav>
         )}
-        {/* On a phone the empty edges of the round buttons are the space between them, so all of it fits in one row. */}
-        {actions && <div className="-mr-2 ml-auto flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-2 sm:mr-0 sm:gap-x-2 print:hidden">{actions}</div>}
+        {search && <div className="ml-auto min-w-0 shrink grow-0 basis-[26rem] @max-[52rem]:order-last @max-[52rem]:basis-full print:hidden">{search}</div>}
+        {(mode || write || actions) && (
+          <div className={cn("ml-auto flex max-w-full shrink-0 items-center gap-1 print:hidden", search && "@min-[52rem]:ml-0")}>
+            {mode}
+            {write && (
+              <Link href={write.href} className={cn(buttonClasses({}), "whitespace-nowrap max-sm:hidden")}>
+                {write.label}
+              </Link>
+            )}
+            {actions}
+          </div>
+        )}
       </div>
     </header>
   );

@@ -59,8 +59,8 @@ test("a topic, a level, an order and a search go together, and one link clears w
   await expect(page).toHaveTitle("Beginner Other courses · Patria Learn");
   await pick(page, "Order", "Title, A to Z");
   await asks(page, { topic: other, level: "beginner", sort: "title" });
-  await page.getByRole("searchbox").fill("e");
-  await page.getByRole("searchbox").press("Enter");
+  await page.getByRole("searchbox", { name: "Search courses and lessons" }).fill("e");
+  await page.getByRole("searchbox", { name: "Search courses and lessons" }).press("Enter");
   await asks(page, { topic: other, level: "beginner", sort: "title", q: "e" });
   await expect.poll(() => chosen(page)).toEqual(["Other", "Beginner", "Title, A to Z"]);
   await isSound(page, errors);
@@ -191,8 +191,9 @@ test("a wide screen is used from edge to edge", async ({ page }) => {
   // The margin is 3rem at most.
   expect(first.x).toBeLessThanOrEqual(48);
   expect(2048 - sixth.x - sixth.width).toBeLessThanOrEqual(48);
-  expect((await box("header a")).x).toBeLessThan(32);
-  expect((await box("footer")).height).toBeLessThan(48);
+  // The header's own margin, which grows with the screen up to 48 px.
+  expect((await box("header a")).x).toBe(48);
+  expect((await box("footer")).height).toBeLessThan(64);
 });
 
 test("the lessons stand beside the course, and below it on a phone", async ({ page }) => {

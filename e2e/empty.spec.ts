@@ -11,7 +11,7 @@ test("without any course the catalog says so, and offers nothing to search", asy
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "No courses yet" })).toBeVisible();
   await expect(page.locator('[data-page="catalog"]')).toContainText("The first ones will show up here.");
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("searchbox")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Topics" })).toHaveCount(0);
   await isSound(page, errors);
   // Nor when something is asked for.

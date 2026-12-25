@@ -40,6 +40,8 @@ import { HiddenTitle, NothingFound, ResultsHeader } from "#parts/results";
 import { Invite, Shelf, Shelves } from "#parts/shelf";
 import { ViewSwitch } from "#parts/view-switch";
 import { GoogleButton } from "#parts/google-button";
+import { GoogleKeeps } from "#parts/google-keeps";
+import { HeaderSearch } from "#parts/header-search";
 import { Heading } from "#parts/heading";
 import { Emphasis, LineBreak, Strong } from "#parts/inline-text";
 import { Input } from "#parts/input";
@@ -68,6 +70,8 @@ import { SearchBox } from "#parts/search-box";
 import { Section } from "#parts/section";
 import { Select } from "#parts/select";
 import { SidebarLayout } from "#parts/sidebar-layout";
+import { SignInDoor } from "#parts/sign-in-door";
+import { SignInPanel } from "#parts/sign-in-panel";
 import { SiteFooter } from "#parts/site-footer";
 import { Split } from "#parts/split";
 import { SharePicture } from "#parts/share-picture";
@@ -810,6 +814,7 @@ export const previews: Record<string, ComponentType> = {
         items={[
           { label: "My courses", href: HERE },
           { label: "Write a course", href: HERE, icon: "plus" },
+          { label: "Only on a phone", href: HERE, phoneOnly: true },
           { label: "Sign out", tone: "danger", separated: true },
         ]}
       />
@@ -994,6 +999,28 @@ export const previews: Record<string, ComponentType> = {
     return <SiteFooter siteName={SITE} navLabel={named("Footer")} links={[{ label: "Write a course", href: "#write" }, { label: "Privacy", href: "#privacy" }]} />;
   },
 
+  "google-keeps": () => <GoogleKeeps />,
+
+  "header-search": () => {
+    const named = useNamed();
+    return <HeaderSearch slashKey={false} label={named("Search in the header")} placeholder="Search courses and lessons" />;
+  },
+
+  "sign-in-panel": () => (
+    // Room for the panel, which opens to the left of its word and below it.
+    <div className="flex min-h-64 items-start justify-end">
+      <SignInPanel>
+        <GoogleButton action={() => {}} block />
+      </SignInPanel>
+    </div>
+  ),
+
+  "sign-in-door": () => (
+    <SignInDoor title="Sign in" lead="Then you can start your course." said="You cancelled, so nothing happened." back={{ label: "Back to the catalog", href: HERE }}>
+      <GoogleButton action={() => {}} />
+    </SignInDoor>
+  ),
+
   "site-header": () => {
     const named = useNamed();
     return (
@@ -1005,12 +1032,10 @@ export const previews: Record<string, ComponentType> = {
           { label: "Catalog", href: "#catalog", current: true },
           { label: "Write", href: "#write" },
         ]}
-        actions={
-          <>
-            <ModeSwitch />
-            <Menu label="Account menu" trigger="avatar" avatar={{ name: "Dimas Saputra" }} items={[{ label: "My courses", href: HERE }]} />
-          </>
-        }
+        search={<HeaderSearch slashKey={false} label={named("Search")} placeholder="Search courses and lessons" />}
+        mode={<ModeSwitch />}
+        write={{ label: "Write a course", href: "#write" }}
+        actions={<Menu label="Account menu" trigger="avatar" avatar={{ name: "Dimas Saputra" }} heading="Dimas Saputra" items={[{ label: "My courses", href: HERE }]} />}
       />
     );
   },
