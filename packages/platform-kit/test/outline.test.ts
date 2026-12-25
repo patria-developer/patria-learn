@@ -126,10 +126,13 @@ describe("OutlineEditor", () => {
   test("says so when there is nothing yet", () => {
     expect(draw({ chapters: [] })).toContain("This course has no chapters yet. A chapter holds lessons.");
   });
-  test("a title is a link only when it has somewhere to go", () => {
+  test("a title is a link, with a button to its text, only when it has somewhere to go", () => {
     const markup = draw({ chapters: [{ key: "A", title: "A", lessons: [{ key: "1", title: "Saved one", href: "/x" }, { key: "2", title: "New one", note: "Empty" }] }] });
-    expect(markup.match(/<a [^>]*href="\/x"/g)).toHaveLength(1);
-    expect(markup.match(/<a /g)).toHaveLength(1);
+    // The title and the button that opens the text: "Edit", as this lesson isn't empty.
+    expect(markup.match(/<a [^>]*href="\/x"/g)).toHaveLength(2);
+    expect(markup.match(/<a /g)).toHaveLength(2);
+    expect(markup).toContain('aria-label="Edit “Saved one”"');
+    expect(markup).not.toContain("data-write");
     expect(markup).toContain(">Empty</span>");
   });
   test("a folded chapter says how many lessons it hides", () => {

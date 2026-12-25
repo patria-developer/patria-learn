@@ -559,9 +559,15 @@ const Row = memo(function Row({ itemKey, title, ask, maxTitle, describedBy, edit
     <div className="flex min-w-0 flex-wrap items-center gap-x-1">
       <Handle item={item} label={`Drag ${name}`} describedBy={describedBy} onKeyDown={(event) => ask.keys(event, item)} onBlur={() => ask.leave(item)} />
       {own.kind === "lesson" ? <LessonTitle title={title} href={own.href} note={own.note} /> : <ChapterTitle title={title} number={own.number} open={own.open} lessons={own.lessons} half={own.half} onToggle={() => ask.toggle(itemKey)} />}
-      {own.kind === "lesson" && own.empty && own.href && (
-        <Link href={own.href} data-write="" aria-label={`Write “${title}”`} className={cn(buttonClasses({ variant: own.primary ? "primary" : "outline", size: "sm" }), "mx-1 shrink-0 pointer-coarse:min-h-11")}>
-          Write
+      {/* Every lesson has the button that opens its text: "Write" while it is empty, "Edit" after. */}
+      {own.kind === "lesson" && own.href && (
+        <Link
+          href={own.href}
+          data-write={own.empty ? "" : undefined}
+          aria-label={`${own.empty ? "Write" : "Edit"} “${title}”`}
+          className={cn(buttonClasses({ variant: own.empty && own.primary ? "primary" : "outline", size: "sm" }), "mx-1 shrink-0 pointer-coarse:min-h-11")}
+        >
+          {own.empty ? "Write" : "Edit"}
         </Link>
       )}
       <span className="ml-auto flex shrink-0" data-tools={idOf(item)}>

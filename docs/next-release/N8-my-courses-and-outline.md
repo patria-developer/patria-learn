@@ -6,3 +6,4 @@
 - **Changed:** pressing Publish or Save changes too soon lists what is missing, and each line leads to its field. A draft needs a topic only when it is published.
 - **Database:** `courses.topic_id` may be empty, and a published course must have one. Only drafts are ever without. The previous version's Publish of such a draft is refused by that rule, so after going back a version its author picks a topic by saving the course first.
 - **For builders:** `POST /api/my-courses` needs only `title`. `topicId` is `null` for a course without a topic, in what is saved and what `myCourse` gives. A topic that was picked can be changed, not taken away. New parts: `MyCourseRows`, `CoverMark`, `CourseState`, `CourseSketch`, `Desk`, `ProblemList`, `DoneNote`, `Invitation`, `MovesBetweenPages`, and `FormBar beside`.
+- **Changed:** every lesson in the outline has the button that opens its text: "Write" while it is empty, "Edit" after.
