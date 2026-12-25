@@ -43,7 +43,7 @@ export function SearchBox({ action = "/", name = "q", defaultValue, label = "Sea
         defaultValue={defaultValue}
         // Otherwise the browser puts back what was typed last on this page, which isn't what it shows.
         autoComplete="off"
-        className={cn(controlClasses, "h-[2.375rem] pr-3 pl-9 pointer-coarse:h-11")}
+        className={cn(controlClasses, "h-[2.375rem] pr-3 pl-9 text-ellipsis pointer-coarse:h-11")}
       />
     </form>
   );
