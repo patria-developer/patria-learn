@@ -2,9 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, allTopics, allowAgain, coursesPerAdminPage, hideTopic, newestCourses, renameTopic, takeOff, takenOffCourses } from "./admin";
+import { addTopic, adminCourses, adminOrders, allTopics, allowAgain, coursesPerAdminPage, hideTopic, newestCourses, renameTopic, takeOff, takenOffCourses } from "./admin";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, members, topics } from "./db/schema";
+import type { AdminList, AdminOrder } from "./admin";
 import type { Member } from "./permissions";
 import { publish, saveCourse, saveLesson } from "./writing";
 
@@ -49,10 +50,14 @@ async function seed(values: Partial<typeof courses.$inferInsert> = {}) {
 }
 const row = async (id: number) => (await db.select().from(courses).where(eq(courses.id, id)))[0]!;
 const takenOff = { status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
+/** What a row of an admin's list shows of a seeded course, besides its title, author and dates. */
+const shownWith = { topic: { id: 1, name: "Backend" }, cover: "indigo" };
 
 describe("only admins", () => {
   type Who = Member | undefined;
   const calls: Record<string, (who: Who, published: number, off: number) => Promise<unknown>> = {
+    adminCourses: (who) => adminCourses(who, "published"),
+    "adminCourses, taken off": (who) => adminCourses(who, "taken-off", { search: "git", order: "title", steps: 2 }),
     newestCourses: (who) => newestCourses(who),
     takenOffCourses: (who) => takenOffCourses(who),
     takeOff: (who, published) => takeOff(who, published),
@@ -65,7 +70,7 @@ describe("only admins", () => {
 
   test("every function of admin.ts is in the table", () => {
     const there = Object.entries(admin).filter(([, value]) => typeof value === "function").map(([name]) => name);
-    expect(Object.keys(calls).sort()).toEqual(there.sort());
+    expect([...new Set(Object.keys(calls).map((name) => name.split(",")[0]))].sort()).toEqual(there.sort());
   });
 
   const impostors: Record<string, unknown> = {
@@ -107,7 +112,7 @@ describe("newestCourses", () => {
     await seed({ title: "Unpublished", status: "unpublished" });
     await seed(takenOff);
     expect(await newestCourses(sari)).toEqual({
-      courses: [second, first, old].map(({ id }, i) => ({ id, title: ["Same day, made later", "Same day", "Old"][i], author: "Ana", publishedAt: i < 2 ? new Date("2026-01-01") : new Date("2025-01-01") })),
+      courses: [second, first, old].map(({ id }, i) => ({ id, title: ["Same day, made later", "Same day", "Old"][i], author: "Ana", ...shownWith, publishedAt: i < 2 ? new Date("2026-01-01") : new Date("2025-01-01"), takenOffAt: null })),
       page: 1,
       pageCount: 1,
     });
@@ -141,6 +146,76 @@ describe("newestCourses", () => {
   test.each([[4, 3], [1e9, 3], [0, 1], [-1, 1], [1.5, 1], [NaN, 1], [Infinity, 1]])("page %d is page %i", async (asked, shown) => {
     await many(41);
     expect(await newestCourses(sari, asked)).toMatchObject({ page: shown, pageCount: 3 });
+  });
+});
+
+describe("adminCourses", () => {
+  const found = async (list: AdminList, asked: Parameters<typeof adminCourses>[2] = {}) => (await adminCourses(sari, list, asked)).courses.map((course) => course.title);
+  const day = (number: number) => new Date(2026, 0, number);
+  const offOn = (number: number) => ({ ...takenOff, takenOffAt: day(number) });
+
+  test.each<AdminList>(["published", "taken-off"])("the %s list never has a draft or a course its author unpublished, whatever is asked", async (list) => {
+    await seed({ title: "Secret draft", status: "draft", publishedAt: null, authorName: "Okapi" });
+    await seed({ title: "Secret unpublished", status: "unpublished", authorName: "Okapi" });
+    for (const search of ["", "secret", "okapi", "e", "%", "' or 1=1 --"]) {
+      for (const order of [...adminOrders, "made up" as AdminOrder]) {
+        expect(await adminCourses(sari, list, { search, order, steps: 9 })).toEqual({ courses: [], found: 0, total: 0, steps: 1 });
+      }
+    }
+  });
+
+  test("the search looks in both lists, and each row has its topic and cover", async () => {
+    await seed({ title: "Git live", topicId: design!, cover: "teal" });
+    await seed({ title: "Git off", ...takenOff });
+    await seed({ title: "CSS", authorName: "Rina" });
+    await seed({ title: "Sass", authorName: "Rina", ...takenOff });
+    expect(await found("published", { search: "git" })).toEqual(["Git live"]);
+    expect(await found("taken-off", { search: "git" })).toEqual(["Git off"]);
+    expect(await found("taken-off", { search: "RINA sass" })).toEqual(["Sass"]);
+    expect(await adminCourses(sari, "published", { search: "git" })).toMatchObject({ found: 1, total: 2, courses: [{ topic: { id: design, name: "Design" }, cover: "teal" }] });
+    expect(await adminCourses(sari, "taken-off", { search: "nobody" })).toEqual({ courses: [], found: 0, total: 2, steps: 1 });
+  });
+
+  test("newest goes by when it was published, or for one taken off by when that was", async () => {
+    await seed({ title: "Published first", publishedAt: day(1) });
+    await seed({ title: "Published last", publishedAt: day(2) });
+    await seed({ title: "Taken off last", publishedAt: day(1), ...offOn(9) });
+    await seed({ title: "Taken off first", publishedAt: day(2), ...offOn(8) });
+    expect(await found("published")).toEqual(["Published last", "Published first"]);
+    expect(await found("taken-off")).toEqual(["Taken off last", "Taken off first"]);
+  });
+
+  test.each<AdminList>(["published", "taken-off"])("the %s list goes by title or author, as a dictionary does", async (list) => {
+    const state = list === "published" ? {} : takenOff;
+    const add = (title: string, authorName: string, publishedAt: number) => seed({ title, authorName, publishedAt: day(publishedAt), ...state });
+    await add("zebra", "Ani", 1);
+    await add("Émile", "budi", 2);
+    await add("apple", "Citra", 3);
+    await add("Fig", "Ani", 4);
+    expect(await found(list, { order: "title" })).toEqual(["apple", "Émile", "Fig", "zebra"]);
+    expect(await found(list, { order: "author" })).toEqual(["Fig", "zebra", "Émile", "apple"]);
+    expect(await found(list, { order: "made up" as AdminOrder })).toEqual(await found(list, { order: "newest" }));
+  });
+
+  test.each<AdminOrder>(["newest", "title", "author"])("courses that are the same by %s are the newest first, then by their number", async (order) => {
+    const older = await seed({ publishedAt: day(1) });
+    const one = await seed({ publishedAt: day(2) });
+    const two = await seed({ publishedAt: day(2) });
+    expect((await adminCourses(sari, "published", { order })).courses.map(({ id }) => id)).toEqual([two.id, one.id, older.id]);
+  });
+
+  test("20 more with each step, and never more steps than there are", async () => {
+    await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Course ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", status: "published" as const, publishedAt: day(i + 1) })));
+    const at = async (steps: number) => {
+      const answer = await adminCourses(sari, "published", { steps });
+      return [answer.courses.length, answer.steps, answer.found];
+    };
+    expect(await at(1)).toEqual([20, 1, 41]);
+    expect(await at(2)).toEqual([40, 2, 41]);
+    for (const steps of [3, 4, 1e300]) expect(await at(steps)).toEqual([41, 3, 41]);
+    for (const steps of [0, -1, 1.5, NaN, Infinity]) expect(await at(steps)).toEqual([20, 1, 41]);
+    // What a step shows starts with what the step before showed.
+    expect((await found("published", { steps: 2 })).slice(0, 20)).toEqual(await found("published"));
   });
 });
 
@@ -182,8 +257,8 @@ describe("taking off and allowing again", () => {
     const late = await seed({ title: "Late", ...takenOff, takenOffAt: new Date("2026-03-01"), updatedAt: new Date("2026-03-02") });
     expect(await takenOffCourses(sari)).toEqual({
       courses: [
-        { id: late.id, title: "Late", author: "Ana", takenOffAt: new Date("2026-03-01") },
-        { id: early.id, title: "Early", author: "Ana", takenOffAt: new Date("2026-02-01") },
+        { id: late.id, title: "Late", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-03-01") },
+        { id: early.id, title: "Early", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-02-01") },
       ],
       page: 1,
       pageCount: 1,

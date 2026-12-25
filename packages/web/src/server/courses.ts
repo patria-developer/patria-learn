@@ -49,7 +49,7 @@ export const searchable = (text: SQL) => sql`lower(translate(${text}, ${curved},
 export const has = (text: SQL, word: string) => sql`${text} like lower(${`%${word.replace(/[\\%_]/g, "\\$&")}%`})`;
 
 /** As a dictionary does: É next to E. By itself the database puts it after Z. */
-const byName = (text: SQL) => sql`${text} collate "und-x-icu"`;
+export const byName = (text: SQL) => sql`${text} collate "und-x-icu"`;
 
 /** The words of a search. "&" between two words says nothing, but by itself it's what is looked for. */
 export function wordsOf(search: string) {

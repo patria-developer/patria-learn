@@ -2,50 +2,89 @@
 import { and, asc, count, desc, eq, isNotNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { limits } from "../limits";
 import { cleanLine } from "../text";
-import { has, searchable, wordsOf } from "./courses";
+import { byName, has, searchable, wordsOf } from "./courses";
 import { db } from "./db";
 import { courses, topics } from "./db/schema";
 import { adminOnly, type Member } from "./permissions";
 
 export const coursesPerAdminPage = 20;
 
+/**
+ * The two lists an admin has. A draft, or a course that its author unpublished, is in neither: an admin may not read it.
+ * `when` is what "newest" goes by.
+ */
+const lists = {
+  published: { which: eq(courses.status, "published"), when: courses.publishedAt },
+  "taken-off": { which: isNotNull(courses.takenOffAt), when: courses.takenOffAt },
+};
+export type AdminList = keyof typeof lists;
+export const adminOrders = ["newest", "title", "author"] as const;
+export type AdminOrder = (typeof adminOrders)[number];
+
+/** The courses of a list with every word in the title or the author's name. */
+const matching = (list: AdminList, search: string) =>
+  and(lists[list].which, ...wordsOf(search).map((word) => or(has(searchable(sql`${courses.title}`), word), has(searchable(sql`${courses.authorName}`), word))))!;
+
+/** Some rows of a list. Courses with the same title or author are the newest first. */
+function rows(list: AdminList, search: string, order: AdminOrder, limit: number, offset = 0) {
+  const title = byName(searchable(sql`${courses.title}`));
+  const first = order === "title" ? [title] : order === "author" ? [byName(searchable(sql`${courses.authorName}`)), title] : [];
+  return db()
+    .select({
+      id: courses.id,
+      title: courses.title,
+      author: courses.authorName,
+      topic: { id: topics.id, name: topics.name },
+      cover: courses.cover,
+      publishedAt: courses.publishedAt,
+      takenOffAt: courses.takenOffAt,
+    })
+    .from(courses)
+    .innerJoin(topics, eq(topics.id, courses.topicId))
+    .where(matching(list, search))
+    .orderBy(...first, desc(lists[list].when), desc(courses.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * The first courses of a list, for "Show more": `steps` times 20 of them. `found` is how many the search has, `total` how
+ * many the list has without it, and `steps` how many steps are shown, never more than there are. An order it doesn't know
+ * is "newest".
+ */
+export async function adminCourses(member: Member | undefined, list: AdminList, { search = "", order = "newest", steps = 1 }: { search?: string; order?: AdminOrder; steps?: number } = {}) {
+  adminOnly(member);
+  const [found, total] = await Promise.all([howMany(matching(list, search)), howMany(lists[list].which)]);
+  const shown = within(steps, found);
+  return { courses: await rows(list, search, order, shown * coursesPerAdminPage), found, total, steps: shown };
+}
+
 /** Published courses with these words in the title or the author's name, the newest first. A page past the end shows the last one. */
 export async function newestCourses(member: Member | undefined, page = 1, search = "") {
   adminOnly(member);
-  const words = wordsOf(search).map((word) => or(has(searchable(sql`${courses.title}`), word), has(searchable(sql`${courses.authorName}`), word)));
-  const published = and(eq(courses.status, "published"), ...words)!;
-  const at = await pageOf(published, page);
-  const list = await db()
-    .select({ id: courses.id, title: courses.title, author: courses.authorName, publishedAt: courses.publishedAt })
-    .from(courses)
-    .where(published)
-    .orderBy(desc(courses.publishedAt), desc(courses.id))
-    .limit(coursesPerAdminPage)
-    .offset((at.page - 1) * coursesPerAdminPage);
+  const at = await pageOf(matching("published", search), page);
+  const list = await rows("published", search, "newest", coursesPerAdminPage, (at.page - 1) * coursesPerAdminPage);
   return { courses: list, ...at };
 }
 
 /** The courses an admin took off, the last one first. */
 export async function takenOffCourses(member: Member | undefined, page = 1) {
   adminOnly(member);
-  const takenOff = isNotNull(courses.takenOffAt);
-  const at = await pageOf(takenOff, page);
-  const list = await db()
-    .select({ id: courses.id, title: courses.title, author: courses.authorName, takenOffAt: courses.takenOffAt })
-    .from(courses)
-    .where(takenOff)
-    .orderBy(desc(courses.takenOffAt), desc(courses.id))
-    .limit(coursesPerAdminPage)
-    .offset((at.page - 1) * coursesPerAdminPage);
+  const at = await pageOf(lists["taken-off"].which, page);
+  const list = await rows("taken-off", "", "newest", coursesPerAdminPage, (at.page - 1) * coursesPerAdminPage);
   return { courses: list, ...at };
 }
 
 /** Which page of these courses to show, and how many there are. For a page that isn't there: the closest one. */
 async function pageOf(which: SQL, asked: number) {
-  const [found] = await db().select({ total: count() }).from(courses).where(which);
-  const pageCount = Math.max(1, Math.ceil(found!.total / coursesPerAdminPage));
-  return { page: Math.min(Math.max(1, Number.isInteger(asked) ? asked : 1), pageCount), pageCount };
+  const total = await howMany(which);
+  return { page: within(asked, total), pageCount: pagesFor(total) };
 }
+
+const howMany = async (which: SQL) => (await db().select({ total: count() }).from(courses).where(which))[0]!.total;
+const pagesFor = (total: number) => Math.max(1, Math.ceil(total / coursesPerAdminPage));
+/** The closest page there is to the one asked for. */
+const within = (asked: number, total: number) => Math.min(Math.max(1, Number.isInteger(asked) ? asked : 1), pagesFor(total));
 
 /** Takes a published course off the catalog. Its author can't publish it again until an admin allows it. False when it isn't published any more. */
 export async function takeOff(member: Member | undefined, courseId: number) {
