@@ -86,7 +86,7 @@ function card(course: Listed, { shelf, words = [] }: { shelf?: string; words?: s
       href={coursePath(course)}
       title={course.title}
       description={course.description}
-      // On a shelf the heading says it, and a course of a hidden topic stands under "Other".
+      // On a shelf the heading says it, and a course of a hidden topic stands on the last shelf.
       topic={shelf ?? course.topic.name}
       topicSaid={shelf !== undefined}
       level={course.level}

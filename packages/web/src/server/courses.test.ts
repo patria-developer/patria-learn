@@ -510,7 +510,7 @@ describe("the front of the catalog", () => {
     expect(all[0]?.courses.map((course) => course.id)).toEqual([6, 5, 4, 3]);
   });
 
-  test("a course in a hidden topic stands on a last shelf, or on Other when there is such a topic", async () => {
+  test("a course in a hidden topic stands on a last shelf, whatever the other topics are called", async () => {
     await db.insert(topics).values({ name: "Falconry", position: 1, hidden: true });
     await add({ title: "Hawks", topicId: 3, publishedAt: day(3) });
     await add({ title: "Color", topicId: design, publishedAt: day(2) });
@@ -518,7 +518,7 @@ describe("the front of the catalog", () => {
 
     await db.insert(topics).values({ name: "Other", position: 15 });
     await add({ title: "Odds", topicId: 4, publishedAt: day(1) });
-    expect(await shelves()).toEqual([["Backend", [], 0, 0], ["Other", ["Hawks", "Odds"], 2, 1], ["Design", ["Color"], 1, 1]]);
+    expect(await shelves()).toEqual([["Backend", [], 0, 0], ["Other", ["Odds"], 1, 1], ["Design", ["Color"], 1, 1], [undefined, ["Hawks"], 1, 0]]);
     expect((await listPublished({ topicId: 4 })).total).toBe(1);
 
     await db.update(topics).set({ hidden: true }).where(eq(topics.id, 4));

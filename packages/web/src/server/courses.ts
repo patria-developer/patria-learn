@@ -273,8 +273,8 @@ function outlined(rows: { chapter: { id: number; title: string }; lesson: { id: 
  * the next newest, and a shelf of the newest courses for each topic.
  *
  * There is a shelf for every topic that isn't hidden, in the admin's order, also an empty one. A course in a hidden
- * topic stands on the shelf of the topic named "Other". Without such a topic, a last shelf without a `topic` holds it.
- * `total` is how many courses the shelf stands for, and `inTopic` how many of them `?topic=` shows.
+ * topic stands on a last shelf without a `topic`: no shelf depends on what an admin called a topic.
+ * `total` is how many courses the shelf stands for, and `inTopic` how many of them `?topic=` shows: the same, except 0 on the last shelf.
  */
 export async function catalogFront() {
   type Ranked = Card & { shelf: number | null; place: number; newness: number; total: number; inTopic: number };
@@ -283,11 +283,9 @@ export async function catalogFront() {
     cards: Ranked[];
     outline: Parameters<typeof outlined>[0];
   }>(sql`
-    with other as (
-      select ${topics.id} as id from ${topics} where ${topics.name} = 'Other' and not ${topics.hidden}
-    ), placed as (
+    with placed as (
       select ${courses.id} as id, ${courses.publishedAt} as published, ${topics.hidden} as moved,
-        case when ${topics.hidden} then (select id from other) else ${topics.id} end as shelf
+        case when ${topics.hidden} then null else ${topics.id} end as shelf
       from ${courses} join ${topics} on ${topics.id} = ${courses.topicId}
       where ${isPublished}
     ), ranked as materialized (
