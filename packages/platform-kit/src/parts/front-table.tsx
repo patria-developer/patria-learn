@@ -44,7 +44,7 @@ const lessonsSaid = (count: number) => (count === 1 ? "1 lesson" : `${count} les
 function Member({ author }: { author: CardAuthor }) {
   const name = <bdi>{author.name}</bdi>;
   return author.href ? (
-    <Link href={author.href} className="relative z-10 inline-block max-w-full truncate rounded-sm py-0.5 align-bottom underline underline-offset-4">
+    <Link href={author.href} className="relative z-10 inline-block max-w-full truncate rounded-sm py-0.5 align-bottom underline underline-offset-4 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3">
       {name}
     </Link>
   ) : (

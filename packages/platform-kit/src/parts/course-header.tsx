@@ -87,7 +87,7 @@ export function CourseHeader({ id, title, description, topic, level, author, les
           <div className="flex max-w-full min-w-0 items-start gap-1.5">
             <span className="pt-1 text-muted-foreground">By</span>
             {author.href ? (
-              <Link href={author.href} className="flex min-w-0 items-start gap-2 rounded-md hover:underline pointer-coarse:pb-2">
+              <Link href={author.href} className="flex min-w-0 items-start gap-2 rounded-md hover:underline pointer-coarse:min-h-11 pointer-coarse:items-center">
                 {name}
               </Link>
             ) : (

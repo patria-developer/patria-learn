@@ -15,7 +15,8 @@ export type PageProps = {
   children: ReactNode;
 };
 
-const widths = { wide: "max-w-[112rem]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]",
+// Wide starts where the header starts, so a page of lists and columns has no empty sides until a very wide screen.
+const widths = { wide: "max-w-[150rem] px-[clamp(1rem,2.5vw,3rem)] sm:px-[clamp(1rem,2.5vw,3rem)]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]",
   // Full runs from side to side. Column is the text of a lesson, inside a layout that keeps the sides.
   full: "max-w-none px-[clamp(1rem,2.5vw,3rem)] pt-2 pb-12 sm:px-[clamp(1rem,2.5vw,3rem)] sm:pt-2 sm:pb-12", column: "max-w-[42.5rem] px-0 sm:px-0 pt-4 sm:pt-4" };
 

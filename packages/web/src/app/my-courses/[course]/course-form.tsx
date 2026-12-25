@@ -368,7 +368,7 @@ export function CourseForm({ memberId, author, course, topics }: { memberId: str
             <>
               <CourseState state={at} />
               {published ? "Anyone can read it." : course.status === "draft" && !course.takenOff ? "Only you can see it." : "Readers can't open it."}
-              {published && <TextLink href={readers}>See what readers see</TextLink>}
+              {published && <TextLink alone href={readers}>See what readers see</TextLink>}
             </>
           }
         />
@@ -395,7 +395,7 @@ export function CourseForm({ memberId, author, course, topics }: { memberId: str
                   cover={coverKind(course.details.cover)}
                   picture={course.picture ?? undefined}
                 />
-                <TextLink href={`/my-courses/${course.id}/cover`}>Change the cover</TextLink>
+                <TextLink alone href={`/my-courses/${course.id}/cover`}>Change the cover</TextLink>
               </Stack>
             </Section>
           }
@@ -406,7 +406,7 @@ export function CourseForm({ memberId, author, course, topics }: { memberId: str
                 <>
                   {showMissing && lacking.length > 0 && <ProblemList title={published ? "Before these changes can go live" : "Before you can publish"} items={lacking} />}
                   <DoneNote text={done && answers[done]}>
-                    {done !== "unpublished" && <TextLink href={readers}>See what readers see</TextLink>}
+                    {done !== "unpublished" && <TextLink alone href={readers}>See what readers see</TextLink>}
                     <TextLink href="/my-courses">Back to my courses</TextLink>
                   </DoneNote>
                 </>

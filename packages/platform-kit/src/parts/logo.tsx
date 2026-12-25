@@ -24,7 +24,7 @@ export function Logo({ name, href, size = "sm", markOnly }: LogoProps) {
       <span className={cn("-my-[0.1em] min-w-0 truncate py-[0.1em] font-extrabold tracking-[-0.02em] whitespace-nowrap", words[size], markOnly && "sr-only")}>{name}</span>
     </>
   );
-  const className = "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md";
+  const className = "inline-flex max-w-full min-w-0 items-center gap-2 rounded-md pointer-coarse:min-h-11";
   return href ? (
     <Link href={href} className={className}>
       {content}

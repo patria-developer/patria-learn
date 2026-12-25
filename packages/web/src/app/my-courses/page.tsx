@@ -81,7 +81,7 @@ export default async function MyCoursesPage({ searchParams }: { searchParams: Pr
             cover: coverKind(course.cover),
             picture: course.picture ?? undefined,
             moving: `my-${course.id}`,
-            see: course.status === "published" && <TextLink href={coursePath(course)}>See what readers see</TextLink>,
+            see: course.status === "published" && <TextLink alone href={coursePath(course)}>See what readers see</TextLink>,
           }))}
         />
       ) : courses.length ? (

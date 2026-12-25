@@ -34,7 +34,7 @@ export function SignInDoor({ title = "Sign in", lead, said, children, back }: Si
           <GoogleKeeps on="leaf" />
         </div>
         <div className="max-w-full rounded-[8px_20px_20px_20px] bg-brand-white px-5 py-3.5 text-brand-ink">
-          <Link href={back.href} className="inline-block rounded-sm py-0.5 font-semibold underline underline-offset-[3px] focus-visible:outline-brand pointer-coarse:py-2.5">
+          <Link href={back.href} className="inline-block rounded-sm py-0.5 font-semibold underline underline-offset-[3px] focus-visible:outline-brand pointer-coarse:py-3">
             {back.label}
           </Link>
         </div>

@@ -90,7 +90,7 @@ export function CourseCard({ title, href, description, topic, topicSaid, level, 
         </Title>
         {match && (
           <p className="text-meta text-muted-foreground">
-            <Link href={match.href} className="relative z-10 inline-block max-w-full rounded-sm py-0.5 underline underline-offset-2 wrap-anywhere">
+            <Link href={match.href} className="relative z-10 inline-block max-w-full rounded-sm py-0.5 underline underline-offset-2 wrap-anywhere pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3">
               Lesson {match.number}: <bdi>{marked(match.title, match.words)}</bdi>
             </Link>
           </p>
@@ -104,7 +104,7 @@ export function CourseCard({ title, href, description, topic, topicSaid, level, 
       <div className="mt-1.5 flex min-w-0 items-center gap-2 text-meta text-muted-foreground in-data-[view=list]:col-start-2 in-data-[view=list]:mt-0 in-data-[view=list]:flex-wrap in-data-[view=list]:gap-x-1 in-data-[view=list]:gap-y-0 @[38rem]:in-data-[view=list]:contents">
         {author &&
           (author.href ? (
-            <Link href={author.href} className={cn(who, "relative z-10 scroll-mt-24 rounded-md py-0.5 hover:underline hover:underline-offset-4 in-data-[view=list]:underline in-data-[view=list]:underline-offset-4 @[38rem]:in-data-[view=list]:no-underline")}>
+            <Link href={author.href} className={cn(who, "relative z-10 scroll-mt-24 rounded-md py-0.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 hover:underline hover:underline-offset-4 in-data-[view=list]:underline in-data-[view=list]:underline-offset-4 @[38rem]:in-data-[view=list]:no-underline")}>
               {name}
             </Link>
           ) : (

@@ -245,9 +245,9 @@ export function LessonForm({ memberId, course, lesson }: Props) {
                       Readers don't get an empty lesson.
                     </Text>
                   ) : (
-                    <TextLink href={lessonPath(course, lesson)}>See what readers see</TextLink>
+                    <TextLink alone href={lessonPath(course, lesson)}>See what readers see</TextLink>
                   ))}
-                <TextLink href={courseHref}>Back to the course</TextLink>
+                <TextLink alone href={courseHref}>Back to the course</TextLink>
               </Row>
             </Stack>
           </Hold>

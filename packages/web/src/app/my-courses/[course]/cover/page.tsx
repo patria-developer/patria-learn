@@ -20,7 +20,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CoverPage(props: Props) {
   const { member, course } = await at(props);
   return (
-    <Page name="cover">
+    <Page name="cover" width="medium">
       <CoverForm key={course.id} course={course} author={member.name} />
     </Page>
   );

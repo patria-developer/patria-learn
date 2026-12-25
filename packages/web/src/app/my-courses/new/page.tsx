@@ -17,7 +17,7 @@ export default async function NewCoursePage() {
   const member = await memberOrSignIn("/my-courses/new");
   const mine = await myCourses(member);
   return (
-    <Page name="new-course">
+    <Page name="new-course" width="medium">
       {mine.length >= limits.coursesPerMember ? (
         <>
           <PageHeader above={<Breadcrumb items={[{ label: "My courses", href: "/my-courses" }, { label: "New course" }]} />} title="Write a course" />
