@@ -159,10 +159,29 @@ test("only tokens.css asks which mode the reader wants", () => {
 test("text grows with the size a reader set, except in a picture", () => {
   expect(kitProblems("packages/platform-kit/src/styles/index.css", "body { font: 400 16px/1.6 var(--font-sans) }").join()).toContain("size of text in pixels");
   expect(kitProblems("packages/platform-kit/src/styles/index.css", "@theme { --text-sm: 13px; }").join()).toContain("size of text in pixels");
-  expect(kitProblems("packages/platform-kit/src/styles/index.css", "body { font: 400 1rem/1.6 var(--font-sans); margin: 4px }")).toEqual([]);
+  expect(kitProblems("packages/platform-kit/src/styles/index.css", "body { font: 400 var(--text-ui)/1.6 var(--font-sans); margin: 4px }")).toEqual([]);
   expect(kitProblems("packages/platform-kit/src/parts/share-picture.tsx", `export const x = "text-[40px]";`)).toEqual([]);
 });
 
+test.each(["text-sm", "pointer-coarse:text-base", "@xl:text-lg", "text-2xl", "text-[0.8rem]", "text-[2em]", "text-[length:var(--x)]", "text-[clamp(1rem,2vw,2rem)]", "[font-size:0.9em]"])(
+  "the kit has six text sizes, so not %s",
+  (size) => {
+    expect(kit(`export const x = "p-2 ${size}";`)).toContain("outside the six");
+  },
+);
+
+test("the six sizes, colors and inherited sizes are fine", () => {
+  expect(kit(`export const x = "text-meta text-ui text-read text-card-title text-h2 text-title text-left text-primary text-[var(--card)] [font-size:inherit]";`)).toBe("");
+});
+
+test("a style sheet takes its sizes from the six", () => {
+  const sheet = (css: string) => kitProblems("packages/platform-kit/src/styles/index.css", css).join();
+  expect(sheet("body { font: 400 1rem/1.6 var(--font-sans) }")).toContain("outside the six");
+  expect(sheet("h1 { font-size: 2em }")).toContain("outside the six");
+  expect(sheet("@theme { --text-sm: 0.875rem; }")).toContain("outside the six");
+  expect(sheet("@theme { --text-*: initial; --text-card-title: 1.25rem; --text-card-title--line-height: 1.25 } body { font: 400 var(--text-ui)/1.5 var(--font-sans) }")).toBe("");
+});
+
 test("the kit may use brackets for sizes and its own colors", () => {
-  expect(kit(`export const x = "text-[0.8rem] px-[9px] bg-[var(--card)] rounded-[22%] grid-cols-[auto_1fr] dark:hidden";`)).toBe("");
+  expect(kit(`export const x = "px-[9px] bg-[var(--card)] rounded-[22%] grid-cols-[auto_1fr] dark:hidden";`)).toBe("");
 });

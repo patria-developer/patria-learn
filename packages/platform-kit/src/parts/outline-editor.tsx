@@ -404,7 +404,7 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
                         <div hidden={!open} className="flex min-w-0 flex-col gap-2">
                           <div className="relative min-w-0 sm:pl-6">
                             {chapter.lessons.length === 0 ? (
-                              <p className="relative px-2 py-2 text-sm text-muted-foreground">
+                              <p className="relative px-2 py-2 text-ui text-muted-foreground">
                                 {incoming && <DropLine side="top" />}
                                 No lessons in this chapter.
                               </p>
@@ -448,7 +448,7 @@ export const OutlineEditor = memo(function OutlineEditor({ chapters, onChange, m
           )}
           <DragOverlay dropAnimation={null}>
             {drag?.by === "pointer" && (
-              <div className="flex w-fit max-w-full items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-sm font-semibold text-popover-foreground shadow-pop">
+              <div className="flex w-fit max-w-full items-center gap-2 rounded-lg border bg-popover px-3 py-2 text-ui font-semibold text-popover-foreground shadow-pop">
                 <Icon name="grip" />
                 <span dir="auto" className="min-w-0 truncate">{titleOf(drag)}</span>
               </div>
@@ -584,7 +584,7 @@ const titleClasses = "min-w-0 flex-1 wrap-anywhere @max-[14rem]:order-last @max-
 
 function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title: string; number: number; open: boolean; lessons: number; half: boolean; onToggle: () => void }) {
   return (
-    <h3 className={cn("text-base leading-snug", titleClasses)}>
+    <h3 className={cn("text-read leading-snug", titleClasses)}>
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full min-w-0 items-start gap-1.5 rounded-sm py-1.5 text-left pointer-coarse:min-h-11 pointer-coarse:py-2.5">
         <span className={cn("mt-[calc((1lh-1rem)/2)] text-muted-foreground", open && "rotate-90")}>
           <Icon name="chevron" />
@@ -593,7 +593,7 @@ function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title:
           <span className="text-muted-foreground">{number}. </span>
           <bdi>{title}</bdi>
           {!open && (
-            <span className="text-[0.8125rem] font-normal tracking-normal text-muted-foreground">
+            <span className="text-meta font-normal tracking-normal text-muted-foreground">
               {" "}
               · {lessons === 1 ? "1 lesson" : `${lessons} lessons`}
               {half && " · a title isn't added yet"}
@@ -607,7 +607,7 @@ function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title:
 
 function LessonTitle({ title, href, note }: { title: string; href?: string; note?: string }) {
   return (
-    <div className={cn("py-1.5 text-[0.9375rem] leading-snug pointer-coarse:py-0", titleClasses)}>
+    <div className={cn("py-1.5 text-ui leading-snug pointer-coarse:py-0", titleClasses)}>
       {href ? (
         <Link href={href} className="rounded-sm font-semibold text-primary underline underline-offset-4 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">
           <span className="min-w-0">{title}</span>
@@ -615,7 +615,7 @@ function LessonTitle({ title, href, note }: { title: string; href?: string; note
       ) : (
         <span className="pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">{title}</span>
       )}
-      {note && <span className="block text-[0.8125rem] text-muted-foreground">{note}</span>}
+      {note && <span className="block text-meta text-muted-foreground">{note}</span>}
     </div>
   );
 }
@@ -674,12 +674,12 @@ function AddField({ label, placeholder, button, maxTitle, full, onAdd }: { label
         </Button>
       </div>
       {full && (
-        <p id={`${id}-full`} className="text-[0.8125rem] text-muted-foreground">
+        <p id={`${id}-full`} className="text-meta text-muted-foreground">
           {full}
         </p>
       )}
       {empty && (
-        <p id={`${id}-empty`} role="alert" className="text-[0.8125rem] font-semibold text-destructive">
+        <p id={`${id}-empty`} role="alert" className="text-meta font-semibold text-destructive">
           Type a title first.
         </p>
       )}
@@ -743,7 +743,7 @@ function RenameField({ label, initial, maxTitle, onKeep, onCancel }: { label: st
         </Button>
       </div>
       {empty && (
-        <p id={`${id}-empty`} role="alert" className="text-[0.8125rem] font-semibold text-destructive">
+        <p id={`${id}-empty`} role="alert" className="text-meta font-semibold text-destructive">
           A title can't be empty. Type one, or choose Cancel to keep the old one.
         </p>
       )}

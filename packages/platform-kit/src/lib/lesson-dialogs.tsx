@@ -69,7 +69,7 @@ export function LinkForm({ href, words, namesAnotherSite, read, onDone, onRemove
         <Input autoFocus autoComplete="off" value={address} onValueChange={setAddress} placeholder="https://" />
       </Field>
       {warned && (
-        <p role="alert" className="text-sm font-semibold">
+        <p role="alert" className="text-ui font-semibold">
           Readers will see these words without the link, because they name another site.
         </p>
       )}
@@ -153,7 +153,7 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
 
   return (
     <Form onSubmit={submit}>
-      {note && <p role="status" className="text-sm font-semibold">{note}</p>}
+      {note && <p role="status" className="text-ui font-semibold">{note}</p>}
       {!editing && (
         <div className="flex flex-col items-start gap-2">
           <input
@@ -171,17 +171,17 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
             }}
           />
           {preview && <img src={preview} alt="" className="max-h-40 max-w-full rounded-lg border" />}
-          {file && <p className="max-w-full text-sm break-all text-muted-foreground">{file.name}</p>}
+          {file && <p className="max-w-full text-ui break-all text-muted-foreground">{file.name}</p>}
           <Button disabled={uploading} onClick={() => picker.current?.click()}>
             {file ? "Choose another picture" : "Choose a picture"}
           </Button>
-          {missing.file && <p role="alert" className="text-[0.8125rem] font-semibold text-destructive">Choose a picture first.</p>}
+          {missing.file && <p role="alert" className="text-meta font-semibold text-destructive">Choose a picture first.</p>}
         </div>
       )}
       <Field label="Describe the picture" help="Read out to people who can't see it." error={missing.alt ? needed : undefined}>
         <Input autoFocus={Boolean(given || editing)} autoComplete="off" value={decoration ? "" : alt} onValueChange={setAlt} disabled={decoration} maxLength={500} />
       </Field>
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
+      <label className="flex cursor-pointer items-center gap-2.5 text-ui pointer-coarse:min-h-11">
         <input
           type="checkbox"
           checked={decoration}
@@ -193,8 +193,8 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
         />
         Only decoration
       </label>
-      <p role="status" className="text-sm font-semibold empty:hidden">{uploading ? "Uploading the picture…" : ""}</p>
-      {problem && <p role="alert" className="text-sm font-semibold text-destructive">{problem}</p>}
+      <p role="status" className="text-ui font-semibold empty:hidden">{uploading ? "Uploading the picture…" : ""}</p>
+      {problem && <p role="alert" className="text-ui font-semibold text-destructive">{problem}</p>}
       <Buttons onCancel={onCancel} confirm={editing ? "Save description" : "Add picture"} busy={uploading} />
     </Form>
   );

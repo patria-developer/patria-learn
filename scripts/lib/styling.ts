@@ -117,6 +117,10 @@ export function kitProblems(file: string, source: string): string[] {
   if (/\.(css|pcss)$/i.test(file)) {
     const rules = source.replace(/\/\*[\s\S]*?\*\//g, "");
     if (/(?<![\w-])(font(-size)?|--text-[\w-]+):[^;}]*\dpx/.test(rules)) return [`${file} ${textInPixels}`];
+    // A size is one of the six of --text-*, not a number or a name of its own.
+    if (/(?<![\w-])font(-size)?\s*:[^;{}]*?(?<![\w.-])[\d.]+(r?em|%)/.test(rules) || [...rules.matchAll(/(?<![\w-])--text-([a-z0-9]+(?:-[a-z0-9]+)*)(?=--|\s*:)/g)].some(([, name]) => !textSizes.includes(name!))) {
+      return [`${file} ${otherTextSize}`];
+    }
     if (/(^|\/)styles\/tokens\.css$/.test(file) || !rules.includes("prefers-color-scheme")) return [];
     return [`${file} asks for prefers-color-scheme. Light and dark are set in tokens.css. Use a color from there`];
   }
@@ -145,11 +149,17 @@ export function kitProblems(file: string, source: string): string[] {
     }
     // The picture for link previews has a fixed size, and nobody reads it in a browser.
     if (/(?<![\w-])(text-\[(length:)?[^\]]*\dpx|\[font-size:[^\]]*\dpx)/.test(written) && !file.endsWith("share-picture.tsx")) say(textInPixels);
+    else if (otherSize.test(written) && !file.endsWith("share-picture.tsx")) say(otherTextSize);
     if (namedInBrackets.test(written)) say("names a color in brackets. Use a color from tokens.css");
   });
 }
 
 const textInPixels = "sets the size of text in pixels. Use rem, so it grows with the text size that a reader set in the browser: 16px is 1rem";
+
+const textSizes = ["meta", "ui", "read", "card-title", "h2", "title"];
+const otherTextSize = `has a text size outside the six. Use ${textSizes.map((name) => `text-${name}`).join(", ")}`;
+/** text-sm, text-[0.9rem], text-[length:var(--x)], [font-size:1.2em] */
+const otherSize = /(?<![\w-])(text-(xs|sm|base|lg|[2-9]?xl)(?![\w-])|text-\[(length:|-?\.?\d|clamp\(|calc\(|min\(|max\()|\[font-size:(?!inherit\]))/;
 
 /** bg-[red], text-[white]/50, [color:red] */
 const namedInBrackets = new RegExp(

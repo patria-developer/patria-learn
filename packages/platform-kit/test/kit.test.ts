@@ -8,6 +8,7 @@ import { describe, expect, test } from "vitest";
 import { pageNumbers } from "../src/lib/page-numbers";
 import { modeScript } from "../src/lib/page-mode";
 import { themeColors } from "../src/lib/theme-colors";
+import { cn } from "../src/lib/utils";
 import { previews } from "../src/preview/previews";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -93,6 +94,12 @@ const pairs: [string, string][] = [
   ...["background", "card"].flatMap((on): [string, string][] => [["primary", on], ["destructive", on]]),
   ["destructive", "popover"],
   ["brand-white", "brand"],
+  ["muted-foreground", "background"],
+  ["brand-ink", "brand-sky"],
+  ["brand-ink", "brand-white"],
+  ["accent-foreground", "selected"],
+  ["destructive", "destructive-soft"],
+  ["success", "background"],
 ];
 
 /** Text on a color the classes mix: [text, color mixed in, its share, what is underneath]. */
@@ -111,6 +118,7 @@ const edges: [string, string][] = [
   ...["card", "background", "popover"].map((on): [string, string] => ["input", on]),
   ["ring", "background"],
   ["ring", "card"],
+  ...["card", "background"].map((on): [string, string] => ["outline", on]),
 ];
 
 describe.each(["light", "dark"] as const)("contrast in %s", (mode) => {
@@ -154,6 +162,15 @@ test.each<[string, () => string | null, "light" | "dark"]>([
   runInNewContext(modeScript, { document, localStorage: { getItem } });
   expect([...on]).toEqual(mode === "dark" ? ["dark"] : []);
   expect(added).toEqual([{ name: "theme-color", content: themeColors[mode] }]);
+});
+
+test("cn knows the six text sizes are not colors", () => {
+  for (const size of ["meta", "ui", "read", "card-title", "h2", "title"]) {
+    expect(cn(`text-${size}`, "text-muted-foreground")).toBe(`text-${size} text-muted-foreground`);
+    expect(cn("text-ui", `text-${size}`)).toBe(`text-${size}`);
+  }
+  expect(cn("rounded-leaf", "rounded-leaf-cover")).toBe("rounded-leaf-cover");
+  expect(cn("shadow-pop", "shadow-dialog")).toBe("shadow-dialog");
 });
 
 test("themeColors equals --background in tokens.css", () => {

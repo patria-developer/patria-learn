@@ -6,31 +6,34 @@
 /* Declared again on .light and .dark: the build rewrites light-dark() into variables that are
    worked out where they are declared, so a forced mode needs its own copy of every token. */
 :root, .light, .dark {
-  --background: light-dark(#f6f7fb, #14182b);
+  --background: light-dark(#ffffff, #14182b);
   --foreground: light-dark(#161b33, #e9ecf7);
-  --card: light-dark(#ffffff, #1c2239);
+  --card: light-dark(#ffffff, #14182b);
   --card-foreground: light-dark(#161b33, #e9ecf7);
-  --popover: light-dark(#ffffff, #222945);
+  --popover: light-dark(#ffffff, #14182b);
   --popover-foreground: light-dark(#161b33, #e9ecf7);
   --primary: light-dark(#4254a6, #9dabf2);
   --primary-foreground: light-dark(#ffffff, #10142a);
-  --secondary: light-dark(#eaeef8, #2b3355);
-  --secondary-foreground: light-dark(#24306b, #dde2f6);
-  --muted: light-dark(#eef1f7, #242b47);
+  --secondary: light-dark(#e9ecf6, #2a3254);
+  --secondary-foreground: light-dark(#161b33, #e9ecf7);
+  --muted: light-dark(#f1f3f9, #1c2239);
   --muted-foreground: light-dark(#565e76, #a9b1ce);
   --accent: light-dark(#e1f4ff, #1d4060);
   --accent-foreground: light-dark(#0b4f75, #cdedff);
-  --destructive: light-dark(#c2343b, #ff8080);
-  --destructive-foreground: light-dark(#ffffff, #2a0808);
+  /* What removes, what failed, and the ground of a red banner. */
+  --destructive: light-dark(#b3261e, #ffb4ab);
+  --destructive-foreground: light-dark(#ffffff, #3a1a17);
+  --destructive-soft: light-dark(#fdecea, #3a1a17);
+  /* The answer that it worked. */
+  --success: light-dark(#0b6b43, #8fe0b8);
   --border: light-dark(#e1e5ee, #323a5b);
-  /* Edges of form fields: at least 3:1 against what they sit on. */
+  /* Edges of form fields and of outline buttons: at least 3:1 against what they sit on. */
   --input: light-dark(#898fa1, #6a7298);
-  /* The softer edge of outline buttons, outline badges and frames. */
-  --outline: light-dark(#cdd3e1, #4a5480);
+  --outline: light-dark(#898fa1, #6a7298);
   --ring: light-dark(#4254a6, #24b9fd);
   /* The picked item in a set of choices, such as the topic filter. */
-  --selected: light-dark(#ffffff, #333c63);
-  --overlay: light-dark(rgb(8 11 28 / 55%), rgb(8 11 28 / 70%));
+  --selected: light-dark(#e1f4ff, #1d4060);
+  --overlay: rgb(16 20 42 / 50%);
 
   /* Behind a picture in a lesson. A drawing often has black lines on nothing. */
   --picture: light-dark(transparent, #ffffff);
@@ -59,11 +62,18 @@
   --brand: #4254a6;
   --brand-sky: #24b9fd;
   --brand-white: #ffffff;
+  /* Text on sky, and on white inside the brand's shapes. */
+  --brand-ink: #161b33;
 
-  --radius: 10px;
+  /* Plain controls and pictures. */
+  --radius: 8px;
+  /* The logo's leaf in three sizes: what acts, a default cover or dialog, and the front table. */
   --radius-leaf: 14px 14px 14px 3px;
-  --shadow-card: 0 1px 2px light-dark(rgb(22 27 51 / 6%), rgb(0 0 0 / 30%));
-  --shadow-pop: 0 10px 30px light-dark(rgb(22 27 51 / 14%), rgb(0 0 0 / 45%));
+  --radius-leaf-cover: 20px 20px 20px 4px;
+  --radius-leaf-front: 36px 36px 36px 8px;
+  /* Only what floats over the page has a shadow: a menu, and a dialog. */
+  --shadow-pop: 0 12px 32px rgb(16 20 42 / 16%);
+  --shadow-dialog: 0 24px 64px rgb(16 20 42 / 30%);
 }
 
 /* The whole page, or one part of it, in one mode. */

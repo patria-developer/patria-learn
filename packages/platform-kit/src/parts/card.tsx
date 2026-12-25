@@ -14,11 +14,11 @@ export function Card({ title, description, level = 3, actions, children }: CardP
   const id = useId();
   const Title = `h${level}` as const;
   return (
-    <div role={title ? "group" : undefined} aria-labelledby={title ? id : undefined} className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground shadow-card">
+    <div role={title ? "group" : undefined} aria-labelledby={title ? id : undefined} className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground">
       {title && (
         <div>
-          <Title id={id} className="text-[1.1875rem]">{title}</Title>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          <Title id={id} className="text-card-title">{title}</Title>
+          {description && <p className="mt-1 text-ui text-muted-foreground">{description}</p>}
         </div>
       )}
       {children}

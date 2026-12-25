@@ -26,7 +26,7 @@ export function CourseCard({ title, href, description, topic, level, status, aut
   const Title = `h${headingLevel}` as const;
   const byline = courseByline(author?.name, lessonCount);
   return (
-    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-leaf border bg-card text-card-foreground shadow-card transition-transform duration-150 motion-safe:hover:-translate-y-0.5 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
+    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-leaf border bg-card text-card-foreground transition-transform duration-150 motion-safe:hover:-translate-y-0.5 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <CourseCover kind={cover} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 pt-3.5 pb-4">
         {(topic || level || status) && (
@@ -53,14 +53,14 @@ export function CourseCard({ title, href, description, topic, level, status, aut
           </div>
         )}
         {/* The box that cuts off a long text is a little higher than its lines, or it also cuts the accent of an "É". */}
-        <Title className="-mt-[0.1em] line-clamp-2 pt-[0.1em] text-lg leading-tight">
+        <Title className="-my-[0.1em] line-clamp-2 py-[0.1em] text-card-title">
           <Link href={href} className="outline-none after:absolute after:inset-0">
             {title}
           </Link>
         </Title>
-        {description && <p className="line-clamp-3 text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="line-clamp-3 text-ui text-muted-foreground">{description}</p>}
         {byline && (
-          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-[0.8125rem] leading-snug text-muted-foreground">
+          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5 text-meta leading-snug text-muted-foreground">
             {author && <Avatar name={author.name} src={author.image} size="sm" decorative />}
             {/* Only the name gives way, so the number of lessons is always there. */}
             <span className="flex min-w-0 whitespace-pre [&>bdi]:-my-[0.1em] [&>bdi]:truncate [&>bdi]:py-[0.1em]">{byline}</span>

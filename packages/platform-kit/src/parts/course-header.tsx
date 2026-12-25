@@ -23,7 +23,7 @@ export type CourseHeaderProps = {
 export function CourseHeader({ title, description, topic, level, author, lessonCount, cover, action }: CourseHeaderProps) {
   const byline = courseByline(author?.name, lessonCount);
   return (
-    <div className="@container min-w-0 overflow-hidden rounded-leaf border bg-card text-card-foreground shadow-card">
+    <div className="@container min-w-0 shrink-0 overflow-hidden rounded-leaf border bg-card text-card-foreground">
       <CourseCover kind={cover} />
       <div className="flex min-w-0 flex-col gap-3 p-4 @md:p-6">
         {(topic || level) && (
@@ -33,13 +33,13 @@ export function CourseHeader({ title, description, topic, level, author, lessonC
           </div>
         )}
         <div className="min-w-0 max-w-[62ch]">
-          <h1 className="text-[1.75rem] @xl:text-[2.25rem]">{title}</h1>
-          {description && <p className="mt-2 text-muted-foreground @xl:text-lg">{description}</p>}
+          <h1 className="text-title">{title}</h1>
+          {description && <p className="mt-2 text-muted-foreground @xl:text-read">{description}</p>}
         </div>
         {(byline || action) && (
           <div className="flex min-w-0 flex-col gap-4 @xl:flex-row @xl:flex-wrap @xl:items-center @xl:justify-between">
             {byline && (
-              <div className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
+              <div className="flex min-w-0 items-center gap-2.5 text-ui text-muted-foreground">
                 {author && <Avatar name={author.name} src={author.image} decorative />}
                 <span className="min-w-0">{byline}</span>
               </div>

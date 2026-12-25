@@ -38,7 +38,7 @@ export function SaveState({ state, byButton, children }: SaveStateProps) {
 
   const live = spoken === state;
   return (
-    <div className={cn("flex min-w-0 items-center gap-2 text-sm font-semibold", state === "problem" ? "text-destructive" : "text-muted-foreground")}>
+    <div className={cn("flex min-w-0 items-center gap-2 text-meta font-semibold", state === "problem" ? "text-destructive" : "text-muted-foreground")}>
       <span aria-hidden="true" className={cn("flex shrink-0", state === "saving" && "animate-spin")}>
         <Icon name={signs[state]} />
       </span>

@@ -22,7 +22,7 @@ export function PageHeader({ title, description, above, eyebrow, within, meta, a
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-[62ch] grow">
           {eyebrow && (
-            <p className="mb-1 text-sm text-muted-foreground">
+            <p className="mb-1 text-meta text-muted-foreground">
               {eyebrow}
               {within && (
                 <>
@@ -32,12 +32,12 @@ export function PageHeader({ title, description, above, eyebrow, within, meta, a
               )}
             </p>
           )}
-          <h1 className="text-[1.75rem] sm:text-[2rem]">{title}</h1>
+          <h1 className="text-title">{title}</h1>
           {description && <p className="mt-1.5 text-muted-foreground">{description}</p>}
         </div>
         {action}
       </div>
-      {meta && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{meta}</div>}
+      {meta && <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">{meta}</div>}
     </div>
   );
 }

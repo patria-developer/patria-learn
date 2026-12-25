@@ -53,7 +53,7 @@ test("a wrong address says so and leads back", async ({ page }) => {
 test("the page is light, or dark for someone who chose that", async ({ page }, { project }) => {
   await page.goto("/");
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(background).toBe(project.name === "dark" ? "rgb(20, 24, 43)" : "rgb(246, 247, 251)");
+  expect(background).toBe(project.name === "dark" ? "rgb(20, 24, 43)" : "rgb(255, 255, 255)");
 });
 
 test("the health page says which version runs and that everything works", async ({ request }) => {
@@ -166,7 +166,7 @@ test("on a phone everything to tap is big enough, and a long title leaves room f
   await page.goto("/");
   expect(await low('nav[aria-label="Topics"] a, nav[aria-label="Levels"] a, nav[aria-label="Order"] a, nav[aria-label="Pages"] a, footer a')).toEqual([]);
   // Below 16 px, Safari on an iPhone zooms in on the field.
-  await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "16px");
+  await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "17px");
 
   await page.goto(`/courses/${courseId("Intro to Git")}`);
   await page.getByRole("link", { name: "Start course" }).click();

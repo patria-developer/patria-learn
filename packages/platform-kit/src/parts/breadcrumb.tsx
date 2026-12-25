@@ -12,7 +12,7 @@ export type BreadcrumbProps = {
 export function Breadcrumb({ items, label = "Breadcrumb" }: BreadcrumbProps) {
   return (
     <nav aria-label={label}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+      <ol className="flex flex-wrap items-center gap-1.5 text-meta text-muted-foreground">
         {items.map((item, index) => {
           const current = index === items.length - 1;
           return (

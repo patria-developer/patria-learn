@@ -9,7 +9,7 @@ export type SiteFooterProps = {
 /** One quiet line. The header already has the logo. */
 export function SiteFooter({ siteName, links = [], navLabel = "Footer" }: SiteFooterProps) {
   return (
-    <footer className="mt-auto border-t text-[0.8125rem] text-muted-foreground print:hidden">
+    <footer className="mt-auto border-t text-meta text-muted-foreground print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2.5 sm:px-5 pointer-coarse:py-0.5">
         <p className="min-w-0">{siteName}</p>
         {links.length > 0 && (

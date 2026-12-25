@@ -39,7 +39,7 @@ export function Toaster({ children, label = "Notifications" }: { children: React
     <Base.Provider toastManager={manager}>
       <ToastContext value={add}>{children}</ToastContext>
       <Base.Portal container={container}>
-        <Base.Viewport aria-label={label} className="fixed right-5 bottom-5 z-50 flex w-[min(22.5rem,calc(100vw-40px))] flex-col-reverse gap-2.5 outline-offset-4">
+        <Base.Viewport aria-label={label} className="fixed right-5 bottom-5 z-50 flex w-[min(22.5rem,calc(100vw-40px))] flex-col-reverse gap-2.5">
           <ToastList />
         </Base.Viewport>
       </Base.Portal>
@@ -57,8 +57,8 @@ function ToastList() {
       className="flex items-start gap-3 rounded-lg border bg-popover px-4 py-3.5 text-popover-foreground shadow-pop animate-in fade-in-0 slide-in-from-bottom-2 data-limited:hidden data-ending-style:opacity-0"
     >
       <div className="min-w-0 flex-1">
-        <Base.Title className={cn("m-0 text-[0.90625rem] font-bold leading-snug tracking-normal", toast.type === "error" && "text-destructive")} />
-        <Base.Description className="m-0 text-[0.84375rem] text-muted-foreground" />
+        <Base.Title className={cn("m-0 text-ui font-bold leading-snug tracking-normal", toast.type === "error" && "text-destructive")} />
+        <Base.Description className="m-0 text-meta text-muted-foreground" />
       </div>
       {toast.actionProps && <Base.Action className={buttonClasses({ variant: "outline", size: "sm" })} />}
       <Base.Close aria-label="Dismiss" className={buttonClasses({ variant: "ghost", size: "sm", square: true })}>

@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { watchErrors } from "./helpers";
 
 const errors = watchErrors();
-const colors = { light: "rgb(246, 247, 251)", dark: "rgb(20, 24, 43)" };
+const colors = { light: "rgb(255, 255, 255)", dark: "rgb(20, 24, 43)" };
 const shows = async (page: Page, mode: "light" | "dark") => {
   await expect(page.locator("body")).toHaveCSS("background-color", colors[mode]);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", mode === "dark" ? "#14182b" : "#f6f7fb");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", mode === "dark" ? "#14182b" : "#ffffff");
 };
 const button = (page: Page, to: "light" | "dark") => page.getByRole("banner").getByRole("button", { name: `Switch to ${to}` });
 

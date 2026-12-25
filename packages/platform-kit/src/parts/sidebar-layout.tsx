@@ -22,7 +22,7 @@ export function SidebarLayout({ sidebar, sidebarLabel = "All lessons", children 
         <SkipLink />
         {/* The sidebar is drawn twice, and only one copy shows. A closed details needs no script. */}
         <details className="md:hidden">
-          <summary className="cursor-pointer rounded-md px-2 py-2 text-sm font-semibold pointer-coarse:py-3">{sidebarLabel}</summary>
+          <summary className="cursor-pointer rounded-md px-2 py-2 text-ui font-semibold pointer-coarse:py-3">{sidebarLabel}</summary>
           {/* As wide as the screen, or the edge of the box cuts off the focus ring. */}
           <ScrollToCurrent className="-mx-3 max-h-[70dvh] scroll-py-2 overflow-y-auto px-3 pt-2 pb-1">{sidebar}</ScrollToCurrent>
         </details>

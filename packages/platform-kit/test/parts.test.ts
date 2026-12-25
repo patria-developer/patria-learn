@@ -193,8 +193,8 @@ test("code runs left to right in any lesson, and a callout follows its own words
   expect(html(h(Callout, { children: "words" }))).toContain('<div dir="auto"');
 });
 
-test("a field's text is 16px on a phone, and the field big enough for a finger", () => {
-  expect(html(h(SearchBox))).toMatch(/<input type="search"[^>]*class="[^"]* text-\[0.9375rem\] pointer-coarse:min-h-11 pointer-coarse:text-base /);
+test("a field's text is at least 16px on a phone, and the field big enough for a finger", () => {
+  expect(html(h(SearchBox))).toMatch(/<input type="search"[^>]*class="[^"]* text-ui pointer-coarse:min-h-11 pointer-coarse:text-read /);
 });
 
 test("a square button is as wide as it is tall", () => {

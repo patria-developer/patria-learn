@@ -202,7 +202,7 @@ const keys = (hooks: { current: Hooks }) =>
 /** Something about the text, under the buttons. */
 function Message({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   return (
-    <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-sm">
+    <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-ui">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
       <button type="button" aria-label="Close the message" onClick={onClose} className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " pointer-coarse:min-w-11"}>
         <X aria-hidden="true" className="size-4" />
@@ -305,7 +305,7 @@ function SlashMenu({ editor, slash, active, onActive, id }: { editor: Editor; sl
           ))}
         </div>
       ) : (
-        <p role="status" className="px-2 py-2 text-sm text-muted-foreground">
+        <p role="status" className="px-2 py-2 text-ui text-muted-foreground">
           No block by that name.
         </p>
       )}
@@ -319,7 +319,7 @@ function ItemWords({ item: { title, hint, Icon } }: { item: LessonItem }) {
       <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0">
         <span className="block leading-tight font-semibold">{title}</span>
-        <span className="block text-[0.78125rem] leading-snug">{hint}</span>
+        <span className="block text-meta leading-snug">{hint}</span>
       </span>
     </>
   );
@@ -696,7 +696,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   return (
     <div
       ref={frame}
-      className={cn(frameClasses, editable && "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/35")}
+      className={cn(frameClasses, editable && "has-[[contenteditable=true]:focus]:outline-2 has-[[contenteditable=true]:focus]:outline-offset-2 has-[[contenteditable=true]:focus]:outline-ring")}
       // Leaving the field puts the menu away.
       onBlur={(event) => {
         const to = event.relatedTarget as HTMLElement | null;
@@ -732,7 +732,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
         {leftOut && <Message onClose={() => setLeftOut(undefined)}>{leftOut}</Message>}
       </div>
       <Around value={{ imageSrc, describe }}>{editor ? <EditorContent editor={editor} /> : <div aria-busy="true" className="min-h-60" />}</Around>
-      <p role="status" className="border-t bg-muted px-4 py-2 text-sm [overflow-wrap:anywhere] empty:hidden">
+      <p role="status" className="border-t bg-muted px-4 py-2 text-ui [overflow-wrap:anywhere] empty:hidden">
         {misleading === undefined ? "" : `Readers will see “${misleading}” without the link, because it names another site.`}
       </p>
       {editor && slash && !slash.loading && <SlashMenu editor={editor} slash={slash} active={active} onActive={pickActive} id={menuId} />}

@@ -9,7 +9,7 @@ export type AvatarProps = {
   decorative?: boolean;
 };
 
-const sizes = { sm: "size-[1.875rem] text-[0.78125rem]", md: "size-[2.375rem] text-sm", lg: "size-[3.25rem] text-lg" };
+const sizes = { sm: "size-[1.875rem] text-meta", md: "size-[2.375rem] text-meta", lg: "size-[3.25rem] text-card-title" };
 const tones = ["bg-primary text-primary-foreground", "bg-accent text-accent-foreground", "bg-secondary text-secondary-foreground"];
 
 /** "RP" for "Rina Putri (she/her)": what is in brackets isn't the name, and a sign isn't a letter. */

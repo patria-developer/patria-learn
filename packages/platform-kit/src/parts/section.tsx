@@ -17,7 +17,7 @@ export function Section({ title, description, action, id, children }: SectionPro
       {title && (
         <div className={cn("flex flex-wrap justify-between gap-3", description ? "items-end" : "items-center")}>
           <div className="min-w-0 max-w-[62ch]">
-            <h2 className="text-2xl">{title}</h2>
+            <h2 className="text-h2">{title}</h2>
             {description && <p className="mt-1 text-muted-foreground">{description}</p>}
           </div>
           {action}

@@ -15,8 +15,12 @@ const swatches = [
   ["Primary", "bg-primary text-primary-foreground"],
   ["Secondary", "bg-secondary text-secondary-foreground"],
   ["Accent", "bg-accent text-accent-foreground"],
+  ["Selected", "bg-selected text-accent-foreground"],
   ["Muted", "bg-muted text-muted-foreground"],
   ["Destructive", "bg-destructive text-destructive-foreground"],
+  ["Destructive soft", "bg-destructive-soft text-destructive"],
+  ["Success", "bg-background text-success"],
+  ["Brand ink", "bg-brand-sky text-brand-ink"],
   ["Code", "bg-code text-code-foreground"],
   ["Brand", "bg-brand text-brand-white"],
 ] as const;
@@ -30,7 +34,7 @@ function BothModes({ children }: { children: () => ReactNode }) {
         <div key={mode} className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-lg border">
           <ModeScope mode={mode}>
             <div className="min-w-0 p-4">
-              <p className="mb-3 text-[0.78125rem] font-semibold text-muted-foreground">{mode === "light" ? "Light" : "Dark"}</p>
+              <p className="mb-3 text-meta font-semibold text-muted-foreground">{mode === "light" ? "Light" : "Dark"}</p>
               {children()}
             </div>
           </ModeScope>
@@ -44,7 +48,7 @@ function Colors() {
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {swatches.map(([name, classes]) => (
-        <li key={name} className={`flex min-h-16 items-end rounded-md border p-2 text-[0.8125rem] font-semibold ${classes}`}>
+        <li key={name} className={`flex min-h-16 items-end rounded-md border p-2 text-meta font-semibold ${classes}`}>
           {name}
         </li>
       ))}
@@ -55,12 +59,13 @@ function Colors() {
 function Type() {
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[0.78125rem] text-muted-foreground">Plus Jakarta Sans</p>
-      <p className="text-[2rem] font-extrabold leading-tight tracking-[-0.025em]">Your first commit</p>
-      <p className="text-2xl font-extrabold leading-tight tracking-[-0.025em]">Working with others</p>
-      <p className="text-xl font-extrabold leading-tight tracking-[-0.025em]">Chapter 2, lesson 1</p>
-      <p>A commit saves a snapshot of your project. You can always go back to it later.</p>
-      <p className="text-sm text-muted-foreground">Small text for hints, meta and captions.</p>
+      <p className="text-meta text-muted-foreground">Plus Jakarta Sans, in six sizes</p>
+      <p className="text-title font-extrabold">Title: your first commit</p>
+      <p className="text-h2 font-extrabold">Section: working with others</p>
+      <p className="text-card-title font-extrabold">Card title: chapter 2, lesson 1</p>
+      <p className="text-read">Read: lesson text and empty sentences.</p>
+      <p className="text-ui">Ui: buttons, fields and descriptions.</p>
+      <p className="text-meta text-muted-foreground">Meta: hints, counts and captions.</p>
     </div>
   );
 }
@@ -72,7 +77,7 @@ export function KitPage() {
     <Page name="kit" gap="xl">
       <PageHeader title="Kit" description="Every part of the site, live, in light and dark. Pages are built from these and nothing else." />
       <nav aria-label="On this page">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-ui">
           {["colors", "type", ...names].map((name) => (
             <li key={name}>
               <TextLink href={`#${name}`}>{title(name)}</TextLink>

@@ -48,7 +48,7 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
       <>
         {item.icon && <Icon name={item.icon} />}
         <span className="min-w-0 flex-1">{item.label}</span>
-        {item.hint && <span className="text-[0.78125rem]">{item.hint}</span>}
+        {item.hint && <span className="text-meta">{item.hint}</span>}
       </>
     );
     return (
@@ -87,7 +87,7 @@ export function Menu({ label, items, heading, trigger = "button", icon = "more",
           <Base.Popup className={cn(popupClasses, "min-w-[min(12.5rem,calc(100vw-16px))] max-w-[min(21.25rem,calc(100vw-16px))]")}>
             {heading ? (
               <Base.Group>
-                <Base.GroupLabel className="px-2 pt-1.5 pb-1 text-[0.78125rem] font-semibold text-muted-foreground">{heading}</Base.GroupLabel>
+                <Base.GroupLabel className="px-2 pt-1.5 pb-1 text-meta font-semibold text-muted-foreground">{heading}</Base.GroupLabel>
                 {rows}
               </Base.Group>
             ) : (

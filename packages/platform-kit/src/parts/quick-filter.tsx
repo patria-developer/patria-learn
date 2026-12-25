@@ -25,12 +25,12 @@ export function QuickFilter({ choices, label }: QuickFilterProps) {
                 href={choice.href}
                 aria-current={choice.current ? "page" : undefined}
                 className={cn(
-                  "flex min-h-8 items-center pointer-coarse:min-h-11 rounded-md px-3 max-sm:px-[7px] py-1 text-sm leading-tight -outline-offset-2 max-sm:whitespace-nowrap sm:wrap-anywhere",
-                  choice.current ? "bg-selected font-semibold text-foreground shadow-card forced-colors:underline" : "font-medium text-muted-foreground hover:text-foreground",
+                  "flex min-h-8 items-center pointer-coarse:min-h-11 rounded-md px-3 max-sm:px-[7px] py-1 text-ui leading-tight -outline-offset-2 max-sm:whitespace-nowrap sm:wrap-anywhere",
+                  choice.current ? "bg-selected font-semibold text-accent-foreground forced-colors:underline" : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
                 {choice.label}
-                {choice.count !== undefined && <span className="ml-1.5 text-[0.78125rem] font-normal tabular-nums">{choice.count}</span>}
+                {choice.count !== undefined && <span className="ml-1.5 text-meta font-normal tabular-nums">{choice.count}</span>}
               </Link>
             </li>
           ))}

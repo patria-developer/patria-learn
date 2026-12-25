@@ -26,6 +26,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-outline: var(--outline);
@@ -40,19 +42,54 @@
   --color-brand: var(--brand);
   --color-brand-sky: var(--brand-sky);
   --color-brand-white: var(--brand-white);
+  --color-brand-ink: var(--brand-ink);
   --color-picture: var(--picture);
 
   --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.7);
+  /* 4px for small marks inside a line, 8px for everything plain. */
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius);
   --radius-leaf: var(--radius-leaf);
+  --radius-leaf-cover: var(--radius-leaf-cover);
+  --radius-leaf-front: var(--radius-leaf-front);
 
-  --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
+  --shadow-dialog: var(--shadow-dialog);
+}
+
+/* The six text sizes, and there are no others: scripts/lib/styling.ts stops one. Where each is used is in docs/design.md.
+   Not inline, so the title can be smaller on a phone. */
+@theme static {
+  /* Tailwind's own sizes are off. */
+  --text-*: initial;
+  /* Counts, help, the state of a course, small print. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+  /* Buttons, fields, descriptions on cards. */
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: 1.5;
+  /* Lesson text, a row's title, a description that leads, empty and error sentences. */
+  --text-read: 1.0625rem;
+  --text-read--line-height: 1.5;
+  /* A course's title on a card, a dialog's title. */
+  --text-card-title: 1.25rem;
+  --text-card-title--line-height: 1.25;
+  --text-card-title--letter-spacing: -0.02em;
+  /* A section of a page. */
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.2;
+  --text-h2--letter-spacing: -0.02em;
+  /* The one title of a page. */
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+}
+@media (max-width: 40rem) {
+  :root { --text-title: 1.75rem; }
 }
 
 @layer base {
@@ -65,7 +102,7 @@
     margin: 0;
     background: var(--background);
     color: var(--foreground);
-    font: 400 1rem/1.6 var(--font-sans);
+    font: 400 var(--text-ui)/1.5 var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-wrap: break-word;
   }

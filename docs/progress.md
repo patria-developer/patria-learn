@@ -111,9 +111,10 @@ It's safe to share, and there's something to read.
 
 The site looks and moves like the prototype in [docs/prototype/](prototype/index.html). Its rules are in [rules.html](prototype/rules.html), and the steps in [build-plan.html](prototype/build-plan.html). N1 to N9 change only how the site looks and moves. N10 to N16 each need one change on the server.
 
-- [ ] **N1** Colors, type and corners
-  - Next: bring the kit's values to the ones on the rules page, in both modes.
+- [x] **N1** Colors, type and corners
+  - Proof: `bun run check` passes, `bun run test` passes 1795 tests, `bun run test:site` passes 228 tests (2 skipped). The catalog, a course, a lesson, the sign-in page, My courses, both editors, the admin page and `/kit` were opened at 2048, 1280 and 390 px, light and dark: none is wider than the screen, their text is only in the six sizes, and fields on a phone are 17 px. A focused field and the lesson editor showed the 2 px ring in both modes. The kit's contrast tests hold every pair of the rules page; the closest is the edge of a field, 3.23 to 1 in light.
 - [ ] **N2** Header, footer and signing in from a panel under the header
+  - Next: build the header, footer and sign-in panel of the prototype (`shell.js`, `app.css` under "The header" and "Sign in") as kit parts.
 - [ ] **N3** The catalog's cards, rows and filters
 - [ ] **N4** The front table: the newest course on top of the catalog
 - [ ] **N5** The course page

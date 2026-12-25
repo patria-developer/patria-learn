@@ -26,7 +26,7 @@ export function LessonImage({ src, alt, width, height }: LessonImageProps) {
 
   if (failed === src) {
     return (
-      <div className="flex items-start gap-2.5 rounded-lg border bg-muted px-3.5 py-3 text-sm text-muted-foreground">
+      <div className="flex items-start gap-2.5 rounded-lg border bg-muted px-3.5 py-3 text-ui text-muted-foreground">
         <ImageOff aria-hidden="true" className="mt-[3px] size-[18px] shrink-0" />
         <span className="min-w-0">
           {alt && <span dir="auto" className="block font-semibold text-foreground">{alt}</span>}

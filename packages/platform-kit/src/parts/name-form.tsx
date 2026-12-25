@@ -31,7 +31,7 @@ export function NameForm({ label, submitLabel, defaultValue = "", error, busy, p
 
   return (
     <form onSubmit={send} className="flex w-full min-w-0 max-w-[26.25rem] flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className="text-ui font-semibold">
         {label}
       </label>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -45,7 +45,7 @@ export function NameForm({ label, submitLabel, defaultValue = "", error, busy, p
         </Button>
       </div>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-[0.8125rem] font-semibold text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-meta font-semibold text-destructive">
           {error}
         </p>
       )}

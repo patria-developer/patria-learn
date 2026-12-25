@@ -10,7 +10,7 @@ export type TextProps = {
   children: ReactNode;
 };
 
-const sizes = { lg: "text-lg", md: "text-base", sm: "text-sm" };
+const sizes = { lg: "text-card-title", md: "text-read", sm: "text-ui" };
 const tones = { default: "", muted: "text-muted-foreground", danger: "text-destructive" };
 
 export function Text({ size = "md", tone = "default", weight = "normal", as: Tag = "p", children }: TextProps) {

@@ -22,7 +22,7 @@ export function Video({ videoId, title = "YouTube video" }: VideoProps) {
         />
       </div>
       {/* For who can't play it here: where the player is blocked, and on paper. */}
-      <a href={address} rel="nofollow noopener noreferrer" className="self-start rounded-sm text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+      <a href={address} rel="nofollow noopener noreferrer" className="self-start rounded-sm text-meta text-muted-foreground underline underline-offset-4 hover:text-foreground">
         <span className="print:hidden">Watch on YouTube</span>
         <span className="hidden print:inline">
           {title}: {address}

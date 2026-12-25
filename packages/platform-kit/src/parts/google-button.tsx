@@ -65,7 +65,7 @@ function Press({ loading }: { loading?: boolean }) {
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       onClick={busy ? (event) => event.preventDefault() : undefined}
-      className="inline-flex min-h-10 max-w-full items-center justify-center gap-2.5 rounded border border-google-outline bg-google-fill px-3 py-2 font-[family-name:Google_Sans,Roboto,system-ui,sans-serif] text-sm leading-5 font-medium text-google-text transition-[box-shadow] hover:shadow-card pointer-coarse:min-h-11 aria-disabled:pointer-events-none aria-disabled:opacity-60"
+      className="inline-flex min-h-10 max-w-full items-center justify-center gap-2.5 rounded border border-google-outline bg-google-fill px-3 py-2 font-[family-name:Google_Sans,Roboto,system-ui,sans-serif] text-ui leading-5 font-medium text-google-text hover:bg-[color-mix(in_srgb,var(--google-text)_8%,var(--google-fill))] pointer-coarse:min-h-11 aria-disabled:pointer-events-none aria-disabled:opacity-60"
     >
       {busy ? <LoaderCircle aria-hidden="true" className="size-5 shrink-0 animate-spin" /> : <GoogleG />}
       <span className="min-w-0">Continue with Google</span>

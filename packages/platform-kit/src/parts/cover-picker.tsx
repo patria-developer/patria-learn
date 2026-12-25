@@ -19,7 +19,7 @@ export function CoverPicker({ value, onValueChange, label = "Cover" }: CoverPick
   const id = useId();
   return (
     <div className="@container flex min-w-0 flex-col gap-1.5">
-      <span id={`${id}-label`} className="text-sm font-semibold">
+      <span id={`${id}-label`} className="text-ui font-semibold">
         {label}
       </span>
       <Base
@@ -37,7 +37,7 @@ export function CoverPicker({ value, onValueChange, label = "Cover" }: CoverPick
             className="flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-input bg-card has-data-checked:border-primary has-data-checked:ring-2 has-data-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring"
           >
             <CourseCover kind={kind} />
-            <span className="flex items-center gap-2 border-t px-2.5 py-2 text-sm font-semibold">
+            <span className="flex items-center gap-2 border-t px-2.5 py-2 text-ui font-semibold">
               <Radio.Root value={kind} aria-labelledby={`${id}-${kind}`} className="grid size-[18px] shrink-0 place-items-center rounded-full border border-primary bg-card">
                 <Radio.Indicator className="size-2 rounded-full border-4 border-primary" />
               </Radio.Root>

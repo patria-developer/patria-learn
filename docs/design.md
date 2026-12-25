@@ -64,7 +64,53 @@ A lesson can be printed. A print is always light, with dark code on white, and l
 
 ## Light and dark
 
-The site is light. The button in the header (`ModeSwitch`) switches the whole page to dark and back, and the browser remembers the choice. What the device uses doesn't count. A small script in the head of the page (`ModeHead`) sets the mode before anything is drawn. A tag next to that script asks the browser extension Dark Reader to leave the site alone, or it would paint the light mode dark. One thing isn't solved: when a page finds out itself that something is missing, refused or broken, such as a course that doesn't exist, Next sends it empty and makes it in the browser. It is white for a moment, also for someone who chose dark. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. A form field uses `--input`, a border dark enough to find the field by (3 to 1). An outline button or badge has words in it, so it uses the softer `--outline`. `ModeScope` forces one mode for a piece of a page.
+The site is light. The button in the header (`ModeSwitch`) switches the whole page to dark and back, and the browser remembers the choice. What the device uses doesn't count. A small script in the head of the page (`ModeHead`) sets the mode before anything is drawn. A tag next to that script asks the browser extension Dark Reader to leave the site alone, or it would paint the light mode dark. One thing isn't solved: when a page finds out itself that something is missing, refused or broken, such as a course that doesn't exist, Next sends it empty and makes it in the browser. It is white for a moment, also for someone who chose dark. Each color in `packages/platform-kit/src/styles/tokens.css` has both values, so a part never asks which mode it's in. A form field uses `--input`, and an outline button or badge `--outline`: both are dark enough to find the edge by (3 to 1). `ModeScope` forces one mode for a piece of a page.
+
+## Colors
+
+A page is white in light and deep blue in dark. The values are those of the prototype's [rules](prototype/rules.html), under the kit's own names. To build a page of the prototype, translate like this:
+
+| Prototype (`app/app.css`) | Kit token (`tokens.css`) |
+|---|---|
+| `--page` | `--background`, also `--card` and `--popover` |
+| `--ink` | `--foreground`, also `--card-foreground`, `--popover-foreground`, `--secondary-foreground` |
+| `--grey` | `--muted-foreground` |
+| `--line` | `--border` |
+| `--edge` | `--input` (fields) and `--outline` (outline buttons) |
+| `--primary`, `--on-primary` | `--primary`, `--primary-foreground` |
+| `--tint`, `--on-tint` | `--accent`, `--accent-foreground`. `--selected` is the same tint |
+| `--soft` | `--muted` |
+| `--ring` | `--ring` |
+| `--indigo`, `--sky` | `--brand`, `--brand-sky` |
+| `#fff` on a brand shape | `--brand-white` |
+| `--cover-ink` | `--brand-ink` |
+| `--cover-soft` | `--secondary` |
+| `--danger`, `--danger-soft` | `--destructive`, `--destructive-soft` |
+| `--ok` | `--success` |
+| `--code`, `--on-code` | `--code`, `--code-foreground` |
+| `--note`, `--note-soft` | None: the notes belong to the prototype only |
+
+## Type
+
+Six sizes, and `bun run check` stops any other in the kit. Only the picture for link previews, which nobody reads in a browser, has its own.
+
+| Class | Prototype | Size | Use it for |
+|---|---|---|---|
+| `text-meta` | `--t-meta` | 13 px | Counts, help, the state of a course, small print |
+| `text-ui` | `--t-ui` | 15 px | Buttons, fields, descriptions on cards. Also the size of anything that names none |
+| `text-read` | `--t-read` | 17 px | Lesson text, a row's title, a description that leads, empty and error sentences. A field on a touch screen, so Safari doesn't zoom in |
+| `text-card-title` | `--t-card` | 20 px | A course's title on a card, a dialog's title |
+| `text-h2` | `--t-h2` | 24 px | A section of a page |
+| `text-title` | `--t-title` | 36 px, 28 px on a phone | The one title of a page |
+
+The sizes are in `rem`, in `styles/index.css`. `cn` in `lib/utils.ts` has to know their names, or it takes one for a color.
+
+## Corners, shadows and focus
+
+- Plain controls and pictures have 8 px corners (`rounded-md`, `rounded-lg`). Small marks inside a line have 4 px (`rounded-sm`).
+- The leaf has three sizes: `rounded-leaf`, and `rounded-leaf-cover` and `rounded-leaf-front` for a default cover or dialog and for the front table.
+- Only what floats over the page has a shadow: `shadow-pop` for a menu, a message that pops up or a dragged row, and `shadow-dialog` for a dialog. Cards have none.
+- One focus ring: 2 px in `--ring`, 2 px outside. The style sheet gives it to everything, so a part adds none. Inside a box that would cut it off, a part moves it inward (`-outline-offset-2`). Around a picked cover it stands further out, past the mark of the pick.
 
 ## Not built yet
 
