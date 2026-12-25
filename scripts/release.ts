@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { imagesAt, releaseArgs, whyNotFetched } from "./lib/image";
 import { checkOnline } from "./lib/online";
-import { tagsOf } from "./lib/record";
+import { fetchTags, tagsOf } from "./lib/record";
 import { checkPublic, exampleSettings, online, reach, releaseThere, sendFiles, sendImage, stop } from "./lib/server";
 import { buildFromCommit, ensureSettings, linux, root, serverStack } from "./lib/stack";
 import { versionToRelease } from "./lib/version";
@@ -52,6 +52,8 @@ function fetchImage(version: string) {
   linux(["docker", "tag", from, `patria-learn:${version}`]);
 }
 
+// A version made on GitHub is known here once its tag is.
+if (wanted !== "back") fetchTags(root);
 const chosen = wanted === "back" ? { version: "" } : versionToRelease(wanted, tagsOf(root));
 if (chosen.problem !== undefined) stop(chosen.problem);
 const { version } = chosen;

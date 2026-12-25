@@ -1,5 +1,5 @@
 # Changes
 
-Everything released so far, newest first. What's coming next is in [next-release](next-release/).
+Every version made so far, newest first. A version in this list exists; whether it is online, the server says. What's coming next is in [next-release](next-release/).
 
-Nothing has been released yet.
+No version has been made yet.

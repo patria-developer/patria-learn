@@ -36,6 +36,15 @@ The site on your PC signs you in with made-up people instead of Google, and one 
 - [docs/going-online.md](docs/going-online.md): putting it on a server.
 - [AGENTS.md](AGENTS.md): the rules for changing this repository, for people and agents.
 
+## Versions
+
+A version is made first and put online after, as two steps.
+
+- **Make one:** on GitHub, Actions, Release, Run workflow. Or on a PC: `bun run cut patch`. Both test `main`, build the image, click through it, move the notes of [docs/next-release](docs/next-release/) to [docs/changes.md](docs/changes.md) and set the tag. The first version is 0.1.0.
+- **Put one online:** on a PC, `bun run release 0.1.0`, or `latest`. `bun run release back` starts the one before.
+
+[docs/architecture.md](docs/architecture.md) has the steps, and [decision 16](docs/decisions/016-version-then-online.md) the reasons.
+
 ## Licence
 
 [MIT](LICENSE): use, change and share the code freely, and keep the notice. It covers this repository, not the courses that members write on a site that runs it.

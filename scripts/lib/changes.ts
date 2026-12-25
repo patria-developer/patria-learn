@@ -23,9 +23,9 @@ export function addRelease(changes: string, version: string, date: string, notes
         }),
     )
     .join("\n\n");
-  const start = changes.search(/^## |^Nothing has been released yet\./m);
+  const start = changes.search(/^## |^No version has been made yet\./m);
   const intro = (start < 0 ? changes : changes.slice(0, start)).trimEnd();
-  const older = (start < 0 ? "" : changes.slice(start)).replace(/^Nothing has been released yet\.\n*/, "").trim();
+  const older = (start < 0 ? "" : changes.slice(start)).replace(/^No version has been made yet\.\n*/, "").trim();
   return `${intro}\n\n## ${version}, ${date}\n\n${entry}\n${older && `\n${older}\n`}`;
 }
 

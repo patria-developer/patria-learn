@@ -13,6 +13,16 @@ function git(folder: string, ...args: string[]) {
   return stdout;
 }
 
+/**
+ * Asks the copy elsewhere for its tags: a version made on GitHub has its tag there first. The files in the folder
+ * stay as they are. Without a copy elsewhere, or without a way to reach it, the tags of this PC have to do.
+ */
+export function fetchTags(folder: string) {
+  const { stdout } = spawnSync("git", ["remote"], { cwd: folder, encoding: "utf8" });
+  if (!stdout.split("\n").includes("origin")) return;
+  spawnSync("git", ["fetch", "--quiet", "--tags", "origin"], { cwd: folder, stdio: "ignore", timeout: 60_000 });
+}
+
 /** Git's tags that may be versions. */
 export const tagsOf = (folder: string) => git(folder, "tag", "--list", "v*").split("\n").filter(Boolean);
 

@@ -74,6 +74,8 @@ A version is made first and put online separately. [Decision 16](decisions/016-v
 
 `bun run cut patch --dry-run` only says the number, the commit and the notes. The command asks nothing, so it runs on any machine with Bun, Node, Git and Docker. A tag and an entry in `changes.md` say that a version exists, not that it is online. After it, `git push --follow-tags` sends the tag along.
 
+The Release button on GitHub (Actions, Release, Run workflow) runs the same command on `main`. For real, it keeps the image at `ghcr.io`, sends the commit and the tag to `main` and lists the version under Releases. Without "for real" it runs everything and keeps nothing. `bun run release` asks GitHub for new tags before it looks for the version, so a version made there can go online from a PC without a `git pull`.
+
 ### Putting a version online
 
 `bun run release 0.1.0` puts a version that is made online, and `bun run release latest` the newest one. A number without a tag is refused. It tests nothing and records nothing.

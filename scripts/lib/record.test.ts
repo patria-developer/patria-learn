@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { planVersion, pushReminder, recordVersion, type Plan } from "./record";
+import { fetchTags, planVersion, pushReminder, recordVersion, tagsOf, type Plan } from "./record";
 
 // Git gives these to its hooks, and the hooks run this test. Without this, it would write to the real project.
 for (const name of Object.keys(process.env)) if (name.startsWith("GIT_")) delete process.env[name];
@@ -31,7 +31,7 @@ beforeEach(() => {
   git("config", "core.hooksPath", "hooks");
   git("config", "core.autocrlf", "false");
   for (const path of ["docs/next-release", "hooks"]) mkdirSync(join(folder, path), { recursive: true });
-  write("docs/changes.md", "# Changes\n\nNothing has been released yet.\n");
+  write("docs/changes.md", "# Changes\n\nNo version has been made yet.\n");
   write("docs/next-release/README.md", "# Notes\n");
   change("one");
 });
@@ -157,4 +157,30 @@ test("when Git refuses the commit, it names the tag as still to do too", () => {
   expect(left[0]).toMatch(/^git commit .*"Version 0\.2\.0"/);
   expect(left[1]).toBe('git tag --annotate v0.2.0 --message "Version 0.2.0"');
   expect(git("tag")).toBe("");
+});
+
+test("a version made elsewhere is known once its tags are asked for, and the files stay as they are", () => {
+  change("first");
+  const elsewhere = mkdtempSync(join(tmpdir(), "patria-elsewhere-"));
+  spawnSync("git", ["clone", "--quiet", "--bare", folder, elsewhere]);
+  // Made there, as the Release button does: this folder doesn't have the commit or the tag.
+  const other = mkdtempSync(join(tmpdir(), "patria-other-"));
+  spawnSync("git", ["clone", "--quiet", elsewhere, other]);
+  for (const args of [["config", "user.name", "test"], ["config", "user.email", "test@localhost"], ["commit", "--quiet", "--allow-empty", "--message", "Version 0.1.0"], ["tag", "--annotate", "v0.1.0", "--message", "Version 0.1.0"], ["push", "--quiet", "--follow-tags"]])
+    spawnSync("git", args, { cwd: other });
+
+  fetchTags(folder);
+  expect(tagsOf(folder)).toEqual([]);
+  git("remote", "add", "origin", elsewhere);
+  const before = git("rev-parse", "HEAD");
+  fetchTags(folder);
+  expect(tagsOf(folder)).toEqual(["v0.1.0"]);
+  expect(git("rev-parse", "HEAD")).toBe(before);
+  expect(git("status", "--porcelain")).toBe("");
+
+  // A copy that can't be reached leaves what this PC knows.
+  git("remote", "set-url", "origin", join(elsewhere, "gone"));
+  fetchTags(folder);
+  expect(tagsOf(folder)).toEqual(["v0.1.0"]);
+  for (const made of [elsewhere, other]) rmSync(made, { recursive: true, force: true });
 });
