@@ -6,7 +6,7 @@ export interface Note {
   text: string;
 }
 
-/** Puts the notes of a release at the top of docs/changes.md. */
+/** Puts the notes of a new version at the top of docs/changes.md. */
 export function addRelease(changes: string, version: string, date: string, notes: Note[]): string {
   const entry = notes
     .map(({ text }) =>

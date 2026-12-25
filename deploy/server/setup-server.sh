@@ -249,4 +249,4 @@ fi
 
 trap - ERR
 step "Ready. $changes changes this time."
-say "Still to do: release the site from the PC (bun run release 0.1.0), then make the first backup (bun run server nightly). Both checks at your alert service should be green after that."
+say "Still to do: put a version online from the PC (bun run release latest), then make the first backup (bun run server nightly). Both checks at your alert service should be green after that."

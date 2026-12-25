@@ -95,16 +95,20 @@ async function prepareImages(machine: string) {
   await guest(machine, `printf 'FROM rclone/rclone:1.76.1\\nRUN echo ${authority} | base64 -d >>/etc/ssl/certs/ca-certificates.crt\\n' | docker build --quiet --pull=false --tag rclone/rclone:1.76.1 -`);
 }
 
-/** A new commit with a note, as there is one before every release. */
+/** A new commit with a note, as there is one before every version. */
 async function note(name: string) {
   writeFileSync(join(folder, `docs/next-release/${name}.md`), `# ${name}\n\n## New\n\n- A change for the rehearsal.\n`);
   await run(["git", "add", "docs/next-release"], { cwd: folder });
   await run(["git", "commit", "--quiet", "--message", name], { cwd: folder, mayFail: true });
 }
-async function release(wanted: string, options: Options = {}) {
+/** Makes a version in the owner's copy. Its image stays on this PC until the rehearsal removes it. */
+async function cut(wanted: string) {
   rig.built(wanted);
-  return pc(["bun", "run", "release", wanted, "--yes"], { timeout: 900_000, ...options });
+  const made = await pc(["bun", "run", "cut", wanted], { timeout: 900_000 });
+  const tags = (await run(["git", "tag", "--list", `v${wanted}`], { cwd: folder })).out.trim();
+  expect(`version ${wanted} is made: tested, built and tagged`, made.code === 0 && made.out.includes(`Version ${wanted} is made.`) && tags === `v${wanted}`, `${tags}\n${made.out}`);
 }
+const release = (wanted: string, options: Options = {}) => pc(["bun", "run", "release", wanted, "--yes"], { timeout: 900_000, ...options });
 
 interface Visit {
   signedIn: boolean;
@@ -255,18 +259,26 @@ async function rehearse() {
 
   await prepareImages("machine");
 
-  await step("release", "2. Releases over SSH: the first, a second, one that drops in the middle, and back", async () => {
+  await step("release", "2. Versions, and their releases over SSH: the first, a second, one that drops in the middle, and back", async () => {
     let result = await release("71.1.0");
+    expect("a version that isn't made yet is refused", result.code !== 0 && result.out.includes("Version 71.1.0 isn't made yet"), result.out);
+    await cut("71.1.0");
+    expect("making a version puts nothing online", (await version()).startsWith("nothing"), await version());
+    result = await release("71.1.0");
     expect("the first release works, up to the look from outside", result.code === 0 && result.out.includes("Released 71.1.0"), result.out);
     expect("visitors get 71.1.0 through Cloudflare", (await version()) === "71.1.0", await version());
 
     await note("second");
-    result = await release("71.2.0");
+    await cut("71.2.0");
+    expect("visitors still get 71.1.0 after the second version is made", (await version()) === "71.1.0", await version());
+    // By the word, not the number: the newest version is the one just made.
+    result = await release("latest");
     const keys = await first("docker exec patria-learn-app-1 sh -c 'echo \"[$BACKUP_S3_ACCESS_KEY_ID$BACKUP_S3_SECRET_ACCESS_KEY]\"'");
     expect("the site's container doesn't hold the keys of the storage for backups", keys.out.trim() === "[]", keys.out);
     expect("a second release works", result.code === 0 && (await version()) === "71.2.0", result.out);
 
     await note("third");
+    await cut("71.3.0");
     const { result: dropped, did } = await droppedAt(first, "2. Back up", "^bash server/release.sh 71.3.0", (watch) => release("71.3.0", { watch }));
     expect("the connection drops in the middle of the third", did && dropped.code !== 0 && !dropped.out.includes("Released 71.3.0"), dropped.out);
     await until("the server to finish on its own", 180, async () => (await first("flock --nonblock state/patria-learn/lock true && echo free")).out.includes("free"));
@@ -392,9 +404,12 @@ async function rehearse() {
     const setup = await pc(["bun", "run", "server", "setup"]);
     expect("a new, empty server is set up from the owner's files", setup.code === 0 && setup.out.includes("Ready."), setup.out);
     await prepareImages("machine2");
-    // The last released version again: the way to put a site on a new server, without a new release.
+    // The newest version again: the way to put a site on a new server, without a new version. This PC lost its
+    // image too, so it is built again from the tag.
+    await docker(["rmi", "patria-learn:71.3.0"]);
     const released = await release("71.3.0");
-    expect("releasing the last version again puts an empty site on it", released.code === 0 && released.out.includes("Released 71.3.0"), released.out);
+    expect("releasing the last version again builds it from its tag", released.out.includes("Building it from the tag"), released.out);
+    expect("and puts an empty site on the new server", released.code === 0 && released.out.includes("Released 71.3.0"), released.out);
     const restored = await pc(["bun", "run", "server", "restore", timeA], { timeout: 600_000 });
     expect("restore brings back the night before the deletion", restored.code === 0 && restored.out.includes("Restored dumps/"), restored.out);
     expect("the site answers through Cloudflare again", (await version()) === "71.3.0", await version());

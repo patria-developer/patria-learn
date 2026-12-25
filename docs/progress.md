@@ -150,7 +150,8 @@ GitHub makes a version: it tests it, builds its image and writes down what is in
 
 - [x] **G1** Every pull request and every push to `main` is checked on GitHub
   - Proof: On its own pull request `.github/workflows/checks.yml` ran the automatic checks, the quick tests, the migrations test and the click-through tests on GitHub's Linux: 262 passed, 2 skipped. The first run failed two click-through tests. One counted arrow presses from a list into the paragraph before it, which differs between Windows and Linux, and now selects by position. The other, a card's topic and level in one row on a phone, passed on the next run without a change, so why it failed once isn't known; it now reports the distance it measured.
-- [ ] **G2** `bun run release` only puts a version on the server
+- [x] **G2** `bun run release` only puts a version on the server
+  - Proof: `bun run test:server` makes three versions with `bun run cut` and puts them online with `bun run release`: all 72 checks pass. In it a number without a tag is refused, the site stays as it was while a version is made, `latest` takes the newest one, and with the image deleted the release builds it again from the tag. In a throwaway copy of the repository, `bun run cut patch` made 0.1.0 with every test for real, and `bun run release latest` started it on the PC; an image built from that tag has the same layers as the tested one. On Linux, with nobody to ask, the same command made 0.1.0 with the click-through left out, because that machine lacked a library the browser needs. `bun run test` passes 2105 tests, 38 of them on the numbers, the refusals and a dry run that changes nothing. `bun run test:release` passes 72 checks and `bun run test:site` 262 tests (2 skipped).
 - [ ] **G3** A Release button on GitHub cuts a version: tests, image, notes, tag
 - [ ] **G4** The server gets the image GitHub built
 - [ ] **G5** The docs and every example say how a version is made and that the first is 0.1.0

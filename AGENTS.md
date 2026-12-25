@@ -4,7 +4,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 ## Before you start
 
-1. Read [docs/next-release/](docs/next-release/): what landed since the last release.
+1. Read [docs/next-release/](docs/next-release/): what landed since the last version.
 2. Read [docs/progress.md](docs/progress.md): what is being built and the next step of each feature.
 3. Read the doc that covers your change:
 
@@ -14,14 +14,14 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | [docs/architecture.md](docs/architecture.md) | Data, permissions and page addresses |
 | [docs/design.md](docs/design.md) | Using the kit, and how we word things |
 | [docs/decisions/](docs/decisions/) | Why the big choices were made |
-| [docs/changes.md](docs/changes.md) | Everything released so far |
+| [docs/changes.md](docs/changes.md) | What is in each version made so far |
 | [docs/planning/](docs/planning/) | The plan, concept page and moodboard from before building started |
 
 ## Ask the owner first
 
 - Before you start a milestone that isn't in `docs/progress.md`.
 - Before anything lands on `main`: only the owner merges a pull request. Pushing a branch and opening a pull request needs no asking.
-- Before you put anything online, and before you release a version.
+- Before you make a version, and before you put anything online.
 - Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/`.
 
 ## Folders
@@ -49,11 +49,12 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 | `bun run sample` | Puts "Intro to Git" and made-up courses into an empty database on your PC |
 | `bun run test` | The quick tests |
 | `bun run test:site` | Starts a throwaway copy of the site, fills it with the same courses and clicks through it in light, dark and on a phone |
-| `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last release's |
+| `bun run test:migrations` | Runs the migrations on an empty database and on a copy of the last version's |
 | `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
 | `bun run test:backup` | Makes nightly backups, loses everything and brings it back. Run it when you change backups or restoring |
 | `bun run test:server` | Rehearses going online on a virtual machine on your PC. Run it when you change `deploy/` |
-| `bun run release 0.2.0` | Releases a version: on your PC, or to the server when `deploy/online.env` is there |
+| `bun run cut patch` | Makes the next version: tests it, builds its image, moves the notes to `docs/changes.md` and tags it. Puts nothing online. `minor`, `major` or a number work too, and `--dry-run` only looks. The first version is 0.1.0 |
+| `bun run release 0.1.0` | Puts a version that is made online: on your PC, or on the server when `deploy/online.env` is there. `latest` is the newest, `back` the one before |
 | `bun run online` | Makes `deploy/online.env`, the server's settings, and says what is still missing |
 | `bun run server <what>` | Sets the server up, shows how it is, backs up or restores. Without `<what>` it lists them |
 | `bun scripts/shoot.ts <address> <name>` | Takes pictures of a page and puts them in `docs/screens/` |

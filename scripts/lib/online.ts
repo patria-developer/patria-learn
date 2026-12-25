@@ -211,9 +211,6 @@ export const placeFiles = (incoming: string) =>
 /** What keeps `bun run server <command>` from starting. The setup sends settings and certificates, so nothing in them may be wrong. */
 export const stopsServer = (command: string, wrong: string[]) => (command === "setup" ? wrong : wrong.filter((line) => /^(SERVER|TIME_ZONE) /.test(line)));
 
-/** A version that has its tag already goes to a server as it was tagged, without new notes. */
-export const releasedAgain = (wanted: string, tags: string[], online: boolean) => online && tags.includes(`v${wanted}`);
-
 /** Why the server can't be used, from what the first look at it said. Nothing when all is well. */
 export function reachProblem(ok: boolean, out: string, server: string, setUp: boolean) {
   const rootWithKey = "The server has to let root sign in with your SSH key. Some companies only let a user such as \"ubuntu\" in: order one that lets root in (docs/going-online.md, step 3).";

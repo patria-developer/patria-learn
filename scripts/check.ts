@@ -37,11 +37,11 @@ function filesIn(folder: string): string[] {
     .filter((path) => !/(^|\/)(node_modules|\.next|dist)\//.test(path));
 }
 
-/** The last release, or undefined when nothing was released yet. */
-const lastRelease = () => run("git", "describe", "--tags", "--match", "v*", "--abbrev=0").out.trim() || undefined;
+/** The tag of the last version, or undefined when there is none yet. */
+const lastVersion = () => run("git", "describe", "--tags", "--match", "v*", "--abbrev=0").out.trim() || undefined;
 
 function notes() {
-  const since = lastRelease();
+  const since = lastVersion();
   const range = since ? [`${since}..HEAD`] : [];
   const commits = parseLog(git("log", "--no-merges", "--name-status", "--format=%x01%H%x02%B%x03", ...range));
   return historyProblems(commits, git("log", "--format=%B", ...range));
@@ -75,10 +75,10 @@ function migrations() {
     sql: Object.fromEntries(files.filter((f) => /^[^/]+\.sql$/.test(f)).map((f) => [f.slice(0, -4), read(`${migrationsDir}/${f}`)])),
   });
   const now = load((path) => readFileSync(path, "utf8"), readdirSync(migrationsDir));
-  const release = lastRelease();
-  const old = release ? git("ls-tree", "--name-only", release, `${migrationsDir}/`).trim() : "";
+  const version = lastVersion();
+  const old = version ? git("ls-tree", "--name-only", version, `${migrationsDir}/`).trim() : "";
   if (!old) return migrationProblems(now);
-  return migrationProblems(now, load((path) => git("show", `${release}:${path}`), old.split("\n").map((path) => path.slice(migrationsDir.length + 1))));
+  return migrationProblems(now, load((path) => git("show", `${version}:${path}`), old.split("\n").map((path) => path.slice(migrationsDir.length + 1))));
 }
 
 function types() {

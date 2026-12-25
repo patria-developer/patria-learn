@@ -19,6 +19,7 @@
     "test:release": "bun scripts/tests/release.ts",
     "test:server": "bun scripts/tests/server.ts",
     "test:backup": "bun scripts/tests/backup.ts",
+    "cut": "bun scripts/cut.ts",
     "release": "bun scripts/release.ts",
     "online": "bun scripts/online.ts",
     "server": "bun scripts/server.ts"

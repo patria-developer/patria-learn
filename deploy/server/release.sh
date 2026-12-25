@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts a version of Patria Learn online on this machine. Needs only bash and Docker.
 #
-#   deploy/server/release.sh 0.2.0   back up, migrate, confirm, switch, open the pages. Goes back if a page fails
+#   deploy/server/release.sh 0.1.0   back up, migrate, confirm, switch, open the pages. Goes back if a page fails
 #   deploy/server/release.sh back    start the previous version again
 #
 # The database is never taken back, so nothing people wrote is lost.
@@ -124,9 +124,9 @@ go_back_to() {
   stop "Version $1 doesn't work either, so the site is down. Look at: docker logs $project-app-1, and docker logs $project-nginx-1"
 }
 
-[[ $# -eq 1 ]] || stop "Say which version: deploy/server/release.sh 0.2.0, or: deploy/server/release.sh back"
+[[ $# -eq 1 ]] || stop "Say which version: deploy/server/release.sh 0.1.0, or: deploy/server/release.sh back"
 wanted=$1
-[[ $wanted == back || $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "\"$wanted\" isn't a version. Write it like 0.2.0"
+[[ $wanted == back || $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "\"$wanted\" isn't a version. Write it like 0.1.0"
 [[ -f $settings ]] || stop "deploy/$settings_name is missing. Copy deploy/settings.example.env to it and fill it in."
 
 site=$(setting SITE_ADDRESS)

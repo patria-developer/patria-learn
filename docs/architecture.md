@@ -58,24 +58,40 @@ On a PC there are separate copies of the whole setup, each with its own database
 | Stands in for the server while there is no `deploy/online.env` | http://127.0.0.1:4200 | `bun run release` |
 | Thrown away after a test | 4300, and 4400 to 4405 | `bun run test:site`, `bun run test:release` |
 
-## Releases
+## Versions and releases
 
-`bun run release 0.2.0` does all of this and stops at the first problem:
+A version is made first and put online separately. [Decision 16](decisions/016-version-then-online.md)
 
-1. **Check:** the automatic checks, the quick tests, the migration tests, and a click-through of the exact app image that goes out. It's built from the commit, not from the folder. This doesn't include `bun run test:release`: run that yourself after a change in `deploy/`.
-2. `deploy/server/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx, through its image's start script, whether it can read its files. On a server it first checks the certificate.
-3. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
-4. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
-5. **Confirm** that every migration of the version is in the database.
-6. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 1 second, visitors get an error.
-7. **Go back** to the previous version if a page fails, with the setup files it was released with (`compose.yml`, `nginx.conf`, and on a server its three other files). The database keeps its data and its new columns. Each version's files are kept in `deploy/state/`, so a change in one of them needs a new version number. The certificate isn't kept per version.
-8. Only then do the notes move to [changes.md](changes.md), and Git gets the version as a tag.
+### Making a version
 
-`bun run release back` starts the previous version by hand.
+`bun run cut patch` makes the next version and puts nothing online. `patch`, `minor` and `major` count up from the newest tag, and a number such as `0.3.0` is taken as it is when it is newer. The first version is 0.1.0, whichever word you use. It stops at the first problem:
 
-**With `deploy/online.env`** the release goes to the server: it says so first and asks for the version again (`--yes` skips that). After step 1 it copies the committed files of `deploy/` that a server needs, in the same folders, `online.env` as `server.env`, the certificates and the image over SSH, runs `server/release.sh` there, and opens `SITE_ADDRESS/api/health` from the PC. After a good release the server deletes the site's images other than this version and the one before; the nightly job deletes release dumps older than 30 days. A released version can be sent again, such as after a change of settings, after going back or to a new server. `bun run server …` runs everything else there. The dumps that releases make are in `deploy/backups/`, on the same machine. Nightly ones go outside it: see Backups.
+1. It refuses when there are changes that aren't committed, or no notes in `docs/next-release/`.
+2. **Check:** the automatic checks, the quick tests and the migration tests. This doesn't include `bun run test:release`: run that yourself after a change in `deploy/`.
+3. **Build** the app image `patria-learn:<version>` from the commit, not from the folder.
+4. **Click through** that exact image.
+5. Only then do the notes move to [changes.md](changes.md), in a commit of their own, and that commit gets the tag `v<version>`. That commit changes only files in `docs/`, and the image holds none, so the image is the one of the tag.
 
-**How the server is tested:** `bun run test:server` rehearses the way to a server, and removes everything afterwards, also after Ctrl+C. The server is a small virtual machine with Ubuntu 24.04's own server image (2 GB, 2 processors), started by qemu in a container that gets `/dev/kvm` and no other rights, so the firewall, SSH, systemd's timers and a real restart behave as on a server. A copy of the repo plays the owner's PC and runs the real setup, release, nightly and restore scripts over SSH. In that copy the checks and tests before a release are skipped, and the app image also trusts a test certificate. A second storage, a pretend alert service and a pretend Cloudflare stand around the server. A run takes about 14 minutes. On Windows it stops when the drive that holds Docker's data has less than 1.5 GB free. `--plant all` plants one mistake per step, and each step has to fail: all 8 did. Not covered: the real Cloudflare, R2, healthchecks.io, Google and Docker Hub, IPv6, and Ubuntu's updates over time.
+`bun run cut patch --dry-run` only says the number, the commit and the notes. The command asks nothing, so it runs on any machine with Bun, Node, Git and Docker. A tag and an entry in `changes.md` say that a version exists, not that it is online. After it, `git push --follow-tags` sends the tag along.
+
+### Putting a version online
+
+`bun run release 0.1.0` puts a version that is made online, and `bun run release latest` the newest one. A number without a tag is refused. It tests nothing and records nothing. It uses the image `patria-learn:<version>` when the PC has it, and builds it from the tag when not. Then:
+
+1. `deploy/server/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx, through its image's start script, whether it can read its files. On a server it first checks the certificate.
+2. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
+3. **Migrate** while the old version keeps running. If one migration fails, all of them are undone.
+4. **Confirm** that every migration of the version is in the database.
+5. **Switch**, then open the pages in `packages/web/src/ops/smoke.ts`. For about 1 second, visitors get an error.
+6. **Go back** to the previous version if a page fails, with the setup files it went online with (`compose.yml`, `nginx.conf`, and on a server its three other files). The database keeps its data and its new columns. Each version's files are kept in `deploy/state/`, so a change in one of them needs a new version number. The certificate isn't kept per version.
+
+`bun run release back` starts the version that was online before by hand.
+
+**With `deploy/online.env`** the release goes to the server: it says so first and asks for the version again (`--yes` skips that). It copies the files of `deploy/` that a server needs, as the tag holds them and in the same folders, `online.env` as `server.env`, the certificates and the image over SSH, runs `server/release.sh` there, and opens `SITE_ADDRESS/api/health` from the PC. After a good release the server deletes the site's images other than this version and the one before; the nightly job deletes release dumps older than 30 days. Any version can go online again, such as after a change of settings, after going back or on a new server. `bun run server …` runs everything else there. The dumps that releases make are in `deploy/backups/`, on the same machine. Nightly ones go outside it: see Backups.
+
+**Without it** the release stays on the PC, in the copy that stands in for the server. There the setup files are those of the folder, not of the tag.
+
+**How the server is tested:** `bun run test:server` rehearses the way to a server, and removes everything afterwards, also after Ctrl+C. The server is a small virtual machine with Ubuntu 24.04's own server image (2 GB, 2 processors), started by qemu in a container that gets `/dev/kvm` and no other rights, so the firewall, SSH, systemd's timers and a real restart behave as on a server. A copy of the repo plays the owner's PC and runs the real setup, release, nightly and restore scripts over SSH. That copy makes each version with `bun run cut` and puts it online with `bun run release`. In it the checks and tests of `bun run cut` are skipped, and the app image also trusts a test certificate. A second storage, a pretend alert service and a pretend Cloudflare stand around the server. A run takes about 14 minutes. On Windows it stops when the drive that holds Docker's data has less than 1.5 GB free. `--plant all` plants one mistake per step, and each step has to fail: all 8 did. Not covered: the real Cloudflare, R2, healthchecks.io, Google and Docker Hub, IPv6, and Ubuntu's updates over time.
 
 ## Backups
 

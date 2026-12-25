@@ -27,19 +27,19 @@ export function migrationProblems(now: Migrations, released?: Migrations): strin
   const newestReleased = Math.max(0, ...[...before.values()].map((entry) => entry.when));
   for (const [tag, entry] of before) {
     const same = now.entries.find((other) => other.tag === tag);
-    if (!same || now.sql[tag] === undefined) problems.push(`${tag} was released, so it can't be removed. Write a new migration`);
+    if (!same || now.sql[tag] === undefined) problems.push(`${tag} is in a version, so it can't be removed. Write a new migration`);
     else if (same.when !== entry.when || normal(now.sql[tag]) !== normal(released!.sql[tag]!)) {
-      problems.push(`${tag} was released, so it can't be edited. Write a new migration`);
+      problems.push(`${tag} is in a version, so it can't be edited. Write a new migration`);
     }
   }
 
   const sqlOf = (entry: { tag: string }) => now.sql[entry.tag] ?? "";
   const unreleased = now.entries.filter((entry) => !before.has(entry.tag));
-  // Before the first release there is no previous version, so only the transaction rule is left.
+  // Before the first version there is no previous one, so only the transaction rule is left.
   const things = before.size ? newThings(unreleased.map(sqlOf), [...before.keys()].map((tag) => released!.sql[tag]!)) : undefined;
   for (const entry of unreleased) {
     if (released && entry.when <= newestReleased) {
-      problems.push(`${entry.tag} is dated before the last released migration, so Drizzle would skip it without a word. Delete it and generate it again`);
+      problems.push(`${entry.tag} is dated before the newest migration of the last version, so Drizzle would skip it without a word. Delete it and generate it again`);
     }
     for (const risk of risks(sqlOf(entry), things)) problems.push(`${entry.tag} ${risk}`);
   }
@@ -143,7 +143,7 @@ function onlyNewColumns(change: string, table: string, columns: Set<string>) {
   return !!key && key[1]!.split(",").every((column) => columns.has(`${table}.${bare(column.trim())}`));
 }
 
-const later = "Removing and renaming wait for a later release, so the previous version still works";
+const later = "Removing and renaming wait for a later version, so the previous one still works";
 const ownTransaction = "starts or ends its own transaction. Then a failed release can't be undone. Take that line out";
 
 /** Anything the previous version of the site might not survive. Without `things`, everything is new. */

@@ -50,7 +50,7 @@ test("what isn't released yet is new, also in another file", () => {
   expect(problems(withNew('DROP TABLE "topics";\nCREATE TABLE "topics" ("id" integer);'))).toContain("removes something");
 });
 
-test("before the first release only the order and transaction rules hold", () => {
+test("before the first version only the order and transaction rules hold", () => {
   const first = (sql: string) => migrationProblems(make(["0000_a", 1, topics], ["0001_b", 2, sql])).join("\n");
   expect(first('DROP TABLE "topics";\nALTER TABLE "old" ADD COLUMN "a" int NOT NULL;')).toBe("");
   expect(first("COMMIT;")).toContain("its own transaction");
@@ -168,12 +168,12 @@ test("refuses a migration that Drizzle would skip", () => {
   expect(problems(withNew(add, 50))).toContain("dated before 0000_topics");
   expect(problems(withNew(add, 100))).toContain("dated before 0000_topics");
   // Listed first to look in order, but still older than what is released.
-  expect(problems(make(["0001_new", 50, add], ["0000_topics", 100, topics]))).toContain("dated before the last released");
+  expect(problems(make(["0001_new", 50, add], ["0000_topics", 100, topics]))).toContain("dated before the newest migration of the last version");
   // Two unreleased ones in the wrong order.
   expect(problems(make(["a", 200, add], ["b", 150, add]), undefined)).toContain("b is dated before a");
 });
 
-test("a released migration can't change", () => {
+test("a migration that is in a version can't change", () => {
   expect(problems(make(["0000_topics", 100, `${topics}\nSELECT 1;`]))).toContain("can't be edited");
   expect(problems(make(["0000_topics", 101, topics]))).toContain("can't be edited");
   expect(problems(make())).toContain("can't be removed");
