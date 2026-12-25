@@ -42,4 +42,4 @@ Bun.serve({
     return new Response(Bun.file(file), { headers: { "content-type": kind, "x-robots-tag": "noindex, nofollow", "cache-control": "no-cache" } });
   },
 });
-console.log(`Prototype pages at http://127.0.0.1:${port}/directions.html`);
+console.log(`Prototype pages at http://127.0.0.1:${port}/index.html`);

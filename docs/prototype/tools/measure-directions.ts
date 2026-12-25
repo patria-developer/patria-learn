@@ -11,8 +11,6 @@ import { close, docs, open, shots, site } from "./lib";
 const pages = {
   today: { catalog: `${site}/`, lesson: `${site}/courses/39-intro-to-git/91-your-first-commit`, course: 'a[href*="/courses/"]' },
   a: { catalog: `${docs}/prototype/directions/a/catalog.html`, lesson: `${docs}/prototype/directions/a/lesson.html`, course: 'a[href*="lesson.html"]' },
-  b: { catalog: `${docs}/prototype/directions/b/catalog.html`, lesson: `${docs}/prototype/directions/b/lesson.html`, course: 'a[href*="lesson.html"]' },
-  c: { catalog: `${docs}/prototype/directions/c/catalog.html`, lesson: `${docs}/prototype/directions/c/lesson.html`, course: 'a[href*="lesson.html"]' },
   d: { catalog: `${docs}/prototype/directions/d/catalog.html`, lesson: `${docs}/prototype/directions/d/lesson.html`, course: 'a[href*="lesson.html"]' },
 };
 // `measure-directions.ts d` measures only that one and keeps the others as they were.
