@@ -4,6 +4,7 @@ import { Alert } from "@patria/platform-kit/parts/alert";
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { Button, ButtonLink } from "@patria/platform-kit/parts/button";
 import { ConfirmDialog } from "@patria/platform-kit/parts/confirm-dialog";
+import { CourseSketch } from "@patria/platform-kit/parts/course-sketch";
 import { CourseState } from "@patria/platform-kit/parts/course-state";
 import { Desk } from "@patria/platform-kit/parts/desk";
 import { DoneNote } from "@patria/platform-kit/parts/done-note";
@@ -16,6 +17,7 @@ import { ProblemList } from "@patria/platform-kit/parts/problem-list";
 import { SaveState } from "@patria/platform-kit/parts/save-state";
 import { Section } from "@patria/platform-kit/parts/section";
 import { Stack } from "@patria/platform-kit/parts/stack";
+import { Text } from "@patria/platform-kit/parts/text";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -26,6 +28,7 @@ import { limits } from "@/limits";
 import { cleanLine } from "@/text";
 import { forgetUnsaved, keepUnsaved } from "@/unsaved";
 import type { Details, Topic } from "../fields";
+import { coverKind } from "../../cover";
 import { DetailFields, fieldIds } from "../fields";
 import { FoundOffer } from "../found-offer";
 import { LeaveGuard } from "../leave-guard";
@@ -39,6 +42,8 @@ type Course = {
   /** A draft has no topic until its author picks one. */
   details: Omit<Details, "topicId"> & { topicId: number | null };
   outline: ServerChapter[];
+  /** The author's own cover picture. Without one the default cover shows. */
+  picture: { src: string; across: number; down: number; zoom: number } | null;
   revision: number;
   status: "draft" | "published" | "unpublished";
   takenOff: boolean;
@@ -92,7 +97,7 @@ function toSent({ details, chapters }: Draft, ids: Ids): Sent {
 /** The title each lesson has on the server, by number. */
 const titlesOf = (outline: ServerChapter[]) => new Map(outline.flatMap((chapter) => chapter.lessons.map((lesson) => [lesson.id, lesson.title] as const)));
 
-export function CourseForm({ memberId, course, topics }: { memberId: string; course: Course; topics: Topic[] }) {
+export function CourseForm({ memberId, author, course, topics }: { memberId: string; author: string; course: Course; topics: Topic[] }) {
   const router = useRouter();
   const path = `/api/my-courses/${course.id}`;
   const serverValue = (keys?: Map<string, string>) => {
@@ -203,6 +208,8 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
     const next = fromSent(found!.value, known);
     for (const [key, id] of next.ids) ids.current.set(key, id);
     setNumbers(new Map(ids.current));
+    // The cover is changed on a page of its own: older changes don't bring an older one back.
+    next.draft.details.cover = course.details.cover;
     saving.settled();
     edit(next.draft);
     focusFirstField();
@@ -378,6 +385,18 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
           about={
             <Section title="About the course">
               <DetailFields value={details} onChange={(next) => edit({ details: next, chapters: draft.chapters })} topics={topics} errors={{ title: titleMissing ? needs.title : undefined }} />
+              <Stack gap="sm">
+                <Text size="sm">Cover</Text>
+                <CourseSketch
+                  title={cleanLine(details.title) || "Your course"}
+                  description={cleanLine(details.description)}
+                  author={author}
+                  lessonCount={chapters.reduce((sum, chapter) => sum + chapter.lessons.filter((lesson) => !lesson.empty).length, 0)}
+                  cover={coverKind(course.details.cover)}
+                  picture={course.picture ?? undefined}
+                />
+                <TextLink href={`/my-courses/${course.id}/cover`}>Change the cover</TextLink>
+              </Stack>
             </Section>
           }
           bar={

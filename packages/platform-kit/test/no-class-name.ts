@@ -36,6 +36,7 @@ type Parts =
   & typeof import("../src/parts/my-course-rows")
   & typeof import("../src/parts/course-sketch")
   & typeof import("../src/parts/course-state")
+  & typeof import("../src/parts/cover-frame")
   & typeof import("../src/parts/cover-mark")
   & typeof import("../src/parts/desk")
   & typeof import("../src/parts/done-note")

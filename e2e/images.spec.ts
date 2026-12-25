@@ -189,3 +189,58 @@ test("what isn't a picture, is too big, or comes from a stranger or another site
   expect(await send(request, small)).toBe(401);
   expect(run("SELECT count(*) FROM images")).toBe(before);
 });
+
+test("a course gets a picture of its own as its cover: dropped in, placed, saved, and removed again", async ({ page }) => {
+  await signIn(page, "Rina");
+  const course = run(`INSERT INTO courses (title, description, level, topic_id, author_id, author_name)
+    SELECT '${title}', 'About covers', 'Beginner', (SELECT min(id) FROM topics), id, name FROM members WHERE name = 'Rina' RETURNING id`);
+  const cover = () => run(`SELECT cover || ' ' || coalesce(cover_image, '-') || ' ' || cover_across || ' ' || cover_down || ' ' || cover_zoom FROM courses WHERE id = ${course}`);
+  const save = page.getByRole("button", { name: "Save cover" });
+
+  await page.goto(`/my-courses/${course}`);
+  await page.getByRole("link", { name: "Change the cover" }).click();
+  await expect(page).toHaveURL(new RegExp(`/my-courses/${course}/cover$`));
+  await page.getByRole("radio", { name: "Sky blue" }).check();
+  await save.click();
+  await expect.poll(cover).toBe("sky - 50 50 1");
+
+  // Not a picture: said in words, and nothing changes.
+  const file = page.getByLabel("Upload a picture", { exact: true });
+  await file.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Not a picture.") });
+  await expect(page.getByRole("main")).toContainText("This file can't be used.");
+
+  const frame = page.getByRole("group", { name: "The cover picture" });
+  await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await photo(page, 900, 900) });
+  await expect(frame.locator("img")).toBeVisible({ timeout: 30_000 });
+  await expect(frame).toBeFocused();
+  // Arrow keys move it, plus zooms.
+  for (const key of ["ArrowLeft", "ArrowLeft", "Shift+ArrowUp", "+"]) await page.keyboard.press(key);
+  await expect(page.getByRole("main")).toContainText("Showing 54% across and 60% down, zoom 1.1.");
+  // Dragged to the right, it shows more of its left side.
+  const box = (await frame.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const placed = await page.getByRole("status").filter({ hasText: "Showing" }).textContent();
+  expect(Number(/Showing (\d+)% across/.exec(placed!)![1])).toBeLessThan(54);
+
+  // Leaving now would lose it, so it asks.
+  await page.getByRole("main").getByRole("link", { name: "My courses" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("The cover you picked here isn't saved yet.");
+  await page.getByRole("button", { name: "Stay here" }).click();
+  await save.click();
+  await expect(page.getByRole("main")).toContainText("Saved.");
+  await expect.poll(cover).toMatch(/^sky [0-9a-f]{32} [\d.]+ 60 1\.1$/);
+  await isSound(page, errors.filter((error) => !/Failed to load resource/.test(error)));
+
+  // Published: the button says what it does, and the change is on the catalog.
+  run(`UPDATE courses SET status = 'published', published_at = now() WHERE id = ${course};
+    WITH h AS (INSERT INTO chapters (course_id, title, position) VALUES (${course}, 'One', 0) RETURNING id)
+    INSERT INTO lessons (chapter_id, title, position, body, empty) SELECT id, 'Words', 0, '{"type":"doc","content":[]}', false FROM h`);
+  await page.reload();
+  await expect(page.getByRole("main")).toContainText("Readers see the new cover as soon as you press Save changes.");
+  await page.getByRole("button", { name: "Remove the picture" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(cover).toBe("sky - 50 50 1");
+});

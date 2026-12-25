@@ -32,7 +32,8 @@ import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { MyCourseRows } from "#parts/my-course-rows";
-import { CourseSketch } from "#parts/course-sketch";
+import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
+import { CoverFrame, type Placing } from "#parts/cover-frame";
 import { CourseState } from "#parts/course-state";
 import { CoverMark } from "#parts/cover-mark";
 import { Desk } from "#parts/desk";
@@ -225,6 +226,11 @@ function Controlled() {
       </Dialog>
     </>
   );
+}
+
+function FrameACover() {
+  const [placing, setPlacing] = useState<Placing>({ across: 50, down: 50, zoom: 1.4 });
+  return <CoverFrame picture={{ src: PICTURE, width: 40, height: 40, ...placing }} onMove={setPlacing} onFile={() => {}} onRemove={() => {}} />;
 }
 
 function PickACover() {
@@ -555,6 +561,7 @@ export const previews: Record<string, ComponentType> = {
     <Row>
       <CourseSketch title="Your course" faint author="Rina Wulandari" />
       <CourseSketch title={LONG} description="What this course is about, in a sentence or two." author="Rina Wulandari" lessonCount={3} picture={{ src: PICTURE, across: 50, down: 50, zoom: 1 }} />
+      <CourseSketchRow title={LONG} line="Beginner, 3 lessons, Rina Wulandari" />
     </Row>
   ),
 
@@ -565,6 +572,13 @@ export const previews: Record<string, ComponentType> = {
       <CourseState state="unpublished" />
       <CourseState state="taken-off" />
     </Row>
+  ),
+
+  "cover-frame": () => (
+    <Stack gap="xl">
+      <FrameACover />
+      <CoverFrame cover="sky" onMove={() => {}} onFile={() => {}} onRemove={() => {}} limit="Up to 10 MB." />
+    </Stack>
   ),
 
   "cover-mark": () => (

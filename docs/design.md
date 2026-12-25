@@ -60,7 +60,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | What is missing before something can happen | `ProblemList`. Each line leads to its field |
 | The answer that something worked, next to the button | `DoneNote` |
 | Something that moves from one page to the next, such as a course from its row to its own page | `MovesBetweenPages`, or `moving` on a row of `MyCourseRows`, with the same name on both |
-| Picking a course's cover | `CoverPicker` |
+| Picking a course's cover | `CoverPicker` for the default covers, `CoverFrame` for an own picture: drop or upload, drag, zoom. Arrow keys move it, plus and minus zoom |
+| How a picture sits in a cover, on a card and in a row | `placedStyle` in `lib/cover-placing.ts`, the only place for it |
 | Whether the page's changes are saved | `SaveState`, with words that are true. Give it `onRetry` when "Try again" can help |
 | The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen. With `beside`, from 76rem on it stands beside the page: the buttons, then the `SaveState`. `notes` holds answers above them. On the page where a lesson is written, the `end` of `WritingLayout` does this |
 

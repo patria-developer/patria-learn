@@ -23,7 +23,7 @@ export default async function MyCoursePage(props: Props) {
   return (
     <Page name="my-course">
       {/* A new one for another course, so nothing typed for one ends up in another. */}
-      <CourseForm key={course.id} memberId={member.id} course={course} topics={await topicOptions(course.details.topicId)} />
+      <CourseForm key={course.id} memberId={member.id} author={member.name} course={course} topics={await topicOptions(course.details.topicId)} />
     </Page>
   );
 }

@@ -13,6 +13,8 @@ const pages: { path: string; name: string }[] = [
   { path: "/sign-in", name: "sign-in" },
   { path: "/privacy", name: "privacy" },
 ];
+/** Pages for members only, one of each kind. Nobody is signed in here, so each has to send us to sign in. */
+const membersOnly = ["/my-courses/1/cover"];
 
 /** Opens each page until it works, or gives up after `patience` milliseconds. */
 export async function smoke(address: string, patience = 30_000): Promise<string> {
@@ -22,7 +24,8 @@ export async function smoke(address: string, patience = 30_000): Promise<string>
     const [health, ...opened] = await Promise.all([healthProblem(base), ...pages.map((page) => openPage(base, page))]);
     const signIn = await pressSignIn(base, opened.find((page) => page.path === "/sign-in")!);
     const nothingToOpen = await openCourse(base, opened);
-    const problems = [health, ...opened.map((page) => page.problem), signIn.problem].filter((problem) => problem !== undefined);
+    const closed = await Promise.all(membersOnly.map((path) => turnsAway(base, path)));
+    const problems = [health, ...opened.map((page) => page.problem), signIn.problem, ...closed].filter((problem) => problem !== undefined);
     if (!problems.length) {
       const paths = opened.map((page) => page.path);
       return `Version ${version} answers, and ${paths.slice(0, -1).join(", ")} and ${paths.at(-1)} work.${nothingToOpen}${signIn.note}`;
@@ -111,6 +114,13 @@ async function openCourse(base: string, opened: Opened[]) {
   return "";
 }
 
+async function turnsAway(base: string, path: string) {
+  const answer = await open(base + path);
+  if (typeof answer === "string") return `${path} ${answer}`;
+  const sign = `/sign-in?next=${encodeURIComponent(path)}`;
+  if (answer.status !== 307 || !answer.location?.endsWith(sign)) return `${path} answered ${answer.status} instead of sending a visitor to ${sign}`;
+}
+
 type Opened = { path: string; body: string; problem?: string };
 
 async function openPage(base: string, { path, name }: (typeof pages)[number]): Promise<Opened> {
@@ -126,7 +136,7 @@ async function openPage(base: string, { path, name }: (typeof pages)[number]): P
 async function open(address: string) {
   try {
     const response = await fetch(address, { signal: AbortSignal.timeout(10_000), redirect: "manual" });
-    return { status: response.status, body: await response.text() };
+    return { status: response.status, location: response.headers.get("location"), body: await response.text() };
   } catch (error) {
     return `didn't answer (${error instanceof Error ? error.message : error})`;
   }

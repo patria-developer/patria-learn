@@ -4,6 +4,7 @@ import type { CoverKind } from "#lib/covers";
 import { cn } from "#lib/utils";
 import { Avatar } from "#parts/avatar";
 import { CourseCover } from "#parts/course-cover";
+import { CoverMark } from "#parts/cover-mark";
 
 export type CourseSketchProps = {
   title: string;
@@ -32,5 +33,20 @@ export function CourseSketch({ title, faint, description, author, lessonCount, c
         </div>
       </div>
     </article>
+  );
+}
+
+export type CourseSketchRowProps = { title: string; /** Such as "Beginner, 3 lessons, Rina". */ line: string; cover?: CoverKind; picture?: PlacedPicture };
+
+/** How it will look in a list, and on a phone. */
+export function CourseSketchRow({ title, line, cover, picture }: CourseSketchRowProps) {
+  return (
+    <div className="flex w-full max-w-[24rem] min-w-0 items-center gap-4 py-1">
+      <CoverMark title={title} cover={cover} picture={picture} />
+      <div className="min-w-0">
+        <p className="-my-[0.1em] line-clamp-2 py-[0.1em] text-read leading-snug font-semibold wrap-anywhere">{title}</p>
+        <p className="text-meta text-muted-foreground">{line}</p>
+      </div>
+    </div>
   );
 }

@@ -5,7 +5,8 @@ import { version } from "../server/health";
 import { smoke } from "./smoke";
 
 /** A site that works. Each test breaks one thing. */
-const good = (): Record<string, { status: number; body: string }> => ({
+const toSignIn = "/sign-in?next=%2Fmy-courses%2F1%2Fcover";
+const good = (): Record<string, { status: number; body: string; location?: string }> => ({
   "/api/health": { status: 200, body: JSON.stringify({ ok: true, version, database: true, images: true }) },
   "/": { status: 200, body: '<main data-page="catalog"><a href="/courses/2-git">Git</a><a href="/courses/1-css">CSS</a>' },
   "/kit": { status: 200, body: '<main data-page="kit">' },
@@ -16,6 +17,7 @@ const good = (): Record<string, { status: number; body: string }> => ({
   },
   "/courses/2-git": { status: 200, body: '<main data-page="course"><a href="/courses/2-git/5-start">Start</a><a href="/courses/2-git/6-next">Next</a>' },
   "/courses/2-git/5-start": { status: 200, body: '<main data-page="lesson">' },
+  "/my-courses/1/cover": { status: 307, body: "", location: toSignIn },
 });
 let site = good();
 let server: Server;
@@ -33,8 +35,8 @@ beforeAll(async () => {
       pressed = { host: request.headers.host, origin: request.headers.origin, body: text };
       return void response.writeHead(303, { location: leadsTo }).end();
     }
-    const { status, body } = site[request.url!] ?? { status: 404, body: "" };
-    response.writeHead(status).end(body);
+    const { status, body, location } = site[request.url!] ?? { status: 404, body: "" };
+    response.writeHead(status, location ? { location } : {}).end(body);
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -103,6 +105,7 @@ test.each([
   ["the sign-in page has no button", () => void (site["/sign-in"] = { status: 200, body: '<main data-page="sign-in">' }), "/sign-in has no button to sign in with"],
   ["the button leads back to the site", () => void (leadsTo = "/sign-in?error=unreachable"), "doesn't lead to the sign-in server, but to /sign-in"],
   ["the sign-in server doesn't name its addresses", () => void (site["/.well-known/openid-configuration"] = { status: 500, body: "" }), "answered 500 without its addresses"],
+  ["a members' page opens for a visitor", () => void (site["/my-courses/1/cover"] = { status: 200, body: '<main data-page="cover">' }), "/my-courses/1/cover answered 200 instead of sending a visitor to"],
 ])("it fails when %s", async (_, breaks, words) => {
   breaks();
   await expect(smoke(address, 0)).rejects.toThrow(words);

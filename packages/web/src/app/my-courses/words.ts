@@ -116,6 +116,12 @@ export function publishNo(why: Why, needed: string) {
   return needed ? `Not published. The course still needs ${needed}.` : "Not published. A course needs a description and at least one lesson with something in it.";
 }
 export const unpublishNo = (why: Why) => no(why, "Not unpublished.");
+/** A cover that didn't get saved. It is still picked on the page, so the button can be pressed again. */
+export function coverNo(why: Why) {
+  if (why === "changed") return "Not saved: the course was changed somewhere else, maybe in another tab. Press the button again to save this cover.";
+  if (why === "invalid") return "Not saved. The picture isn't there any more. Upload it again.";
+  return no(why, "Not saved.");
+}
 export const deleteNo = (why: Why) => no(why, "Not deleted.");
 
 export const tooMany = `You have ${limits.coursesPerMember} courses, which is the most one member can have. Delete one to make another.`;

@@ -2,13 +2,11 @@
 
 import { Field } from "@patria/platform-kit/parts/field";
 import { Input } from "@patria/platform-kit/parts/input";
-import { CoverPicker } from "@patria/platform-kit/parts/cover-picker";
 import { RadioGroup } from "@patria/platform-kit/parts/radio-group";
 import { Select } from "@patria/platform-kit/parts/select";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useLayoutEffect, useRef } from "react";
 import { limits } from "@/limits";
-import { coverKind } from "../cover";
 
 export type Level = "Beginner" | "Intermediate" | "Advanced";
 export type Details = { title: string; description: string; level: Level; topicId: number; cover: string };
@@ -47,7 +45,6 @@ export function DetailFields({ value, onChange, topics, errors = {} }: { value: 
       <Field label="Topic" id={fieldIds.topic} help={topics.length ? undefined : "There is no topic to pick yet. An admin can add one."}>
         <Select placeholder="Choose a topic" options={topics.map((topic) => ({ value: String(topic.id), label: topic.name }))} value={value.topicId ? String(value.topicId) : null} onValueChange={(topic) => set({ topicId: Number(topic) })} />
       </Field>
-      <CoverPicker value={coverKind(value.cover) ?? "indigo"} onValueChange={(cover) => set({ cover })} />
     </>
   );
 }

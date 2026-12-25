@@ -148,6 +148,7 @@ State: built. A public page reads only published courses, an author only their o
 | `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Members only, hidden from search engines, as is all of `/my-courses` | Built |
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
+| `/my-courses/12/cover` | A course's cover, for its author: a default one, or an own picture and the part of it that shows | Built |
 | `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |
 | `/images/<id>` | A picture, of a lesson or a cover: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
