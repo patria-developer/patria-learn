@@ -58,13 +58,14 @@ export function CourseOutline({ course, chapters, none, label }: CourseOutlinePr
           </div>
         )}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))] items-start gap-x-12 gap-y-8">
+      {/* Beside chapters that take the whole width, a short one shares its row with its short neighbors, or takes it all. */}
+      <div className={cn("items-start gap-x-12 gap-y-8", long ? "flex flex-wrap" : "grid grid-cols-[repeat(auto-fit,minmax(min(17rem,100%),1fr))]")}>
         {chapters.map((chapter, index) => {
           // Many lessons stand in columns. A short chapter keeps one, so a long title isn't squeezed.
           const columns = long && chapter.lessons.length > 3;
           if (!found[index]!.length) return null;
           return (
-            <div key={chapter.id} className={cn("min-w-0", columns && "col-span-full")}>
+            <div key={chapter.id} className={cn("min-w-0", long && (columns ? "basis-full" : "grow basis-[17rem]"))}>
               <div dir="auto" className="flex min-w-0 items-baseline gap-3 border-b pb-2">
                 <h3 className="min-w-0 text-card-title wrap-anywhere">{chapter.title}</h3>
                 <span dir="ltr" className="ms-auto shrink-0 text-meta text-muted-foreground">
