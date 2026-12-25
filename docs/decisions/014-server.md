@@ -16,9 +16,9 @@
 
 ## The PC sends the image
 
-**Decision.** The PC builds and tests the app image when it makes a version (`bun run cut`), and a release sends it with `docker save | ssh docker load`. No build on GitHub, no image store, no access token.
+**Decision.** The PC builds and tests the app image when it makes a version (`bun run cut`), and a release sends it with `docker save | ssh docker load`. The server gets no access to an image store and no access token.
 
-**Why.** The image that was clicked through is the very one that runs, as long as the PC still has it. When it is gone, a release builds it again from the version's tag: the same source, but not the same build. Going online doesn't wait for a GitHub account, there is no token that ends, and the way can be rehearsed without a server.
+**Why.** The image that was clicked through is the very one that runs, as long as the PC still has it. When it is gone, a release fetches it from where GitHub keeps it, or with `--build-here` builds it again from the version's tag: the same source, but not the same build ([decision 16](016-version-then-online.md)). Going online doesn't wait for a GitHub account, there is no token that ends, and the way can be rehearsed without a server.
 
 **The cost.** Each release uploads the image, about 83 MB compressed. Releasing to the server needs a PC with the repository, `deploy/online.env`, `deploy/certificates/` and the SSH key. Building on GitHub can be added later.
 

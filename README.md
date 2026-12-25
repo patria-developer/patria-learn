@@ -35,3 +35,7 @@ The site on your PC signs you in with made-up people instead of Google, and one 
 - [docs/progress.md](docs/progress.md): what is built and what comes next.
 - [docs/going-online.md](docs/going-online.md): putting it on a server.
 - [AGENTS.md](AGENTS.md): the rules for changing this repository, for people and agents.
+
+## Licence
+
+[MIT](LICENSE): use, change and share the code freely, and keep the notice. It covers this repository, not the courses that members write on a site that runs it.
