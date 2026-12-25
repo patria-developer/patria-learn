@@ -52,7 +52,7 @@ test("with larger letters, the boxes around text grow too", async ({ page }) => 
   await page.goto("/kit");
   for (const title of await page.locator("h3 button[aria-expanded]").all()) expect((await title.boundingBox())!.width).toBeGreaterThan(150);
   // The list beside a lesson. At this size it's only there on a wide screen.
-  await page.setViewportSize({ width: 1700, height: 900 });
+  await page.setViewportSize({ width: 2100, height: 900 });
   await page.goto(`/courses/${courseId(long)}/${lessonId(long, "Step 90 of many")}`);
   expect((await page.getByRole("region", { name: "All lessons" }).boundingBox())!.width).toBeGreaterThan(500);
 });

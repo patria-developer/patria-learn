@@ -192,7 +192,7 @@ test("by keyboard, the ring around a lesson is never cut off by the edge of the 
     await page.keyboard.press("Tab");
     room.push(await page.evaluate(() => {
       const link = document.activeElement!.getBoundingClientRect();
-      const box = document.activeElement!.closest("nav")!.parentElement!.getBoundingClientRect();
+      const box = document.activeElement!.closest("nav > :last-child")!.getBoundingClientRect();
       return Math.min(link.top - box.top, box.bottom - link.bottom);
     }));
   }
@@ -200,16 +200,15 @@ test("by keyboard, the ring around a lesson is never cut off by the edge of the 
 });
 
 test("the list beside the page also opens at the lesson once a screen is turned, but not over what a reader scrolled to", async ({ page }) => {
-  const [upright, turned] = [{ width: 700, height: 1000 }, { width: 1000, height: 700 }];
+  const [upright, turned] = [{ width: 700, height: 1000 }, { width: 1100, height: 700 }];
   await page.setViewportSize(upright);
-  await page.goto(lessonPage("Step 90 of many"));
+  // The page's script has to run before the turn.
+  await page.goto(lessonPage("Step 90 of many"), { waitUntil: "networkidle" });
   await expect(lessons(page)).toHaveCount(0);
-  // The page's script has run once the folded list is at its lesson.
-  await expect.poll(() => page.locator("details > div").evaluate((box) => box.scrollTop)).toBeGreaterThan(0);
   await page.setViewportSize(turned);
   await expect.poll(() => seen(current(lessons(page)))).toBe(true);
 
-  const box = lessons(page).locator("..");
+  const box = lessons(page).locator("> :last-child");
   await box.evaluate((element) => element.scrollTo(0, 1500));
   // Two frames each time, so that the script has noticed, and a box that moves has moved.
   const noticed = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -225,14 +224,15 @@ test("the list beside the page also opens at the lesson once a screen is turned,
 test("on a phone the list opens at the lesson, and stays where a reader leaves it", async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto(lessonPage("Step 90 of many"));
-  const summary = page.locator("summary");
-  await summary.click();
+  const open = page.getByRole("button", { name: /^Lesson 90 of 100/ });
+  const close = page.getByRole("button", { name: "Close" });
+  await open.click();
   await expect.poll(() => seen(current(lessons(page)))).toBe(true);
   // The page goes on below the list.
-  expect((await lessons(page).locator("..").boundingBox())!.height).toBeLessThan(phone.height * 0.75);
+  expect((await lessons(page).boundingBox())!.height).toBeLessThan(phone.height * 0.75);
   await lessons(page).getByRole("link", { name: "Step 40 of many" }).scrollIntoViewIfNeeded();
-  await summary.click();
+  await close.click();
   await expect(lessons(page)).toHaveCount(0);
-  await summary.click();
+  await open.click();
   await expect.poll(() => seen(lessons(page).getByRole("link", { name: "Step 40 of many" }))).toBe(true);
 });

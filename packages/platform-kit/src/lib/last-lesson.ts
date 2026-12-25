@@ -7,7 +7,7 @@ const key = "last-lesson";
 export function readLastLesson(): LastLesson | undefined {
   try {
     const kept = JSON.parse(globalThis.localStorage?.getItem(key) ?? "null") as Partial<LastLesson> | null;
-    if (!kept || typeof kept.course !== "number" || typeof kept.lesson !== "number" || typeof kept.at !== "number" || typeof kept.of !== "number" || typeof kept.href !== "string" || !kept.href.startsWith("/")) return undefined;
+    if (!kept || typeof kept.course !== "number" || typeof kept.lesson !== "number" || typeof kept.at !== "number" || typeof kept.of !== "number" || typeof kept.href !== "string" || !kept.href.startsWith("/") || kept.href.startsWith("//")) return undefined;
     return { course: kept.course, lesson: kept.lesson, at: kept.at, of: kept.of, title: String(kept.title ?? ""), courseTitle: String(kept.courseTitle ?? ""), href: kept.href };
   } catch {
     return undefined;

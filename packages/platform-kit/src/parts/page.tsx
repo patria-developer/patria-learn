@@ -7,15 +7,17 @@ export type { Gap };
 export type PageProps = {
   /** Written to data-page. The release check looks for it, so give it only once the data has loaded. */
   name?: string;
-  /** Narrow for reading and forms, medium for a page in two columns, wide for a grid of cards, full for the catalog. */
-  width?: "full" | "wide" | "medium" | "narrow";
+  /** Narrow for forms, medium for a page in two columns, wide for a grid of cards. Full is for the catalog and a course, column for the text of a lesson. */
+  width?: "wide" | "medium" | "narrow" | "full" | "column";
   gap?: Gap;
   /** For a preview shown inside another page: draws a div, because a document has one main. */
   embedded?: boolean;
   children: ReactNode;
 };
 
-const widths = { full: "px-[clamp(1rem,2.5vw,3rem)] pt-1 pb-12 sm:px-[clamp(1rem,2.5vw,3rem)] sm:pt-1 sm:pb-12", wide: "max-w-[112rem]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]" };
+const widths = { wide: "max-w-[112rem]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]",
+  // Full runs from side to side. Column is the text of a lesson, inside a layout that keeps the sides.
+  full: "max-w-none px-[clamp(1rem,2.5vw,3rem)] pt-2 pb-12 sm:px-[clamp(1rem,2.5vw,3rem)] sm:pt-2 sm:pb-12", column: "max-w-[42.5rem] px-0 sm:px-0 pt-4 sm:pt-4" };
 
 export function Page({ name, width = "wide", gap = "lg", embedded, children }: PageProps) {
   const Tag = embedded ? "div" : "main";

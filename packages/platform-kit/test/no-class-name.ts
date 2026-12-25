@@ -1,6 +1,13 @@
 /** Checked by tsc: no exported part takes className or style. A test keeps this list complete. */
 type Parts =
   & typeof import("../src/parts/alert")
+  & typeof import("../src/parts/start-reading")
+  & typeof import("../src/parts/more-courses")
+  & typeof import("../src/parts/lesson-search")
+  & typeof import("../src/parts/lesson-header")
+  & typeof import("../src/parts/lesson-aside")
+  & typeof import("../src/parts/course-outline")
+  & typeof import("../src/parts/course-layout")
   & typeof import("../src/parts/avatar")
   & typeof import("../src/parts/filter-bar")
   & typeof import("../src/parts/front-table")

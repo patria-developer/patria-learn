@@ -16,7 +16,8 @@ import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
 import { PickMenu } from "../src/parts/pick-menu";
-import { LessonNav } from "../src/parts/lesson-nav";
+import { CourseEnd, LessonNav } from "../src/parts/lesson-nav";
+import { CourseOutline } from "../src/parts/course-outline";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
@@ -64,7 +65,9 @@ test("SearchBox keeps the other values in the address", () => {
 test("LessonNav puts previous before next, each with its own address", () => {
   const markup = html(h(LessonNav, { previous: { title: "One", href: "/one" }, next: { title: "Three", href: "/three" } }));
   const links = [...markup.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((match) => [match[1], text(match[2]!)]);
-  expect(links).toEqual([["/one", "Previous: One"], ["/three", "Next: Three"]]);
+  expect(links).toEqual([["/one", "Previous"], ["/three", "Next Three"]]);
+  // The buttons say one short word, and their names say which lesson.
+  expect([...markup.matchAll(/<a [^>]*aria-label="([^"]*)"/g)].map((match) => match[1])).toEqual(["Previous: One", "Next: Three"]);
 });
 
 describe("the current one is marked", () => {
@@ -108,12 +111,14 @@ test("CourseHeader draws the h1, and counts lessons the way a CourseCard does", 
   const header = html(h(CourseHeader, { ...facts, lessonCount: 6 }));
   expect(header).toMatch(/<h1\b[^>]*>Git<\/h1>/);
   // The name is closed off from the words around it, whatever its direction.
-  expect(header).toContain("<bdi>Rina</bdi>, 6 lessons<");
+  expect(header).toMatch(/<bdi[^>]*>Rina<\/bdi>/);
   const card = html(h(CourseCard, { ...facts, href: "/git", lessonCount: 6 }));
   expect(card).toMatch(/<bdi[^>]*>Rina<\/bdi>/);
   expect(card).toContain(">6 lessons<");
-  expect(html(h(CourseHeader, { title: "Git", lessonCount: 1 }))).toContain(">1 lesson<");
-  expect(html(h(CourseHeader, { title: "Git", lessonCount: 0 }))).toContain(">0 lessons<");
+  expect(header).toContain(">6 lessons</span>");
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 1 }))).toContain(">1 lesson</span>");
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 0 }))).toContain(">no lessons yet</span>");
+  expect(html(h(CourseHeader, { title: "Git", lessonCount: 5, chapterCount: 2 }))).toContain(">5 lessons in 2 chapters</span>");
 });
 
 test("lesson text is marked up as what it is", () => {
@@ -148,7 +153,7 @@ test("the way to the next lesson isn't a main button on a page that has another 
 
 test("a byline without a count, or without a name, says only what it knows", () => {
   for (const part of [h(CourseHeader, { title: "Git", author: { name: "Rina" } }), h(CourseCard, { title: "Git", href: "/git", author: { name: "Rina" } })]) {
-    expect(html(part)).toMatch(/<bdi[^>]*>Rina<\/bdi><\/span>/);
+    expect(html(part)).toMatch(/Rina<\/bdi><\/span>/);
     expect(html(part)).not.toContain("undefined");
     expect(html(part)).not.toContain("lesson");
   }
@@ -158,16 +163,21 @@ test("a byline without a count, or without a name, says only what it knows", () 
 test("CourseHeader shows everything it is given", () => {
   const markup = html(
     h(CourseHeader, {
+      id: 7,
       title: "Git",
       description: "Save your work.",
-      topic: "Backend",
-      level: "Beginner",
+      topic: { name: "Backend", href: "/?topic=1" },
+      level: { name: "Beginner" },
+      author: { name: "Rina", href: "/?author=a" },
       cover: "soft",
-      action: h("button", null, "Start course"),
+      action: h("button", null, "Start reading"),
     }),
   );
-  expect(text(markup)).toBe("BackendBeginnerGitSave your work.Start course");
+  expect(text(markup)).toBe("GitSave your work.ByRinaBackend, BeginnerStart reading");
   expect(markup).toContain(html(h(CourseCover, { kind: "soft" })));
+  expect(markup).toContain('href="/?topic=1"');
+  expect(markup).toContain('href="/?author=a"');
+  expect(markup).toContain("view-transition-name:course-7");
 });
 
 /* Sizes and direction need a browser. These only notice when a rule is taken away. */
@@ -178,7 +188,9 @@ test("things to tap are bigger on a touch screen", () => {
     html(h(QuickFilter, { label: "Topics", choices: [{ label: "All", href: "/" }] })),
     html(h(PickMenu, { label: "Level", listLabel: "Levels", choices: [{ label: "All", href: "/" }] })),
     html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })),
-    html(h(LessonNav, { next: { title: "Two", href: "/two" } })),
+    html(h(LessonNav, { previous: { title: "One", href: "/one" }, next: { title: "Two", href: "/two" } })),
+    html(h(CourseEnd, { courseTitle: "Git", courseHref: "/git", catalogHref: "/", previous: { title: "One", href: "/one" } })),
+    html(h(CourseOutline, { course: 1, chapters: [{ id: "1", title: "Start", lessons: [{ id: 1, title: "A", href: "/a" }] }] })),
     html(h(SidebarLayout, { sidebar: "list", children: "page" })),
   ];
   for (const markup of tapped) {
@@ -222,7 +234,8 @@ test("a title is closed off from the words and numbers before it, whatever its d
     html(h(LessonList, { courseTitle: title, chapters: [{ id: "1", title, lessons: [] }] })),
     html(h(OutlineEditor, { chapters: [{ key: "a", title, lessons: [] }], onChange: () => undefined, maxTitle: 120, maxChapters: 30, maxLessons: 100, newKey: () => "b" })),
   ];
-  expect(markup.map((one) => one.split(`<bdi>${title}</bdi>`).length - 1)).toEqual([1, 2, 2, 1]);
+  expect(markup.map((one) => one.split(`<bdi>${title}</bdi>`).length - 1)).toEqual([1, 1, 1, 1]);
+  // A chapter's title has a line of its own in the list of lessons, and takes its direction from itself there.
 });
 
 test("text takes its direction from what it says", () => {

@@ -2,7 +2,8 @@
  * How the blocks of a lesson look. The one home: the parts on the lesson page and the editor's text both use these.
  */
 export const lessonBodyClasses =
-  "flex max-w-[62ch] min-w-0 flex-col gap-3.5 text-read leading-relaxed [&_:is(h2,h3):not(:first-child)]:mt-3 " +
+  // About 70 letters a line. Headings get more room above them, so they stand with what follows.
+  "flex max-w-[34.5rem] min-w-0 flex-col gap-4 text-read leading-[1.7] [&_h2:not(:first-child)]:mt-4 [&_h3:not(:first-child)]:mt-2 [&_h3]:text-read [&_:is(h2,h3)]:scroll-mt-6 " +
   // As in the editor: every space counts, a long word breaks, and an empty line has a line's height.
   "[&_:is(p,h2,h3)]:whitespace-pre-wrap [&_:is(p,h2,h3)]:wrap-break-word [&_:is(p,h2,h3):empty]:min-h-[1lh]";
 /** What `Text` gives a paragraph on the lesson page. */

@@ -197,7 +197,7 @@ test("a wide screen is used from edge to edge", async ({ page }) => {
 
 test("the lessons stand beside the course, and below it on a phone", async ({ page }) => {
   await page.goto(`/courses/${courseId("A very long title that keeps going to see what a card, a page header and a breadcrumb do with it, including a word like Pneumonoultramicroscopicsilicovolcanoconiosisantidisestablishmentarianism")}`);
-  const start = page.getByRole("link", { name: "Start course" });
+  const start = page.getByRole("link", { name: "Start reading" });
   const list = page.getByRole("navigation", { name: "Lessons" });
   const [button, lessons] = [(await start.boundingBox())!, (await list.boundingBox())!];
   expect(button.x + button.width).toBeLessThan(lessons.x);

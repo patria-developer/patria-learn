@@ -6,20 +6,25 @@ export type BreadcrumbItem = { label: string; href?: string };
 export type BreadcrumbProps = {
   /** The last item is the current page. */
   items: BreadcrumbItem[];
+  /** None of the items is the current page: they only lead back to what it is in. */
+  parents?: boolean;
+  /** Stays on one line: the last item gives way and ends in "…". */
+  oneLine?: boolean;
   label?: string;
 };
 
-export function Breadcrumb({ items, label = "Breadcrumb" }: BreadcrumbProps) {
+export function Breadcrumb({ items, parents, oneLine, label = "Breadcrumb" }: BreadcrumbProps) {
   return (
     <nav aria-label={label}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-meta text-muted-foreground">
+      <ol className={cn("flex items-center gap-1.5 text-meta text-muted-foreground", !oneLine && "flex-wrap")}>
         {items.map((item, index) => {
-          const current = index === items.length - 1;
+          const last = index === items.length - 1;
+          const current = last && !parents;
           return (
-            <li key={`${index}-${item.label}`} className="flex max-w-full min-w-0 items-center gap-1.5">
+            <li key={`${index}-${item.label}`} className={cn("flex max-w-full min-w-0 items-center gap-1.5", oneLine && !last && "shrink-0")}>
               {index > 0 && <span aria-hidden="true">/</span>}
               {item.href && !current ? (
-                <Link href={item.href} className="min-w-0 rounded-sm hover:text-foreground hover:underline max-sm:truncate">
+                <Link href={item.href} className={cn("min-w-0 rounded-sm py-0.5 underline underline-offset-[3px] hover:text-foreground max-sm:truncate", oneLine && "truncate focus-visible:-outline-offset-2")}>
                   {item.label}
                 </Link>
               ) : (

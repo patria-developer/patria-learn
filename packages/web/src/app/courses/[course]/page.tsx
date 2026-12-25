@@ -1,19 +1,19 @@
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { ButtonLink } from "@patria/platform-kit/parts/button";
-import { Card } from "@patria/platform-kit/parts/card";
 import { CourseHeader } from "@patria/platform-kit/parts/course-header";
-import { LessonList } from "@patria/platform-kit/parts/lesson-list";
+import { CourseLayout } from "@patria/platform-kit/parts/course-layout";
+import { CourseOutline } from "@patria/platform-kit/parts/course-outline";
 import { Page } from "@patria/platform-kit/parts/page";
-import { Split } from "@patria/platform-kit/parts/split";
+import { StartReading } from "@patria/platform-kit/parts/start-reading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
-import { publishedCourse } from "@/server/courses";
+import { moreCourses, publishedCourse } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
-import { listTopics } from "@/server/topics";
 import { siteName } from "@/site";
 import { coverKind } from "../../cover";
-import { found, lessonList } from "../shared";
+import { More } from "../more";
+import { found } from "../shared";
 
 export const dynamic = "force-dynamic";
 
@@ -37,34 +37,49 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function CoursePage(props: Props) {
-  const [course, topics] = await Promise.all([courseAt(props), listTopics()]);
+  const course = await courseAt(props);
+  const further = await moreCourses(course.id);
   // A hidden topic has no filter to link to.
-  const shown = topics.some((topic) => topic.id === course.topic.id);
-  const first = course.chapters[0]?.lessons[0];
+  const shown = further !== undefined && !further.topic.hidden;
+  const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
   return (
-    <Page name="course" width="medium">
-      <Breadcrumb
-        items={[{ label: "Catalog", href: catalogPath() }, { label: course.topic.name, href: shown ? catalogPath({ topic: course.topic.id }) : undefined }, { label: course.title }]}
-      />
-      <Split
-        sideAt="start"
-        side={
+    <Page name="course" width="full" gap="sm">
+      <Breadcrumb parents items={[{ label: "Catalog", href: catalogPath() }]} />
+      <CourseLayout
+        header={
           <CourseHeader
+            id={course.id}
             title={course.title}
             description={course.description}
-            topic={course.topic.name}
-            level={course.level}
-            author={{ name: course.author }}
+            topic={{ name: course.topic.name, href: shown ? catalogPath({ topic: course.topic.id }) : undefined }}
+            level={{ name: course.level, href: catalogPath({ level: course.level }) }}
+            author={{ name: course.author, href: course.authorId ? catalogPath({ author: course.authorId }) : undefined }}
             lessonCount={course.lessonCount}
+            chapterCount={course.chapters.length}
             cover={coverKind(course.cover)}
-            action={first && <ButtonLink variant="primary" size="lg" iconEnd="arrow-right" href={lessonPath(course, first)}>Start course</ButtonLink>}
+            picture={course.picture}
+            action={lessons.length > 0 && <StartReading course={course.id} lessons={lessons} />}
           />
         }
       >
-        <Card title="Lessons" level={2}>
-          <LessonList chapters={lessonList(course)} />
-        </Card>
-      </Split>
+        <CourseOutline
+          course={course.id}
+          chapters={course.chapters.map((chapter) => ({
+            id: String(chapter.id),
+            title: chapter.title,
+            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })),
+          }))}
+          none={
+            <>
+              <ButtonLink variant="primary" href={catalogPath()}>
+                Browse the catalog
+              </ButtonLink>
+              {course.authorId && <ButtonLink href={catalogPath({ author: course.authorId })}>{`More by ${course.author}`}</ButtonLink>}
+            </>
+          }
+        />
+        <More found={further} />
+      </CourseLayout>
     </Page>
   );
 }

@@ -20,13 +20,13 @@ test("a course page and a lesson page are sound", async ({ page }, { project }) 
   await page.goto(`/courses/${courseId("Intro to Git")}-intro-to-git`);
   await expect(page.locator('[data-page="course"]')).toBeVisible();
   await isSound(page, errors);
-  await page.getByRole("link", { name: "Start course" }).click();
+  await page.getByRole("link", { name: "Start reading" }).click();
   await expect(page.locator('[data-page="lesson"]')).toBeVisible();
   // On a phone the list of lessons is folded away.
   const list = page.getByRole("navigation", { name: "Lessons" });
   if (project.name === "phone") {
     await expect(list).toBeHidden();
-    await page.getByText("All lessons").click();
+    await page.getByRole("button", { name: /^Lesson 1 of 5/ }).click();
   }
   await expect(list.locator('[aria-current="page"]')).toContainText("What Git is");
   await isSound(page, errors);
@@ -134,7 +134,7 @@ test("on a phone the list of lessons starts folded", async ({ page }) => {
   const layout = page.locator("#sidebar-layout .light");
   const lessons = layout.locator("li").getByRole("link");
   await expect(lessons).toHaveCount(0);
-  await layout.getByText("All lessons").click();
+  await layout.getByRole("button", { name: /^Lesson 2 of 4/ }).click();
   await expect(lessons).not.toHaveCount(0);
 });
 
@@ -179,14 +179,15 @@ test("on a phone everything to tap is big enough, and a long title leaves room f
   await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "17px");
 
   await page.goto(`/courses/${courseId("Intro to Git")}`);
-  await page.getByRole("link", { name: "Start course" }).click();
-  await page.getByText("All lessons").click();
+  expect(await low('nav li a, main a[href*="/courses/"]:has(svg)')).toEqual([]);
+  await page.getByRole("link", { name: "Start reading" }).click();
+  await page.getByRole("button", { name: /^Lesson 1 of 5/ }).click();
   await expect(page.getByRole("navigation", { name: "Lessons" })).toBeVisible();
-  expect(await low('summary, nav[aria-label="Lessons"] li a, nav[aria-label="Previous and next lesson"] a')).toEqual([]);
+  expect(await low('button, nav[aria-label="Lessons"] li a, nav[aria-label="Previous and next lesson"] a')).toEqual([]);
 
   await page.goto("/?q=pneumono");
   await page.locator("article h3 a").click();
-  await page.getByRole("link", { name: "Start course" }).click();
+  await page.getByRole("link", { name: "Start reading" }).click();
   await expect(page.locator('[data-page="lesson"]')).toBeVisible();
   expect((await page.getByRole("navigation", { name: "Breadcrumb" }).boundingBox())!.height).toBeLessThan(80);
 });

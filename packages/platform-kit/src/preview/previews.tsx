@@ -19,6 +19,8 @@ import { CourseCard } from "#parts/course-card";
 import { CourseCover, coverKinds } from "#parts/course-cover";
 import { CourseGrid } from "#parts/course-grid";
 import { CourseHeader } from "#parts/course-header";
+import { CourseLayout } from "#parts/course-layout";
+import { CourseOutline } from "#parts/course-outline";
 import { CoverPicker } from "#parts/cover-picker";
 import { Form } from "#parts/form";
 import { FormBar } from "#parts/form-bar";
@@ -43,8 +45,13 @@ import { ItemList } from "#parts/item-list";
 import { NameForm } from "#parts/name-form";
 import { BulletList, LessonBody } from "#parts/lesson-body";
 import { LessonImage } from "#parts/lesson-image";
+import { LessonAside } from "#parts/lesson-aside";
+import { LessonHeader } from "#parts/lesson-header";
 import { LessonList } from "#parts/lesson-list";
-import { LessonNav } from "#parts/lesson-nav";
+import { LessonSearch, NoLessonFound } from "#parts/lesson-search";
+import { MoreCourses } from "#parts/more-courses";
+import { StartReading } from "#parts/start-reading";
+import { CourseEnd, LessonNav } from "#parts/lesson-nav";
 import { Logo } from "#parts/logo";
 import { Menu } from "#parts/menu";
 import { ModeScope } from "#parts/mode-scope";
@@ -587,20 +594,71 @@ export const previews: Record<string, ComponentType> = {
   ),
 
   "course-header": () => (
-    <Stack gap="xl">
+    <Stack>
       <CourseHeader
-        {...intro}
-        action={
-          <ButtonLink href={HERE} variant="primary" size="lg" iconEnd="arrow-right">
-            Start course
-          </ButtonLink>
-        }
+        {...{ title: intro.title, description: intro.description, lessonCount: intro.lessonCount }}
+        topic={{ name: intro.topic, href: HERE }}
+        level={{ name: intro.level, href: HERE }}
+        author={{ name: intro.author.name, href: HERE }}
+        chapterCount={2}
+        action={<Button variant="primary" size="lg" iconEnd="arrow-right">Start reading</Button>}
       />
-      <CourseHeader title={LONG} description={LONG} topic={LONG} level="Advanced" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
-      <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic="Backend" author={{ name: "محمد" }} lessonCount={1} cover="sky" />
-      <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." cover="close" />
+      <CourseHeader title={LONG} description={LONG} topic={{ name: LONG }} level={{ name: "Advanced" }} author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
+      <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic={{ name: "Backend" }} author={{ name: "محمد" }} lessonCount={1} cover="sky" />
+      <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." lessonCount={0} cover="close" />
     </Stack>
   ),
+
+  "start-reading": () => <StartReading course={0} lessons={[{ id: 1, title: "What Git is", href: HERE }]} />,
+
+  "course-layout": () => (
+    <CourseLayout header={<CourseHeader title={intro.title} description={intro.description} lessonCount={intro.lessonCount} />}>
+      <Text>The lessons stand here.</Text>
+    </CourseLayout>
+  ),
+
+  "course-outline": () => (
+    <Stack>
+      <CourseOutline
+        course={0}
+        chapters={[
+          { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: LONG, href: HERE }] },
+          { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE }] },
+        ]}
+      />
+      <CourseOutline course={0} chapters={[]} none={<Button variant="primary">Browse the catalog</Button>} />
+    </Stack>
+  ),
+
+  "more-courses": () => (
+    <MoreCourses title="More Backend courses" all={{ label: "All 13 in Backend", href: HERE }}>
+      {["REST APIs with Express", "SQL: asking a database", "Docker for a small site", LONG].map((title) => (
+        <CourseCard key={title} title={title} href={HERE} level="Beginner" author={{ name: "Bayu" }} lessonCount={3} headingLevel={3} />
+      ))}
+    </MoreCourses>
+  ),
+
+  "lesson-search": () => (
+    <Stack>
+      <LessonSearch value="" onChange={() => {}} />
+      <NoLessonFound words={LONG} onShowAll={() => {}} />
+    </Stack>
+  ),
+
+  "lesson-header": () => {
+    const named = useNamed();
+    return (
+      <Stack gap="lg">
+        <LessonHeader above={<Breadcrumb parents oneLine label={named("Lesson breadcrumb")} items={[{ label: "Catalog", href: HERE }, { label: LONG, href: HERE }]} />} title="Your first commit" number={2} of={5} chapter="Getting started" />
+        <LessonHeader title={LONG} number={50} of={100} chapter={LONG} />
+      </Stack>
+    );
+  },
+
+  "lesson-aside": () => {
+    const named = useNamed();
+    return <LessonAside label={named("On this page, and the next lesson")} parts={[{ id: "button", title: "Put your project on GitHub" }, { id: "callout", title: LONG }]} next={{ title: "Undo a mistake", href: HERE }} />;
+  },
 
   dialog: () => (
     <Row>
@@ -698,10 +756,10 @@ export const previews: Record<string, ComponentType> = {
   "lesson-nav": () => {
     const named = useNamed();
     return (
-      <Stack>
+      <Stack gap="lg">
         <LessonNav label={named("Middle lesson")} previous={{ title: "What Git is", href: HERE }} next={{ title: "Branches", href: HERE }} />
         <LessonNav label={named("First lesson")} next={{ title: LONG, href: HERE }} />
-        <LessonNav label={named("Last lesson")} previous={{ title: LONG, href: HERE }} finishHref={HERE} />
+        <CourseEnd label={named("Last lesson")} courseTitle={LONG} courseHref={HERE} catalogHref={HERE} previous={{ title: LONG, href: HERE }} />
       </Stack>
     );
   },
@@ -883,11 +941,12 @@ export const previews: Record<string, ComponentType> = {
 
   "sidebar-layout": () => {
     const named = useNamed();
+    const sheet = useId();
     return (
-      <SidebarLayout sidebarLabel={named("All lessons")} sidebar={<LessonList label={named("Lessons in the sidebar")} courseTitle="Intro to Git" chapters={chapters.slice(0, 1)} />}>
-        <Page embedded>
-          <Heading level={3}>Your first commit</Heading>
-          <Text>The sidebar sits beside the page, and above it on a phone.</Text>
+      <SidebarLayout sheetId={sheet} sidebarLabel={named("All lessons")} sidebar={<LessonList label={named("Lessons in the sidebar")} courseTitle="Intro to Git" chapters={chapters.slice(0, 1)} />}>
+        <Page embedded width="column">
+          <LessonHeader title="Your first commit" number={2} of={4} chapter="Getting started" outlineId={sheet} />
+          <Text>The lesson stands here. On a phone the list of lessons is in a sheet, which the button under the title opens.</Text>
         </Page>
       </SidebarLayout>
     );

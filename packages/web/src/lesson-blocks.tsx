@@ -71,8 +71,8 @@ function inline(nodes: Node[], depth: number): ReactNode[] {
   return shown;
 }
 
-/** Blocks below each other. Text that stands between them gets a paragraph of its own. */
-function blocks(nodes: Node[], depth: number): ReactNode[] {
+/** Blocks below each other. Text that stands between them gets a paragraph of its own. `ids` names some of them. */
+function blocks(nodes: Node[], depth: number, ids?: Map<Node, string>): ReactNode[] {
   const out: ReactNode[] = [];
   let line: Node[] = [];
   const endLine = () => {
@@ -83,14 +83,14 @@ function blocks(nodes: Node[], depth: number): ReactNode[] {
     if (isInline(node)) line.push(node);
     else {
       endLine();
-      out.push(<Block key={out.length} node={node} depth={depth + 1} />);
+      out.push(<Block key={out.length} node={node} depth={depth + 1} id={ids?.get(node)} />);
     }
   }
   endLine();
   return out;
 }
 
-function Block({ node, depth }: { node: Node; depth: number }): ReactNode {
+function Block({ node, depth, id }: { node: Node; depth: number; id?: string }): ReactNode {
   const unknown = <Text tone="muted">{cantShow}</Text>;
   if (depth > deepest) {
     return (
@@ -106,7 +106,7 @@ function Block({ node, depth }: { node: Node; depth: number }): ReactNode {
       return <Text>{inline(children, depth)}</Text>;
     case "heading":
       // The page's h1 is the lesson's title.
-      return <Heading level={typeof node.attrs?.level === "number" && node.attrs.level >= 3 ? 3 : 2}>{inline(children, depth)}</Heading>;
+      return <Heading level={levelOf(node)} id={id}>{inline(children, depth)}</Heading>;
     case "bulletList":
     case "orderedList": {
       const start = node.attrs?.start;
@@ -146,10 +146,55 @@ function Block({ node, depth }: { node: Node; depth: number }): ReactNode {
   );
 }
 
-export function LessonBlocks({ body }: { body: unknown }) {
-  const shown = isNode(body) && isVisible(body);
-  const lines = shown ? inside(body) : [];
-  // Empty lines at the end are nothing to read: the editor keeps one there to write in.
+const levelOf = (node: Node) => (typeof node.attrs?.level === "number" && node.attrs.level >= 3 ? 3 : 2);
+
+/** The lines of a lesson, without the empty ones at the end: those are nothing to read, the editor keeps one to write in. */
+function linesOf(body: unknown) {
+  if (!isNode(body) || !isVisible(body)) return undefined;
+  const lines = inside(body);
   while (lines.at(-1)?.type === "paragraph" && !inside(lines.at(-1)!).length) lines.pop();
-  return <LessonBody>{shown ? blocks(lines, 0) : <Text tone="muted">This lesson is empty.</Text>}</LessonBody>;
+  return lines;
+}
+
+/** The headings a reader can jump to, in order. */
+const headings = (lines: Node[]) =>
+  lines
+    .filter((node) => node.type === "heading" && levelOf(node) === 2)
+    .map((node) => ({ node, title: textOf(node).trim() }))
+    .filter(({ title }) => title)
+    .map((each, index) => ({ ...each, id: `part-${index + 1}` }));
+
+/** The parts of a lesson, for the list beside it: their words, and the ids that LessonBlocks gives their headings. */
+export const lessonParts = (body: unknown) => headings(linesOf(body) ?? []).map(({ id, title }) => ({ id, title }));
+
+/**
+ * Whether the lesson is written right to left: then it runs that way as a whole, and a paragraph that starts with "Git"
+ * doesn't turn round. Code doesn't count, because it is always Latin.
+ */
+function rightToLeft(lines: Node[]) {
+  const read = (nodes: Node[], depth: number): string =>
+    nodes
+      .map((node) =>
+        node.type === "codeBlock" || marksOf(node).some((mark) => mark.type === "code") ? ""
+        : typeof node.text === "string" ? node.text
+        : depth < deepest ? read(inside(node), depth + 1)
+        : "",
+      )
+      .join(" ");
+  const words = read(lines, 0);
+  const letters = (range: RegExp) => words.match(range)?.length ?? 0;
+  return letters(/[\u0590-\u08FF\uFB1D-\uFEFC]/g) > letters(/[A-Za-z\u00C0-\u024F\u3040-\u30FF\u4E00-\u9FFF]/g) * 0.5;
+}
+
+export function LessonBlocks({ body }: { body: unknown }) {
+  const lines = linesOf(body);
+  if (!lines) {
+    return (
+      <LessonBody>
+        <Text tone="muted">This lesson is empty.</Text>
+      </LessonBody>
+    );
+  }
+  const ids = new Map(headings(lines).map(({ node, id }) => [node, id]));
+  return <LessonBody rtl={rightToLeft(lines)}>{blocks(lines, 0, ids)}</LessonBody>;
 }

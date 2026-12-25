@@ -1,17 +1,20 @@
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
+import { LessonAside } from "@patria/platform-kit/parts/lesson-aside";
+import { LessonHeader } from "@patria/platform-kit/parts/lesson-header";
 import { LessonList } from "@patria/platform-kit/parts/lesson-list";
-import { LessonNav } from "@patria/platform-kit/parts/lesson-nav";
+import { CourseEnd, LessonNav } from "@patria/platform-kit/parts/lesson-nav";
 import { Page } from "@patria/platform-kit/parts/page";
-import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { SidebarLayout } from "@patria/platform-kit/parts/sidebar-layout";
+import { Stack } from "@patria/platform-kit/parts/stack";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
-import { LessonBlocks } from "@/lesson-blocks";
-import { publishedLesson } from "@/server/courses";
+import { LessonBlocks, lessonParts } from "@/lesson-blocks";
+import { moreCourses, publishedLesson } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
 import { siteName } from "@/site";
 import { coverKind } from "../../../cover";
+import { More } from "../../more";
 import { found, lessonList } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -39,20 +42,46 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   });
 }
 
+/** Where the list on a phone is, for the button that opens it. */
+const outline = "lesson-outline";
+
 export default async function LessonPage(props: Props) {
   const { course, lesson, previous, next } = await lessonAt(props);
+  const further = next ? undefined : await moreCourses(course.id);
   const link = (to: typeof previous) => to && { title: to.title, href: lessonPath(course, to) };
   return (
-    <SidebarLayout sidebar={<LessonList courseTitle={course.title} courseHref={coursePath(course)} chapters={lessonList(course, lesson.id)} />}>
-      <Page name="lesson" width="narrow">
-        <PageHeader
-          above={<Breadcrumb items={[{ label: "Catalog", href: catalogPath() }, { label: course.title, href: coursePath(course) }, { label: lesson.title }]} />}
-          eyebrow={`Lesson ${lesson.number} of ${course.lessonCount}`}
-          within={lesson.chapter}
+    <SidebarLayout
+      sheetId={outline}
+      sidebar={<LessonList courseTitle={course.title} courseHref={coursePath(course)} chapters={lessonList(course, lesson.id)} />}
+      beside={<LessonAside parts={lessonParts(lesson.body)} next={link(next)} />}
+    >
+      <Page name="lesson" width="column">
+        <LessonHeader
+          above={<Breadcrumb parents oneLine items={[{ label: "Catalog", href: catalogPath() }, { label: course.title, href: coursePath(course) }]} />}
           title={lesson.title}
+          number={lesson.number}
+          of={course.lessonCount}
+          chapter={lesson.chapter}
+          outlineId={outline}
+          remember={{
+            course: course.id,
+            lesson: lesson.id,
+            at: lesson.number - 1,
+            of: course.lessonCount,
+            title: lesson.title,
+            courseTitle: course.title,
+            href: lessonPath(course, lesson),
+          }}
         />
         <LessonBlocks body={lesson.body} />
-        <LessonNav previous={link(previous)} next={link(next)} finishHref={catalogPath()} />
+        {next ? (
+          <LessonNav previous={link(previous)} next={link(next)} />
+        ) : (
+          <Stack gap="sm">
+            <CourseEnd courseTitle={course.title} courseHref={coursePath(course)} catalogHref={catalogPath()} previous={link(previous)} />
+            <More found={further} narrow />
+          </Stack>
+        )}
       </Page>
     </SidebarLayout>
   );

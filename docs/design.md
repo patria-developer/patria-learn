@@ -16,16 +16,20 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 
 | You want to show | Use |
 |---|---|
-| A page with its title | `Page` with `PageHeader`. `narrow` for reading and forms, `medium` for two columns, `wide` for a grid of cards, `full` for the catalog, from edge to edge |
+| A page with its title | `Page` with `PageHeader`. `narrow` for forms, `medium` for two columns, `wide` for a grid of cards, `full` for the catalog and a course, from edge to edge, `column` for the text of a lesson |
 | Two columns that go below each other on a phone | `Split`, in a `medium` page |
 | Things below or next to each other | `Stack`, `Row` |
 | A list of courses | `CourseGrid` with `CourseCard`. A card is a row when a `ViewSwitch` before it in the page says so |
 | The newest courses of each topic | `Shelves` with a `Shelf` for each, and an `Invite` on an empty one |
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
-| The top of a course page | `CourseHeader`, instead of a `PageHeader` |
+| A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
+| A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
+| Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
 | A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
 | A filter with a few choices, all in sight | `QuickFilter` |
-| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The list stays in view, scrolls by itself and opens at the current lesson. |
+| A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
+| The end of a course | `CourseEnd`, instead of the last `LessonNav` |
+| A box to find a lesson in a list of more than 20 | `LessonSearch`, with `NoLessonFound`. `LessonList` and `CourseOutline` bring their own |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
 | A picture or a YouTube video inside a lesson | `LessonImage` (give it `caption` for a line under the picture that everyone reads), `Video` |
@@ -60,9 +64,18 @@ Members write titles of up to 120 letters, and a course can have 100 lessons. So
 
 On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
 
+## Reading
+
+- **Lesson text is 17 px at every width,** in lines of about 70 letters. Code may be a little wider than the text.
+- **On a lesson page** the list of lessons stands beside the text from 64rem, what comes next from 78rem, and from 112.5rem the page runs from side to side. Below 64rem the list is behind a button.
+- **A long list of lessons fades out at both ends,** so no row is cut in half.
+- **A lesson written right to left** runs that way as a whole. `LessonBody` takes `rtl`; code doesn't count when the site decides it.
+- **Reading works without the page's script.** "Copy", the box to find a lesson and "You stopped here" need it, and aren't there without it.
+- **What a reader's browser keeps** about their reading is only the last lesson (`lib/last-lesson.ts`).
+
 ## Paper
 
-A lesson can be printed. A print is always light, with dark code on white, and leaves out what only a screen needs: the list of lessons, the buttons and the footer. Give a new part of that kind `print:hidden`.
+A lesson can be printed. A print is always light, with dark code on white, and leaves out what only a screen needs: the list of lessons, what stands beside the text, the buttons and the footer. Give a new part of that kind `print:hidden`.
 
 ## Light and dark
 
@@ -116,7 +129,7 @@ The sizes are in `rem`, in `styles/index.css`. `cn` in `lib/utils.ts` has to kno
 
 ## Not built yet
 
-These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar sheet, sortable table, copy button on code.
+These wait until a feature needs them: checkbox, switch, tabs, tooltip, sortable table.
 
 ## The shape
 

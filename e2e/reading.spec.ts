@@ -93,7 +93,7 @@ test("a printed lesson is dark words on white, code too, without what only a scr
   await page.getByRole("button", { name: "Switch to dark" }).click();
   // As wide as A4 between its margins.
   await page.setViewportSize({ width: 718, height: 1000 });
-  const onlyOnScreen = [page.getByRole("region", { name: "All lessons" }), page.getByRole("navigation", { name: "Previous and next lesson" }), page.getByRole("contentinfo"), page.getByRole("link", { name: "Sign in" })];
+  const onlyOnScreen = [page.getByRole("button", { name: /^Lesson 3 of 5/ }), page.getByRole("button", { name: "Copy" }).first(), page.getByRole("navigation", { name: "Previous and next lesson" }), page.getByRole("contentinfo"), page.getByRole("link", { name: "Sign in" })];
   for (const part of onlyOnScreen) await expect(part).toBeVisible();
   await page.emulateMedia({ media: "print" });
   const ink = "rgb(22, 27, 51)";
@@ -197,15 +197,15 @@ test("a course is read from its start to its finish", async ({ page }) => {
   const id = courseId("Intro to Git");
   await page.goto(`/courses/${id}-intro-to-git`);
   await expect(page).toHaveTitle("Intro to Git · Patria Learn");
-  await expect(page.locator('[data-page="course"]')).toContainText(/Backend[\s\S]*Beginner[\s\S]*Patria Developer[\s\S]*5 lessons[\s\S]*Getting started[\s\S]*Working with others/);
-  await page.getByRole("link", { name: "Start course" }).click();
+  await expect(page.locator('[data-page="course"]')).toContainText(/Patria Developer[\s\S]*Backend[\s\S]*Beginner[\s\S]*5 lessons in 2 chapters[\s\S]*Getting started[\s\S]*Working with others/);
+  await page.getByRole("link", { name: "Start reading" }).click();
   const lessons = ["What Git is", "Your first commit", "Undo a mistake", "Branches", "Pull requests"];
   let before = "";
   for (const [index, title] of lessons.entries()) {
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveTitle(`${title} · Intro to Git · Patria Learn`);
     await expect(page).toHaveURL(new RegExp(`/courses/${id}-intro-to-git/\\d+-${title.toLowerCase().replaceAll(" ", "-")}$`));
-    await expect(page.locator('[data-page="lesson"]')).toContainText(`Lesson ${index + 1} of 5 · ${index < 3 ? "Getting started" : "Working with others"}`);
+    await expect(page.locator('[data-page="lesson"]')).toContainText(`Lesson ${index + 1} of 5, ${index < 3 ? "Getting started" : "Working with others"}`);
     await expect(page.getByRole("navigation", { name: "Lessons" }).locator('[aria-current="page"]')).toHaveText(`${index + 1}${title}`);
     const next = lessons[index + 1];
     const nav = page.getByRole("navigation", { name: "Previous and next lesson" });
@@ -213,7 +213,8 @@ test("a course is read from its start to its finish", async ({ page }) => {
     await expect(previous).toHaveCount(index ? 1 : 0);
     if (index) await expect(previous).toHaveAttribute("href", before);
     before = new URL(page.url()).pathname;
-    await nav.getByRole("link", { name: next ? `Next: ${next}` : "Finish course" }).click();
+    if (!next) await expect(page.getByRole("heading", { level: 2, name: "You finished Intro to Git" })).toBeVisible();
+    await nav.getByRole("link", { name: next ? `Next: ${next}` : "Browse the catalog" }).click();
   }
   await expect(page.getByRole("heading", { level: 1, name: "Catalog" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -229,11 +230,15 @@ test("the lists of lessons lead to each lesson, and back to the course", async (
   await expect(title("Branches")).toBeVisible();
   await list.getByRole("link", { name: "Intro to Git" }).click();
   await expect(title("Intro to Git")).toBeVisible();
-  await page.getByRole("link", { name: "Start course" }).click();
+  // The browser remembers the last lesson read, and the course page offers it.
+  await expect(page.getByText("You stopped at Branches")).toBeVisible();
+  await expect(list.getByRole("link", { name: "Branches" })).toContainText("You stopped here");
+  await page.getByRole("link", { name: "Go on with lesson 4" }).click();
+  await expect(title("Branches")).toBeVisible();
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   await crumbs.getByRole("link", { name: "Intro to Git" }).click();
   await expect(title("Intro to Git")).toBeVisible();
-  await crumbs.getByRole("link", { name: "Backend" }).click();
+  await page.locator('[data-page="course"]').getByRole("link", { name: "Backend", exact: true }).click();
   await asks(page, { topic: String(topicId("Backend")) });
 });
 
@@ -333,24 +338,24 @@ test("a lesson shows every kind of block, and copes with what it doesn't know", 
 
 test("odd courses are shown as they are", async ({ page }) => {
   await page.goto(coursePage("A course without lessons yet"));
-  await expect(page.locator('[data-page="course"]')).toContainText("No lessons yet.");
-  await expect(page.getByRole("link", { name: "Start course" })).toHaveCount(0);
+  await expect(page.locator('[data-page="course"]')).toContainText("This course has no lessons yet");
+  await expect(page.getByRole("link", { name: "Start reading" })).toHaveCount(0);
   await isSound(page, errors);
 
   await page.goto(coursePage("A course with an empty chapter"));
-  await expect(page.locator('[data-page="course"]')).toContainText(/1\. First[\s\S]*2\. Last/);
+  await expect(page.getByRole("navigation", { name: "Lessons" }).getByRole("heading", { level: 3 })).toHaveText(["First", "Last"]);
   await expect(page.locator("body")).not.toContainText("Nothing here yet");
 
   await page.goto(coursePage('100% <b>&"quotes"'));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText('100% <b>&"quotes"');
   await expect(page).toHaveTitle('100% <b>&"quotes" · Patria Learn');
-  await page.getByRole("link", { name: "Start course" }).click();
+  await page.getByRole("link", { name: "Start reading" }).click();
   await expect(page.locator('[data-page="lesson"]')).toContainText("<img src=x onerror=alert(1)> is text here");
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 
   // A hidden topic is named, but has nothing to link to.
   await page.goto(coursePage("Reading a spreadsheet"));
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Data");
+  await expect(page.locator('[data-page="course"]')).toContainText("Data, ");
   await expect(page.getByRole("link", { name: "Data", exact: true })).toHaveCount(0);
 
   await page.goto(coursePage("A cover the kit does not know"));
@@ -398,10 +403,16 @@ test("everything can be read without JavaScript", async ({ browser, baseURL }) =
   await topic(page, "Backend").click();
   await search(page, "intro");
   await page.getByRole("link", { name: "Intro to Git" }).click();
-  await page.getByRole("link", { name: "Start course" }).click();
+  await page.getByRole("link", { name: "Start reading" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What Git is" })).toBeVisible();
   await page.getByRole("link", { name: "Next: Your first commit" }).click();
   await expect(page.locator("pre").filter({ hasText: "git commit" }).first()).toBeVisible();
+  // Nothing that needs the script is offered, and the way goes on to the end of the course.
+  await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
+  for (const next of ["Undo a mistake", "Branches", "Pull requests"]) await page.getByRole("link", { name: `Next: ${next}` }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "You finished Intro to Git" })).toBeVisible();
+  await page.getByRole("link", { name: "The course page" }).click();
+  await expect(page.getByRole("link", { name: "Start reading" })).toBeVisible();
   // A missing course needs JavaScript to say so (decision 8), but its status is right without.
   expect((await page.goto(coursePage("Draft about Git")))?.status()).toBe(404);
   await page.close();

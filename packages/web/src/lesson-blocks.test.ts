@@ -1,7 +1,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { LessonBlocks } from "./lesson-blocks";
+import { LessonBlocks, lessonParts } from "./lesson-blocks";
 
 const show = (body: unknown) => html(h(LessonBlocks, { body }));
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -257,5 +257,34 @@ describe("hostile bodies", () => {
 
   test("markup in text stays text", () => {
     expect(show(doc(p(words("<script>x</script>"))))).not.toContain("<script>");
+  });
+});
+
+describe("the parts of a lesson", () => {
+  const heading = (level: number, text: string) => ({ type: "heading", attrs: { level }, content: [words(text)] });
+
+  test("each large heading has an id, and the list beside the lesson uses it", () => {
+    const body = doc(heading(2, "One"), heading(3, "Small"), heading(2, "  "), heading(2, "Two"));
+    expect(lessonParts(body)).toEqual([{ id: "part-1", title: "One" }, { id: "part-2", title: "Two" }]);
+    expect([...show(body).matchAll(/<h2 id="([^"]*)"/g)].map((match) => match[1])).toEqual(["part-1", "part-2"]);
+  });
+
+  test("a lesson that isn't a lesson has none", () => {
+    for (const body of [null, "text", {}, doc()]) expect(lessonParts(body)).toEqual([]);
+  });
+});
+
+describe("a lesson written right to left", () => {
+  const rtl = (...content: unknown[]) => show(doc(...content)).startsWith('<div dir="rtl"');
+
+  test("runs that way as a whole, also with a word of Latin letters in it", () => {
+    expect(rtl(p(words("Git هو نظام لحفظ عملك خطوة بخطوة")))).toBe(true);
+    expect(rtl(p(words("Git saves your work, step by step.")))).toBe(false);
+    expect(rtl(p(words("A word of Arabic: عمل")))).toBe(false);
+  });
+
+  test("code doesn't count, because it is always Latin", () => {
+    const code = "git commit --message first --author somebody";
+    expect(rtl(p(words("احفظ عملك")), node("codeBlock", words(code)), p(words(code, { type: "code" })))).toBe(true);
   });
 });
