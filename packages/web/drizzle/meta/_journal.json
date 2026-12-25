@@ -43,6 +43,13 @@
       "when": 1798161589583,
       "tag": "0005_topic_later",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798189573182,
+      "tag": "0006_cover_trigger_finds_courses",
+      "breakpoints": true
     }
   ]
 }
