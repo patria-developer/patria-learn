@@ -24,7 +24,7 @@ export function Breadcrumb({ items, parents, oneLine, label = "Breadcrumb" }: Br
             <li key={`${index}-${item.label}`} className={cn("flex max-w-full min-w-0 items-center gap-1.5", oneLine && !last && "shrink-0")}>
               {index > 0 && <span aria-hidden="true">/</span>}
               {item.href && !current ? (
-                <Link href={item.href} className={cn("min-w-0 rounded-sm py-0.5 underline underline-offset-[3px] hover:text-foreground max-sm:truncate", oneLine && "truncate focus-visible:-outline-offset-2")}>
+                <Link href={item.href} className={cn("min-w-0 rounded-sm py-0.5 underline underline-offset-[3px] hover:text-foreground max-sm:truncate pointer-coarse:py-3", oneLine && "truncate focus-visible:-outline-offset-2")}>
                   {item.label}
                 </Link>
               ) : (
