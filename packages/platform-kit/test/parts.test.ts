@@ -213,8 +213,8 @@ test("a field's text is at least 16px on a phone, and the field big enough for a
 test("a square button is as wide as it is tall", () => {
   const markup = (size: "sm" | "md" | "lg") => buttonClasses({ size, square: true }).split(" ");
   expect(markup("sm")).toEqual(expect.arrayContaining(["min-h-8", "w-8"]));
-  expect(markup("md")).toEqual(expect.arrayContaining(["min-h-9", "w-9"]));
-  expect(markup("lg")).toEqual(expect.arrayContaining(["min-h-[2.625rem]", "w-[2.625rem]"]));
+  expect(markup("md")).toEqual(expect.arrayContaining(["min-h-10", "w-10"]));
+  expect(markup("lg")).toEqual(expect.arrayContaining(["min-h-11", "w-11"]));
 });
 
 test("a crumb is one cut-off line on a small screen", () => {

@@ -41,6 +41,7 @@ export function Unpublish({ id, title }: { id: number; title: string }) {
       title={`Unpublish “${title}”?`}
       description="Readers can't open it from now on. Its author can't publish it again until an admin allows it."
       confirmLabel="Unpublish"
+      busyLabel="Unpublishing"
       tone="danger"
       errorMessage={problem}
       onConfirm={async () => {
@@ -72,7 +73,7 @@ export function AllowAgain({ id, title }: { id: number; title: string }) {
 
   return (
     <>
-      <Button size="sm" loading={busy} onClick={allow}>
+      <Button size="sm" loading={busy} busyLabel="Allowing" onClick={allow}>
         Allow again
       </Button>
       {problem && (
@@ -93,6 +94,7 @@ export function AddTopic() {
     <NameForm
       label="New topic"
       submitLabel="Add topic"
+      busyLabel="Adding"
       primary
       busy={busy}
       error={problem}
@@ -131,7 +133,7 @@ export function TopicActions({ id, name, hidden }: { id: number; name: string; h
       >
         Rename
       </Button>
-      <Button size="sm" loading={busy} onClick={show}>
+      <Button size="sm" loading={busy} busyLabel={hidden ? "Showing" : "Hiding"} onClick={show}>
         {hidden ? "Show" : "Hide"}
       </Button>
       {hideProblem && (
@@ -143,6 +145,7 @@ export function TopicActions({ id, name, hidden }: { id: number; name: string; h
         <NameForm
           label="New name"
           submitLabel="Rename"
+          busyLabel="Renaming"
           defaultValue={name}
           busy={busy}
           error={problem}

@@ -30,6 +30,11 @@ test("without a database the site says so, and works again after a retry", async
   await expect(page.locator('[data-page="catalog"]')).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText(/ECONN|postgres|select/i);
 
+  // A try that fails leaves the focus where it was.
+  const again = page.getByRole("button", { name: "Try again" });
+  await Promise.all([page.waitForResponse((response) => response.request().headers().rsc !== undefined), again.press("Enter")]);
+  await expect(again).toBeFocused({ timeout: 20_000 });
+
   linux(["docker", "start", database], { stdio: "ignore" });
   await expect(async () => {
     await page.getByRole("button", { name: "Try again" }).click({ timeout: 1_000 });

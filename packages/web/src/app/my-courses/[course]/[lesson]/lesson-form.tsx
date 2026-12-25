@@ -153,20 +153,19 @@ export function LessonForm({ memberId, course, lesson, eyebrow, chapter, previou
           onCantEdit={onCantEdit}
         />
         <FormBar>
-          {cantEdit ? <SaveState state="problem">Nothing on this page can be saved.</SaveState> : <SaveState state={line.kind} byButton={published}>{line.text}</SaveState>}
+          {cantEdit ? <SaveState state="problem">Nothing on this page can be saved.</SaveState> : <SaveState state={line.kind} byButton={published} onRetry={(state.kind === "retrying" || (state.kind === "problem" && !state.final && !published)) ? () => void saver.saveNow() : undefined}>{line.text}</SaveState>}
           {state.kind === "problem" && state.why === "signed-out" && (
             <ButtonLink href="/sign-in" newTab>
               Sign in in a new tab
             </ButtonLink>
           )}
-          {(state.kind === "retrying" || (state.kind === "problem" && !state.final && !published)) && <Button onClick={() => void saver.saveNow()}>Try again</Button>}
           {stopped && !gone && <Button onClick={() => window.location.reload()}>Reload</Button>}
           {gone && <ButtonLink href="/my-courses">Go to My courses</ButtonLink>}
           <ButtonLink href={courseHref} icon="arrow-left">
             Back to the course
           </ButtonLink>
           {published && !cantEdit && (
-            <Button variant="primary" loading={busy} disabled={stopped} onClick={() => void saveChanges()}>
+            <Button variant="primary" loading={busy} busyLabel="Saving" disabled={stopped} onClick={() => void saveChanges()}>
               Save changes
             </Button>
           )}

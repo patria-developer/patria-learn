@@ -292,6 +292,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
   const line = half && words.kind === "saved" ? { kind: "unsaved" as const, text: notAdded } : words;
   const refusal = problem ?? (heldBack && unsaved ? `Not published. ${words.text}` : undefined);
   const gone = state.kind === "problem" && state.why === "gone";
+  const retry = (state.kind === "retrying" || (state.kind === "problem" && !state.final && !published)) ? () => void saver.saveNow() : undefined;
   /** Changes that leaving the page would not save. */
   const stuck = published || state.kind === "problem";
 
@@ -344,9 +345,9 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
         <FormBar>
           {/* What a button was told is said here, where the button is. */}
           {refusal ? (
-            <SaveState state="problem">{refusal}</SaveState>
+            <SaveState state="problem" onRetry={retry}>{refusal}</SaveState>
           ) : (
-            <SaveState state={line.kind} byButton={published}>
+            <SaveState state={line.kind} byButton={published} onRetry={retry}>
               {line.text}
             </SaveState>
           )}
@@ -355,19 +356,18 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
               Sign in in a new tab
             </ButtonLink>
           )}
-          {(state.kind === "retrying" || (state.kind === "problem" && !state.final && !published)) && <Button onClick={() => void saver.saveNow()}>Try again</Button>}
           {stopped && !gone && <Button onClick={() => window.location.reload()}>Reload</Button>}
           {gone && <ButtonLink href="/my-courses">Go to My courses</ButtonLink>}
           {published ? (
             <>
               <Button onClick={() => setAskUnpublish(true)}>Unpublish</Button>
-              <Button variant="primary" loading={busy === "save"} disabled={stopped} onClick={() => void saveChanges()}>
+              <Button variant="primary" loading={busy === "save"} busyLabel="Saving" disabled={stopped} onClick={() => void saveChanges()}>
                 Save changes
               </Button>
             </>
           ) : (
             !course.takenOff && (
-              <Button variant="primary" loading={busy === "publish"} disabled={stopped} onClick={() => void publishNow()}>
+              <Button variant="primary" loading={busy === "publish"} busyLabel="Publishing" disabled={stopped} onClick={() => void publishNow()}>
                 Publish
               </Button>
             )
@@ -379,6 +379,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
             title={`Delete “${name}”?`}
             description="The course, its chapters and all its lessons are deleted. This can't be undone."
             confirmLabel="Delete course"
+            busyLabel="Deleting"
             tone="danger"
             onConfirm={remove}
           />
@@ -390,6 +391,7 @@ export function CourseForm({ memberId, course, topics }: { memberId: string; cou
         title={`Unpublish “${name}”?`}
         description="It leaves the catalog, and readers can't open it any more. You can publish it again later."
         confirmLabel="Unpublish"
+        busyLabel="Unpublishing"
         onConfirm={unpublishNow}
       />
       <LeaveGuard

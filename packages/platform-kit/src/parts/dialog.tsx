@@ -40,7 +40,7 @@ export function Dialog({ trigger, title, description, children, open, onOpenChan
         <Base.Backdrop className={backdropClasses} />
         <Base.Popup className={dialogClasses} finalFocus={finalFocus}>
           <Base.Title className="pr-9 text-card-title font-extrabold">{title}</Base.Title>
-          {description && <Base.Description className="mt-1.5 text-ui text-muted-foreground">{description}</Base.Description>}
+          {description && <Base.Description className="mt-2 text-ui text-muted-foreground">{description}</Base.Description>}
           {children && <div className="mt-4">{children}</div>}
           <Base.Close aria-label="Close" className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " absolute top-3 right-3"}>
             <X aria-hidden="true" className="size-4" />

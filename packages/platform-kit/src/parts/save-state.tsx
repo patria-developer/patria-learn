@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "#lib/icons";
 import { announceDelay, type SaveStateKind } from "#lib/save-announce";
 import { cn } from "#lib/utils";
+import { Button } from "#parts/button";
 
 export type SaveStateProps = {
   state: SaveStateKind;
@@ -11,11 +11,11 @@ export type SaveStateProps = {
   byButton?: boolean;
   /** The words. Text only: a screen reader may be given them a second time. */
   children: ReactNode;
+  /** Shows "Try again" after the words. */
+  onRetry?: () => void;
 };
 
-const signs: Record<SaveStateKind, IconName> = { saved: "check", saving: "saving", unsaved: "unsaved", problem: "problem" };
-
-export function SaveState({ state, byButton, children }: SaveStateProps) {
+export function SaveState({ state, byButton, children, onRetry }: SaveStateProps) {
   // Which state has been handed to the live region. What is there when the page opens isn't news.
   const [spoken, setSpoken] = useState<SaveStateKind | null>(null);
   const changed = useRef(false);
@@ -38,10 +38,8 @@ export function SaveState({ state, byButton, children }: SaveStateProps) {
 
   const live = spoken === state;
   return (
-    <div className={cn("flex min-w-0 items-center gap-2 text-meta font-semibold", state === "problem" ? "text-destructive" : "text-muted-foreground")}>
-      <span aria-hidden="true" className={cn("flex shrink-0", state === "saving" && "animate-spin")}>
-        <Icon name={signs[state]} />
-      </span>
+    // The words say what happened; the red is only for a problem.
+    <div className={cn("flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta", state === "problem" ? "font-semibold text-destructive" : "text-muted-foreground")}>
       {/* Seen here, read from one of the two copies below: only the second one is announced. */}
       <span aria-hidden="true" className="min-w-0">
         {children}
@@ -50,6 +48,11 @@ export function SaveState({ state, byButton, children }: SaveStateProps) {
       <span role="status" className="sr-only">
         {live ? children : null}
       </span>
+      {onRetry && (
+        <Button size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

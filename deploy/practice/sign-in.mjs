@@ -105,6 +105,8 @@ function page(wanted) {
   form { display: grid; gap: .5rem; margin-top: 1.5rem }
   button, input { font: inherit; padding: .5rem .75rem; min-height: 2.75rem }
   label { display: grid }
+  /* It stands at the site's own address, and the site fades from page to page: without this the browser calls that off with an error. */
+  @view-transition { navigation: auto }
 </style>
 <h1>Practice sign-in</h1>
 <p>This is not Google. The people here are made up, and nobody is asked for a password.</p>

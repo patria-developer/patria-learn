@@ -1,20 +1,16 @@
-import { CircleAlert, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "#lib/utils";
 
 export type AlertProps = { tone?: "info" | "danger"; title: string; children?: ReactNode };
 
-/** A message that stays on the page. */
+/** A banner: something true about the whole page. Tint for news, red for a block. */
 export function Alert({ tone = "info", title, children }: AlertProps) {
   const danger = tone === "danger";
-  const Glyph = danger ? CircleAlert : Info;
   return (
-    <div role={danger ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-lg border bg-card px-4 py-3.5 text-card-foreground", danger && "border-destructive text-destructive")}>
-      <Glyph aria-hidden="true" className="mt-[3px] size-[18px] shrink-0" />
-      <div className="min-w-0">
-        <p className="text-ui font-bold">{title}</p>
-        {children && <div className={cn("text-ui", danger ? "text-destructive" : "text-muted-foreground")}>{children}</div>}
-      </div>
+    // The edge shows only in high contrast, where the ground is gone.
+    <div role={danger ? "alert" : "status"} className={cn("flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-leaf border border-transparent px-4 py-3 text-ui", danger ? "bg-destructive-soft text-destructive" : "bg-accent text-accent-foreground")}>
+      <p className="max-w-full min-w-0 font-bold">{title}</p>
+      {children && <div className="max-w-full min-w-0">{children}</div>}
     </div>
   );
 }

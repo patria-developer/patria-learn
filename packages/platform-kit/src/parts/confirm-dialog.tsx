@@ -20,14 +20,16 @@ export type ConfirmDialogProps = {
   description: string;
   /** The verb: "Delete", "Unpublish". */
   confirmLabel: string;
+  /** What that button says while `onConfirm` runs: "Deleting". */
+  busyLabel?: string;
   cancelLabel?: string;
   tone?: "default" | "danger";
-  /** The dialog stays open with a spinner until this finishes, and says so if it throws. */
+  /** The dialog stays open, its button sending, until this finishes, and says so if it throws. */
   onConfirm?: () => void | Promise<void>;
   errorMessage?: string;
 };
 
-export function ConfirmDialog({ trigger, open, onOpenChange, title, description, confirmLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
+export function ConfirmDialog({ trigger, open, onOpenChange, title, description, confirmLabel, busyLabel, cancelLabel = "Cancel", tone = "default", onConfirm, errorMessage = "That didn't work. Check your connection and try again." }: ConfirmDialogProps) {
   const container = usePortalContainer();
   const [ownOpen, setOwnOpen] = useState(false);
   const setOpen = (next: boolean) => {
@@ -71,15 +73,15 @@ export function ConfirmDialog({ trigger, open, onOpenChange, title, description,
         <Base.Backdrop className={backdropClasses} />
         <Base.Popup className={dialogClasses}>
           <Base.Title className="text-card-title font-extrabold">{title}</Base.Title>
-          <Base.Description className="mt-1.5 text-ui text-muted-foreground">{description}</Base.Description>
+          <Base.Description className="mt-2 text-ui text-muted-foreground">{description}</Base.Description>
           {failed && (
             <p role="alert" className="mt-3 text-meta font-semibold text-destructive">
               {errorMessage}
             </p>
           )}
-          <div className="mt-[22px] flex flex-wrap justify-end gap-2">
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
             <Base.Close className={buttonClasses({ variant: "outline" })}>{cancelLabel}</Base.Close>
-            <Button variant={tone === "danger" ? "destructive" : "primary"} loading={busy} onClick={confirm}>
+            <Button variant={tone === "danger" ? "destructive" : "primary"} filled={tone === "danger"} loading={busy} busyLabel={busyLabel} onClick={confirm}>
               {confirmLabel}
             </Button>
           </div>

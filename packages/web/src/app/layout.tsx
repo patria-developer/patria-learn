@@ -15,6 +15,7 @@ import { settings } from "@/server/settings";
 import { whatWentWrong } from "@/server/what-went-wrong";
 import { siteLine, siteName } from "@/site";
 import { AccountMenu } from "./account-menu";
+import { PageMovement } from "./page-movement";
 
 // Made on each visit, because the image is built without settings.
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,7 +73,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </>
           }
         />
-        {children}
+        <PageMovement>{children}</PageMovement>
         <SiteFooter
           siteName={siteName}
           links={[{ label: "Privacy", href: "/privacy" }]}

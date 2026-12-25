@@ -34,18 +34,34 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A tip inside a lesson | `Callout` |
 | A picture or a YouTube video inside a lesson | `LessonImage` (give it `caption` for a line under the picture that everyone reads), `Video` |
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get |
-| Something about the page itself, such as "This course is a draft" | `Alert` |
-| Nothing here, an error, not allowed, or not found | `StateMessage` |
+| Something true about the whole page, such as "This course is a draft" | `Alert`, a banner: tint for news, `tone="danger"` for a block |
+| What happened after a press, and where to go next | `Answer`, a line of words and links. Keep it on the page while it has nothing to say |
+| Nothing here, an error, not allowed, or not found | `StateMessage`. With `headingLevel={1}` it is the whole page: the words at the left, the logo's shapes at the right. Below that it is the one look of an empty list, with no box |
+| A way back for a page somebody landed on by mistake | `BackButton`, which shows only when there is a page to go back to |
 | The button for light and dark | `ModeSwitch`, once, in the site's header |
 | Something is loading | `Skeleton` |
-| "Are you sure?" | `ConfirmDialog` |
+| "Are you sure?" | `ConfirmDialog`, with `busyLabel` for what its button says while it works. Its button is the one place with a filled red (`Button filled`) |
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which |
 | Picking a course's cover | `CoverPicker` |
-| Whether the page's changes are saved | `SaveState`, with words that are true |
+| Whether the page's changes are saved | `SaveState`, with words that are true. Give it `onRetry` when "Try again" can help |
 | The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen |
+
+## Buttons
+
+One primary on a screen. The others are outline, or `ghost` for the quiet one. `destructive` is an outline in red. `size="sm"` for a button inside a line or a list.
+
+A button that sends something takes `loading` all the time, also while it is false, and `busyLabel` with its own words: "Publish" says "Publishing", and three dots walk after it. It keeps room for both, so it doesn't change width. It can't be pressed twice, and the focus stays on it.
+
+## Movement
+
+Movement shows what changed and where it went. It is quick, and off for people who turned movement off: then everything changes at once, and the dots stand still. The rules are in `styles/index.css`.
+
+- **Between pages** the old page fades into the new one (0.18 s), and the header and footer stand still. A page loaded in full does it by the `@view-transition` rule. A link within the site does it by React's `ViewTransition`, which `app/page-movement.tsx` puts around the page: only another path counts, so a search, a save or a refresh moves nothing. The browser's Back and Forward don't animate. A page at the site's own address that a form or link leads to needs the `@view-transition` rule too, or the browser writes an error to its console: the practice sign-in page has it for that reason.
+- **What is on both pages moves to its new place** when both give it the same `view-transition-name`: `course-<id>` on a course's cover, `outline` on the list of lessons. A name may be on a page only once, or the whole page changes without movement.
+- **A dialog** rises 8 px and fades in (0.18 s).
 
 ## Long texts and long lists
 
@@ -133,7 +149,7 @@ These wait until a feature needs them: checkbox, switch, tabs, tooltip, sortable
 
 ## The shape
 
-- **The leaf corner** (three round corners, one sharp) comes from the logo. It marks the one main thing: the primary button, the front table, a default cover, the chosen topic, the current lesson, a callout. Everything else has plain round corners.
+- **The leaf corner** (three round corners, one sharp) comes from the logo. It marks what acts and what is the main thing: buttons with words, a banner, the front table, a default cover, the chosen topic, the current lesson, a callout; a dialog has the larger one. Fields, icon buttons and everything else have plain round corners.
 - **One primary button per screen.** The others are outline or ghost.
 - **Color never carries meaning alone.** A status has a word next to it.
 
@@ -143,7 +159,7 @@ These wait until a feature needs them: checkbox, switch, tabs, tooltip, sortable
 |---|---|
 | Empty | What will be here, and the one thing you can do about it |
 | Loading | Nothing in words. A clicked link shows a bar at the top. A part that loads later shows a grey shape of what's coming |
-| Error | What didn't work and what to do next. Never a code or a stack trace |
+| Error | What didn't work and what to do next. Never a code or a stack trace. "Try again" says "Trying again" while it does |
 | Refused | What you can't open, and who can |
 
 ## How we word things

@@ -9,6 +9,8 @@ export type NameFormProps = {
   label: string;
   /** The verb: "Add topic", "Rename". */
   submitLabel: string;
+  /** What the button says while it sends: "Adding". */
+  busyLabel?: string;
   defaultValue?: string;
   /** What is wrong and what to do. */
   error?: string;
@@ -20,7 +22,7 @@ export type NameFormProps = {
 };
 
 /** One field and its button. Enter sends it too. */
-export function NameForm({ label, submitLabel, defaultValue = "", error, busy, primary, onSubmit }: NameFormProps) {
+export function NameForm({ label, submitLabel, busyLabel, defaultValue = "", error, busy, primary, onSubmit }: NameFormProps) {
   const id = useId();
   const [value, setValue] = useState(defaultValue);
 
@@ -40,7 +42,7 @@ export function NameForm({ label, submitLabel, defaultValue = "", error, busy, p
             <Input value={value} onValueChange={setValue} autoComplete="off" />
           </FieldContext>
         </div>
-        <Button type="submit" variant={primary ? "primary" : "outline"} loading={busy}>
+        <Button type="submit" variant={primary ? "primary" : "outline"} loading={busy} busyLabel={busyLabel}>
           {submitLabel}
         </Button>
       </div>

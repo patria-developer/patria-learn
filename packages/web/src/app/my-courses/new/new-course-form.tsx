@@ -63,7 +63,7 @@ export function NewCourseForm({ memberId, topics }: { memberId: string; topics: 
       {(errors.title || errors.topic) && <Alert tone="danger" title="Not created yet">{[errors.title, errors.topic].filter(Boolean).join(" ")}</Alert>}
       {problem && <Alert tone="danger" title={problem} />}
       <Row>
-        <Button type="submit" variant="primary" loading={busy}>
+        <Button type="submit" variant="primary" loading={busy} busyLabel="Creating course">
           Create course
         </Button>
       </Row>

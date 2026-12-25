@@ -7,6 +7,8 @@
 import { Fragment, lazy, Suspense, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useForcedMode } from "#lib/mode";
 import { Alert } from "#parts/alert";
+import { Answer } from "#parts/answer";
+import { BackButton } from "#parts/back-button";
 import { Avatar } from "#parts/avatar";
 import { Badge } from "#parts/badge";
 import { Breadcrumb } from "#parts/breadcrumb";
@@ -422,10 +424,30 @@ export const previews: Record<string, ComponentType> = {
   "save-state": () => (
     <Stack gap="sm">
       <SaveState state="saved">Saved</SaveState>
-      <SaveState state="saving">Saving</SaveState>
+      <SaveState state="saving">Saving…</SaveState>
       <SaveState state="unsaved">Changes not saved</SaveState>
-      <SaveState state="problem">Not saved yet. Trying again…</SaveState>
+      <SaveState state="problem" onRetry={() => {}}>
+        Not saved. Try again.
+      </SaveState>
     </Stack>
+  ),
+
+  answer: () => (
+    <Stack>
+      <Answer>
+        Published. It is on the catalog now. <TextLink href={HERE}>See what readers see</TextLink>
+      </Answer>
+      <Answer bad>That did not go through. Check your connection and try again.</Answer>
+    </Stack>
+  ),
+
+  "back-button": () => (
+    <Row>
+      <BackButton />
+      <Text size="sm" tone="muted">
+        Only shows when there is a page to go back to.
+      </Text>
+    </Row>
   ),
 
   alert: () => (
@@ -477,6 +499,9 @@ export const previews: Record<string, ComponentType> = {
         <Button variant="ghost">Cancel</Button>
         <Button variant="link">View all</Button>
         <Button variant="destructive">Delete course</Button>
+        <Button variant="destructive" filled>
+          In the dialog that asks
+        </Button>
       </Row>
       <Row>
         <Button variant="primary" size="sm">
@@ -489,10 +514,12 @@ export const previews: Record<string, ComponentType> = {
         <Button variant="primary" disabled>
           Disabled
         </Button>
-        <Button variant="primary" loading>
-          Publishing
+        <Button variant="primary" loading busyLabel="Publishing">
+          Publish
         </Button>
-        <Button loading>Saving</Button>
+        <Button loading busyLabel="Saving">
+          Save changes
+        </Button>
       </Row>
       <Row>
         <Button icon="plus">Add lesson</Button>
@@ -556,7 +583,7 @@ export const previews: Record<string, ComponentType> = {
   "confirm-dialog": () => (
     <Row>
       <ConfirmDialog trigger={{ label: "Unpublish" }} title="Unpublish this course?" description="It disappears from the catalog. You can publish it again any time." confirmLabel="Unpublish" onConfirm={wait} />
-      <ConfirmDialog trigger={{ label: "Delete course", variant: "destructive" }} title="Delete this course?" description="All its lessons are deleted too. This can't be undone." confirmLabel="Delete" tone="danger" onConfirm={wait} />
+      <ConfirmDialog trigger={{ label: "Delete course", variant: "destructive" }} title="Delete this course?" description="All its lessons are deleted too. This can't be undone." confirmLabel="Delete" busyLabel="Deleting" tone="danger" onConfirm={wait} />
       <ConfirmDialog trigger={{ label: "One that fails" }} title="Publish Intro to Git?" description="Confirm to see the error message." confirmLabel="Publish" onConfirm={fail} />
       <DeleteFromMenu />
     </Row>
@@ -1035,6 +1062,9 @@ export const previews: Record<string, ComponentType> = {
       <StateMessage kind="refused" headingLevel={3} title="You can't open this draft" description="Only its author can see it." />
       <StateMessage kind="empty" headingLevel={3} title={LONG} description={LONG} />
       <StateMessage kind="not-found" headingLevel={3} title="This course isn't here" description="The link may be old, or the course was unpublished." action={<ButtonLink href={HERE}>Go to the catalog</ButtonLink>} />
+      {(["not-found", "error", "refused"] as const).map((kind) => (
+        <StateMessage key={kind} whole kind={kind} headingLevel={3} title="Instead of a whole page" description="The words at the left, the logo's shapes at the right." action={<ButtonLink href={HERE} variant="primary">Go to the catalog</ButtonLink>} />
+      ))}
     </Stack>
   ),
 
