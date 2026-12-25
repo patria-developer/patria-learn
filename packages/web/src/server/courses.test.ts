@@ -1,15 +1,15 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, publishedCourse, publishedLesson } from "./courses";
+import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, publishedAuthor, publishedCourse, publishedLesson } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, topics } from "./db/schema";
+import { chapters, courses, lessons, members, topics } from "./db/schema";
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 beforeAll(async () => {
   db = await useTestDatabase();
 }, 30_000);
 beforeEach(async () => {
-  await db.execute(sql`truncate topics, courses, chapters, lessons restart identity cascade`);
+  await db.execute(sql`truncate members, topics, courses, chapters, lessons restart identity cascade`);
   await db.insert(topics).values([
     { name: "Backend", position: 10 },
     { name: "Design", position: 20 },
@@ -536,6 +536,78 @@ describe("the front of the catalog", () => {
       expect(JSON.stringify(found)).not.toMatch(/zebra|okapi|hoofbeats|gallop/i);
       expect(found.front?.title).toBe("Shown");
       expect(found.shelves.map((shelf) => [shelf.total, shelf.inTopic])).toEqual([[1, 1], [0, 0]]);
+    });
+  }
+});
+
+describe("a member's courses", () => {
+  const rani = { authorId: "rani", authorName: "Rani" };
+  beforeEach(async () => {
+    await db.insert(members).values([
+      { id: "rani", name: "Rani", email: "rani@example.com" },
+      { id: "okapi", name: "Okapi", email: "okapi@example.com" },
+    ]);
+    await add({ ...rani, title: "Git", publishedAt: new Date("2026-02-01"), chapters: [["One", "a", "b"]] });
+    await add({ ...rani, title: "Color", topicId: design, level: "Advanced", publishedAt: new Date("2026-03-01") });
+    await add({ authorId: "okapi", authorName: "Rani", title: "Another Rani's git" });
+    await add({ title: "Nobody's git", authorName: "Rani" });
+  });
+
+  test("only theirs come out, whoever else has the same name, also with filters, a search and an order", async () => {
+    expect(await titles({ author: "rani" })).toEqual(["Color", "Git"]);
+    expect(await titles({ author: "rani", sort: "title", topicId: design })).toEqual(["Color"]);
+    expect(await titles({ author: "rani", level: "Beginner" })).toEqual(["Git"]);
+    expect(await titles({ author: "rani", search: "git" })).toEqual(["Git"]);
+    expect(await titles({ author: "rani", search: "git", topicId: design })).toEqual([]);
+    expect(await titles({ author: "okapi", search: "rani" })).toEqual(["Another Rani's git"]);
+  });
+
+  test.each(["", "git", "nothing has this"])("a choice shows as many of their courses as it says, with the search %j", async (search) => {
+    const counts = await countPublished(search, "rani");
+    const amount = (topicId?: number, level?: string) => counts.filter((each) => (!topicId || each.topicId === topicId) && (!level || each.level === level)).reduce((sum, each) => sum + each.courses, 0);
+    expect(amount()).toBe({ "": 2, git: 1, "nothing has this": 0 }[search]);
+    for (const topicId of [undefined, backend, design]) {
+      for (const level of [undefined, ...levels]) expect((await listPublished({ author: "rani", topicId, level, search })).total, `${topicId} ${level}`).toBe(amount(topicId, level));
+    }
+  });
+
+  test("the pages hold only theirs", async () => {
+    await addMany(13, rani);
+    expect(await listPublished({ author: "rani", page: 99 })).toMatchObject({ total: 15, page: 2, pageCount: 2 });
+  });
+
+  test.each(["", "nobody", "rani@example.com", "Rani", "ran%", "rani\0", "' or 1=1 --"])("%j names nobody, so nothing comes out", async (author) => {
+    for (const search of ["", "git"]) {
+      expect(await listPublished({ author, search })).toMatchObject({ total: 0, courses: [] });
+      expect(await countPublished(search, author)).toEqual([]);
+    }
+    expect(await publishedAuthor(author)).toBeUndefined();
+  });
+
+  test("a card names its author for the address, and no email address comes out", async () => {
+    const found = [await listPublished(), await catalogFront(), await publishedAuthor("rani"), await listPublished({ search: "git" })];
+    expect(Object.fromEntries((await listPublished()).courses.map((course) => [course.title, course.authorId]))).toEqual({ Git: "rani", Color: "rani", "Another Rani's git": "okapi", "Nobody's git": null });
+    expect((await catalogFront()).front?.authorId).toBe("rani");
+    expect(JSON.stringify(found)).not.toContain("@");
+  });
+
+  test("an author is named as on their newest published course", async () => {
+    await add({ authorId: "rani", authorName: "Unseen", status: "draft", publishedAt: null });
+    expect(await publishedAuthor("rani")).toEqual({ id: "rani", name: "Rani" });
+  });
+
+  for (const status of ["draft", "unpublished", "taken off"] as const) {
+    test(`a member whose only course is ${status} has nothing to show`, async () => {
+      await db.insert(members).values({ id: "sari", name: "Sari", email: "sari@example.com" });
+      const kept = status === "taken off" ? { status: "unpublished" as const, takenOffAt: new Date() } : { status };
+      for (const authorId of ["sari", "rani"]) await add({ ...kept, authorId, authorName: "Sari", title: "Zebra git", publishedAt: new Date("2026-12-01"), chapters: [["One", "Gallop"]] });
+      expect(await publishedAuthor("sari")).toBeUndefined();
+      for (const search of ["", "zebra", "gallop", "git"]) {
+        expect(await listPublished({ author: "sari", search })).toMatchObject({ total: 0, courses: [] });
+        expect(await countPublished(search, "sari")).toEqual([]);
+        expect(JSON.stringify(await listPublished({ author: "rani", search }))).not.toMatch(/zebra|gallop|sari/i);
+      }
+      expect(await publishedAuthor("rani")).toEqual({ id: "rani", name: "Rani" });
     });
   }
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { catalogPath, coursePath, idFrom, lessonPath, safeNext, signInPath } from "./address";
+import { authorFrom, catalogPath, coursePath, idFrom, lessonPath, safeNext, signInPath } from "./address";
 
 test.each([
   ["Intro to Git", "/courses/12-intro-to-git"],
@@ -112,4 +112,17 @@ test("the sign-in page keeps where someone wanted to go", () => {
   expect(signInPath("/my-courses/4?a=b&c=d")).toBe("/sign-in?next=%2Fmy-courses%2F4%3Fa%3Db%26c%3Dd");
   expect(signInPath("//evil.example")).toBe("/sign-in");
   expect(signInPath()).toBe("/sign-in");
+});
+
+test("a member's courses have an address of their own, which goes with the filters", () => {
+  expect(catalogPath({ author: "aB3-_x" })).toBe("/?author=aB3-_x");
+  expect(catalogPath({ author: "aB3", topic: 2, level: "Beginner", q: "git", sort: "title", page: 2 })).toBe("/?author=aB3&topic=2&level=beginner&q=git&sort=title&page=2");
+});
+
+test.each(["k3JdP0qLmZ9xVbN2sT7yWcR4hF8gA1eU", "ana", "a_b-c", "a".repeat(64)])("%j can name a member", (value) => {
+  expect(authorFrom(value)).toBe(value);
+});
+
+test.each([undefined, "", " ", "ana@example.com", "a b", "ana\0", "ana\n", "a/b", "a%00", "'", "é", "a".repeat(65)])("%j names nobody", (value) => {
+  expect(authorFrom(value)).toBeUndefined();
 });

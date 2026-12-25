@@ -30,9 +30,18 @@ export function idFrom(part: string | undefined): number | undefined {
 export const sorts = ["newest", "title", "short"] as const;
 export type Sort = (typeof sorts)[number];
 
+/**
+ * The member an address names, or undefined when it can't be one of ours. A member is named by their id: it is made of
+ * random letters, so it says nothing about them, and it stays when their name or email changes.
+ */
+export const authorFrom = (value: string | undefined) => (/^[A-Za-z0-9_-]{1,64}$/.test(value ?? "") ? value : undefined);
+
+type Asked = { author?: string; topic?: number; level?: string; q?: string; sort?: Sort; page?: number };
+
 /** The catalog, with only what isn't the default in its address. */
-export function catalogPath({ topic, level, q, sort, page = 1 }: { topic?: number; level?: string; q?: string; sort?: Sort; page?: number } = {}) {
+export function catalogPath({ author, topic, level, q, sort, page = 1 }: Asked = {}) {
   const query = new URLSearchParams();
+  if (author) query.set("author", author);
   if (topic) query.set("topic", String(topic));
   if (level) query.set("level", level.toLowerCase());
   if (q) query.set("q", q);

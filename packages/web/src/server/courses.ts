@@ -4,7 +4,7 @@
  */
 import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import type { Sort } from "../address";
+import { authorFrom, type Sort } from "../address";
 import { cleanLine } from "../text";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
@@ -19,6 +19,9 @@ export type Level = (typeof levels)[number];
 /** Longer searches are cut here. The search box then shows what was searched. */
 const longestSearch = 100;
 
+/** An author's courses, or every course without one. What can't name a member names nobody, so it finds nothing. */
+const writtenBy = (author: string | undefined) => (author === undefined ? undefined : eq(courses.authorId, authorFrom(author) ?? ""));
+
 const summary = {
   id: courses.id,
   title: courses.title,
@@ -27,6 +30,8 @@ const summary = {
   topic: { id: topics.id, name: topics.name },
   cover: courses.cover,
   author: courses.authorName,
+  /** Names the author in an address: `catalogPath({ author: authorId })`. Null for a course that no member wrote. */
+  authorId: courses.authorId,
 };
 
 /** Counted only for the courses on the page, except to sort by it. Joining every lesson of every course took 7 times as long. */
@@ -110,20 +115,35 @@ const gathered = (where: SQL | undefined) => sql`
     )`;
 
 /** How many published courses with these words there are of each topic and level. Without words: how many at all. */
-export async function countPublished(search = "") {
+export async function countPublished(search = "", author?: string) {
   const words = wordsOf(search);
-  if (!words.length) return db().select({ topicId: courses.topicId, level: courses.level, courses: count() }).from(courses).where(isPublished).groupBy(courses.topicId, courses.level);
+  const where = and(isPublished, writtenBy(author));
+  if (!words.length) return db().select({ topicId: courses.topicId, level: courses.level, courses: count() }).from(courses).where(where).groupBy(courses.topicId, courses.level);
   const { rows } = await db().execute<{ topicId: number; level: Level; courses: number }>(
-    sql`${gathered(isPublished)} select topic as "topicId", level, count(*)::int as courses from texts where ${matches(words)} group by 1, 2`,
+    sql`${gathered(where)} select topic as "topicId", level, count(*)::int as courses from texts where ${matches(words)} group by 1, 2`,
   );
   return rows;
 }
 
-type Asked = { topicId?: number; level?: Level; search?: string; sort?: Sort; page?: number };
+/**
+ * Whose courses these are, for the top of their list, or undefined when nothing of theirs is published. The name is the
+ * one on their published courses.
+ */
+export async function publishedAuthor(author: string) {
+  const [found] = await db()
+    .select({ name: courses.authorName })
+    .from(courses)
+    .where(and(isPublished, writtenBy(author)))
+    .orderBy(desc(courses.publishedAt), desc(courses.id))
+    .limit(1);
+  return found && { id: author, name: found.name };
+}
+
+type Asked = { author?: string; topicId?: number; level?: Level; search?: string; sort?: Sort; page?: number };
 
 /** One page of the catalog, the newest first, or for a search the closest. A page past the end shows the last one. */
-export async function listPublished({ topicId, level, search = "", sort, page = 1 }: Asked = {}) {
-  const where = and(isPublished, topicId === undefined ? undefined : eq(courses.topicId, topicId), level && eq(courses.level, level));
+export async function listPublished({ author, topicId, level, search = "", sort, page = 1 }: Asked = {}) {
+  const where = and(isPublished, writtenBy(author), topicId === undefined ? undefined : eq(courses.topicId, topicId), level && eq(courses.level, level));
   // Postgres refuses an offset with more digits than this gives.
   const asked = Math.min(Math.max(1, Number.isInteger(page) ? page : 1), Number.MAX_SAFE_INTEGER);
   const pages = (total: number) => Math.max(1, Math.ceil(total / coursesPerPage));
@@ -203,6 +223,7 @@ type Card = {
   topic: { id: number; name: string };
   cover: string;
   author: string;
+  authorId: string | null;
   lessonCount: number;
 };
 type Outline = { id: number; title: string; lessons: { id: number; title: string }[] }[];
@@ -249,7 +270,7 @@ export async function catalogFront() {
     ), cards as (
       select ${courses.id} as id, ${courses.title} as title, ${courses.description} as description, ${courses.level} as level,
         json_build_object('id', ${topics.id}, 'name', ${topics.name}) as topic, ${courses.cover} as cover,
-        ${courses.authorName} as author, ${lessonCount} as "lessonCount",
+        ${courses.authorName} as author, ${courses.authorId} as "authorId", ${lessonCount} as "lessonCount",
         ranked.shelf, ranked.place, ranked.newness, ranked.total, ranked."inTopic"
       from ranked join ${courses} on ${courses.id} = ranked.id join ${topics} on ${topics.id} = ${courses.topicId}
       where ranked.place <= ${coursesPerShelf} or ranked.newness <= ${1 + alsoNewAmount}

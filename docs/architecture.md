@@ -132,7 +132,7 @@ State: built. A public page reads only published courses, an author only their o
 
 | Address | Page | State |
 |---|---|---|
-| `/` | Catalog. `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
+| `/` | Catalog. `?author=` keeps one member's courses (server built, not on the page yet), `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/sign-in` | Sign in with Google. `?next=` says where to go afterwards | Built |
 | `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer | Built |
@@ -153,6 +153,8 @@ State: built. A public page reads only published courses, an author only their o
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/published` | Make, save, delete, publish and unpublish. Only for the site's own pages | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
+
+`?author=` takes the member's id from `members`, such as `/?author=k3JdP0qLmZ9xVbN2sT7yWcR4hF8gA1eU`. The id is made of random letters when the member first signs in, so it says nothing about them and it stays when their name or email changes. A name can't do it: two members may share one. The id opens nothing, because permissions go by the session. A course that no member wrote, such as a sample course, has no such link. The server side is built; no page reads `?author=` yet.
 
 Only the numbers find the page, so a link keeps working after a rename. [Decision 9](decisions/009-addresses.md)
 
