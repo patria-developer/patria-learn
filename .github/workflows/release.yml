@@ -82,7 +82,8 @@ jobs:
         if: env.FOR_REAL != 'true'
         env:
           VERSION: ${{ steps.cut.outputs.version }}
-        run: echo "Version $VERSION could be made: it passed everything. Nothing was kept, because this wasn't for real." | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Version $VERSION could be made: it passed everything. Nothing was kept, because this wasn't for real." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the image
         if: env.FOR_REAL == 'true'
         env:
