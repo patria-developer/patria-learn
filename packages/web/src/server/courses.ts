@@ -4,7 +4,7 @@
  */
 import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
-import { authorFrom, type Sort } from "../address";
+import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanLine } from "../text";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
@@ -88,15 +88,35 @@ const everyWord = (words: string[], somewhere: (word: string) => SQL) =>
  *
  * The words of each course are gathered once, and then each word that is looked for is compared with them. Asking the
  * tables again for each word took 10 seconds for a search of 50 words among 5,000 courses.
+ *
+ * Each course of the page comes with the lesson its card can name, when a word is in the title of one that readers see:
+ * the first with a word that the card doesn't have, and otherwise the first with any word.
  */
 async function closest(words: string[], where: SQL | undefined, page: number, sort?: Sort) {
   const near = sql`case when ${everyWord(words, (word) => starts(sql`title`, word))} then 0 when ${everyWord(words, (word) => has(sql`card`, word))} then 1 else 2 end`;
   const order = { newest: sql`published desc`, title: byName(sql`title`), short: sql`amount = 0, amount` };
-  const { rows } = await db().execute<{ id: number; total: number }>(sql`
-    ${gathered(where)} select id, count(*) over ()::int as total from texts where ${matches(words)}
-    order by ${sort ? order[sort] : near}, published desc, id desc
-    limit ${coursesPerPage} offset ${(page - 1) * coursesPerPage}`);
-  return { ids: rows.map(({ id }) => id), total: rows[0]?.total ?? 0 };
+  const ordered = sql`${sort ? order[sort] : near}, published desc, id desc`;
+  const terms = [...new Set(words.flatMap((word) => [word, ...partsOf(word)]))];
+  const lessonHas = (term: string) => has(searchable(sql`numbered.title`), term);
+  const { rows } = await db().execute<{ id: number; total: number; lesson: { id: number; title: string; number: number } | null }>(sql`
+    ${gathered(where)}, found as (
+      select id, card, count(*) over ()::int as total, row_number() over (order by ${ordered}) as place from texts where ${matches(words)}
+      order by ${ordered}
+      limit ${coursesPerPage} offset ${(page - 1) * coursesPerPage}
+    )
+    select found.id, found.total, to_json(named) as lesson from found left join lateral (
+      select id, title, number from (
+        select ${lessons.id} as id, ${lessons.title} as title,
+          (row_number() over (order by ${chapters.position}, ${chapters.id}, ${lessons.position}, ${lessons.id}))::int as number
+        from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id}
+        where ${chapters.courseId} = found.id and ${hasWords}
+      ) as numbered
+      where ${or(...terms.map(lessonHas))}
+      order by ${or(...terms.map((term) => sql`(${lessonHas(term)} and not ${has(sql`found.card`, term)})`))} desc, number
+      limit 1
+    ) as named on true
+    order by found.place`);
+  return { ids: rows.map(({ id }) => id), lessons: new Map(rows.map(({ id, lesson }) => [id, lesson])), total: rows[0]?.total ?? 0 };
 }
 
 const matches = (words: string[]) => everyWord(words, (word) => sql`(${has(sql`card`, word)} or ${has(sql`titles`, word)})`);
@@ -139,6 +159,12 @@ export async function publishedAuthor(author: string) {
   return found && { id: author, name: found.name };
 }
 
+/** The lesson a search matched in a course: its number among the lessons readers see, as on its own page. */
+export type MatchedLesson = { id: number; title: string; number: number; href: string };
+
+/** A card of the list. Only a search names a lesson. */
+type Listed<Card> = Card & { lesson?: MatchedLesson };
+
 type Asked = { author?: string; topicId?: number; level?: Level; search?: string; sort?: Sort; page?: number };
 
 /** One page of the catalog, the newest first, or for a search the closest. A page past the end shows the last one. */
@@ -158,9 +184,15 @@ export async function listPublished({ author, topicId, level, search = "", sort,
       shown = pages((await closest(words, where, 1, sort)).total);
       found = await closest(words, where, shown, sort);
     }
-    const { ids, total } = found;
+    const { ids, total, lessons: named } = found;
     const list = ids.length ? await cards().where(and(isPublished, inArray(courses.id, ids))) : [];
-    return { courses: list.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)), total, page: shown, pageCount: pages(total) };
+    const withLesson = list
+      .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      .map((course): Listed<typeof course> => {
+        const lesson = named.get(course.id);
+        return lesson ? { ...course, lesson: { ...lesson, href: lessonPath(course, lesson) } } : course;
+      });
+    return { courses: withLesson, total, page: shown, pageCount: pages(total) };
   }
 
   const [found] = await db().select({ total: count() }).from(courses).innerJoin(topics, eq(topics.id, courses.topicId)).where(where);
@@ -171,7 +203,7 @@ export async function listPublished({ author, topicId, level, search = "", sort,
     .orderBy(...(sort === "title" ? [byName(searchable(sql`${courses.title}`))] : sort === "short" ? [sql`nullif(${lessonCount}, 0) nulls last`] : []), desc(courses.publishedAt), desc(courses.id))
     .limit(coursesPerPage)
     .offset((shown - 1) * coursesPerPage);
-  return { courses: list, total, page: shown, pageCount: pages(total) };
+  return { courses: list as Listed<(typeof list)[number]>[], total, page: shown, pageCount: pages(total) };
 }
 
 /** A published course with its chapters and lessons in order, or undefined. Chapters without lessons are left out. */

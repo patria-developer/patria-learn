@@ -611,3 +611,71 @@ describe("a member's courses", () => {
     });
   }
 });
+
+describe("the lesson a search matched", () => {
+  const matched = async (search: string, asked: Parameters<typeof listPublished>[0] = {}) =>
+    Object.fromEntries((await listPublished({ search, ...asked })).courses.map((course) => [course.title, course.lesson && `${course.lesson.number} ${course.lesson.title}`]));
+
+  test("a card gets the lesson, with its number and address as on the lesson's page", async () => {
+    const { id, lessonIds } = await add({ chapters: [["Start", "Install it", "Planned", "Your first commit"], ["Empty"], ["End", "Another commit"]] });
+    await db.update(lessons).set({ empty: true }).where(eq(lessons.id, lessonIds[1]!));
+    const [course] = (await listPublished({ search: "commit" })).courses;
+    expect(course?.lesson).toEqual({ id: lessonIds[2], title: "Your first commit", number: 2, href: `/courses/${id}-intro-to-git/${lessonIds[2]}-your-first-commit` });
+    expect((await publishedLesson(id, lessonIds[2]!))?.lesson.number).toBe(2);
+    expect((await matched("another"))["Intro to Git"]).toBe("3 Another commit");
+  });
+
+  test("lessons are counted in the order readers see them, also after they were moved", async () => {
+    const { lessonIds } = await add({ chapters: [["Later", "b commit"], ["Sooner", "x", "a commit"]] });
+    await db.update(chapters).set({ position: 9 }).where(eq(chapters.title, "Later"));
+    await db.update(lessons).set({ position: 9 }).where(eq(lessons.id, lessonIds[1]!));
+    expect(await matched("commit")).toEqual({ "Intro to Git": "1 a commit" });
+  });
+
+  test("a lesson with a word the card lacks comes before one that only repeats the card", async () => {
+    await add({ chapters: [["One", "Install Git", "Branches", "Your first commit"]] });
+    expect(await matched("git")).toEqual({ "Intro to Git": "1 Install Git" });
+    expect(await matched("git commit")).toEqual({ "Intro to Git": "3 Your first commit" });
+    expect(await matched("commit branches")).toEqual({ "Intro to Git": "2 Branches" });
+  });
+
+  test("a course found by its card alone names no lesson, and neither does the list without a search", async () => {
+    await add({ description: "Save your work", chapters: [["One", "Branches"]] });
+    expect(await matched("save work")).toEqual({ "Intro to Git": undefined });
+    expect(await matched("")).toEqual({ "Intro to Git": undefined });
+  });
+
+  test("each course gets its own lesson, in every order, with filters and on a later page", async () => {
+    for (let at = 1; at <= 14; at++) await add({ title: `Course ${at}`, publishedAt: new Date(2026, 0, at), chapters: [["One", `commit ${at}`]] });
+    for (const sort of [undefined, "newest", "title", "short"] as const) {
+      for (const page of [1, 2, 99]) {
+        const found = await matched("commit", { sort, page, topicId: backend, level: "Beginner" });
+        expect(Object.keys(found).length, `${sort} ${page}`).toBe(page === 1 ? 12 : 2);
+        for (const [title, lesson] of Object.entries(found)) expect(lesson).toBe(`1 commit ${title.split(" ")[1]}`);
+      }
+    }
+  });
+
+  test("a lesson is matched as the search matches: accents typed apart, curved quotes, capitals, signs and parts", async () => {
+    await add({ title: "Web", description: "css", chapters: [["One", "Start", "It’s a GRID, café"]] });
+    for (const search of ["grid", "it's", "cafe\u0301", "css-grid", "(grid)", "“grid”"]) expect(await matched(search), search).toEqual({ Web: "2 It’s a GRID, café" });
+    expect(await matched("c%")).toEqual({});
+  });
+
+  for (const status of ["draft", "unpublished", "taken off"] as const) {
+    test(`a lesson of a course that is ${status}, or one without text, is never named`, async () => {
+      const kept = status === "taken off" ? { status: "unpublished" as const, takenOffAt: new Date() } : { status };
+      await add({ ...kept, title: "Zebra commit", chapters: [["One", "Quagga commit"]] });
+      const { lessonIds } = await add({ title: "Shown commit", chapters: [["One", "Okapi commit", "A commit", "Falcon notes"]] });
+      for (const lesson of [lessonIds[0]!, lessonIds[2]!]) await db.update(lessons).set({ empty: true }).where(eq(lessons.id, lesson));
+      for (const search of ["commit", "quagga", "okapi", "falcon", "zebra", "shown commit"]) {
+        for (const topicId of [undefined, backend]) {
+          const found = await listPublished({ search, topicId });
+          expect(JSON.stringify(found), search).not.toMatch(/zebra|quagga|okapi|falcon/i);
+          expect(found.courses.map((course) => course.lesson?.title), search).toEqual(found.total ? ["A commit"] : []);
+          if (found.total) expect(found.courses[0]?.lesson?.number).toBe(1);
+        }
+      }
+    });
+  }
+});
