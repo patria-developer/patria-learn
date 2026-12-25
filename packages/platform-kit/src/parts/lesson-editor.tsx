@@ -623,8 +623,12 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
       last.current ??= fingerprint(editor.getJSON() as Json);
       // What watches the text, such as the link warning, only looks after a transaction. An empty one changes nothing.
       editor.view.dispatch(editor.state.tr);
-      // Never taken from something the author is in already, and the page stays where it is.
-      if (autoFocus && editable && document.activeElement === document.body) editor.commands.focus("start", { scrollIntoView: false });
+      // Never taken from something the author is in already, and the page stays where it is. Asked when the browser
+      // draws again, as React needs it, and looked at only then: on a slow PC the author is in the title by that time.
+      if (autoFocus && editable)
+        requestAnimationFrame(() => {
+          if (!editor.isDestroyed && document.activeElement === document.body) editor.view.focus();
+        });
     },
     onUpdate: ({ editor }) => {
       if (!editable) return;
