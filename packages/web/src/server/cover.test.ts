@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { limits } from "../limits";
-import { adminCourses, newestCourses, takeOff } from "./admin";
+import { adminCourses, takeOff } from "./admin";
 import { catalogFront, listPublished, publishedCourse, publishedLesson } from "./courses";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, images, lessons, members, topics } from "./db/schema";
@@ -94,7 +94,6 @@ describe("saving and reading", () => {
     expect(both((await listPublished()).courses)).toEqual(wanted);
     expect(both((await listPublished({ search: "gi" })).courses)).toEqual(wanted);
     expect(both((await catalogFront()).shelves.flatMap((shelf) => shelf.courses))).toEqual(wanted);
-    expect(both((await newestCourses(sari)).courses)).toEqual(wanted);
     expect(both((await adminCourses(sari, "published")).courses)).toEqual(wanted);
     expect(both(await myCourses(ana))).toEqual(wanted);
     expect((await publishedCourse(withOne))!.picture).toEqual(shown());

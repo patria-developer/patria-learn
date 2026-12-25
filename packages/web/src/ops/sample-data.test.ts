@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { allTopics, newestCourses, takenOffCourses } from "../server/admin";
+import { adminCourses, allTopics } from "../server/admin";
 import { listPublished } from "../server/courses";
 import { useTestDatabase } from "../server/db/for-tests";
 import { accounts, lessons, members } from "../server/db/schema";
@@ -41,6 +41,6 @@ test("Rina has a course in every state, and one with an empty lesson", async () 
 });
 
 test("the admin sees what was taken off", async () => {
-  expect((await newestCourses(sari)).courses[0]!.title).toBe("Responsive layouts with CSS Grid");
-  expect((await takenOffCourses(sari)).courses.map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
+  expect((await adminCourses(sari, "published")).courses[0]!.title).toBe("Responsive layouts with CSS Grid");
+  expect((await adminCourses(sari, "taken-off")).courses.map((course) => course.title)).toEqual(["Learn all of CSS in one hour", "Win every argument online", "Get rich with spreadsheets"]);
 });

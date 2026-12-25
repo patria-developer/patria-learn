@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, adminCourses, adminOrders, allTopics, allowAgain, coursesPerAdminPage, hideTopic, newestCourses, renameTopic, takeOff, takenOffCourses } from "./admin";
+import { addTopic, adminCourses, adminOrders, allTopics, allowAgain, coursesPerAdminPage, hideTopic, renameTopic, takeOff } from "./admin";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, members, topics } from "./db/schema";
 import type { AdminList, AdminOrder } from "./admin";
@@ -58,8 +58,6 @@ describe("only admins", () => {
   const calls: Record<string, (who: Who, published: number, off: number) => Promise<unknown>> = {
     adminCourses: (who) => adminCourses(who, "published"),
     "adminCourses, taken off": (who) => adminCourses(who, "taken-off", { search: "git", order: "title", steps: 2 }),
-    newestCourses: (who) => newestCourses(who),
-    takenOffCourses: (who) => takenOffCourses(who),
     takeOff: (who, published) => takeOff(who, published),
     allowAgain: (who, _, off) => allowAgain(who, off),
     allTopics: (who) => allTopics(who),
@@ -100,55 +98,6 @@ describe("only admins", () => {
   }
 });
 
-describe("newestCourses", () => {
-  const many = (amount: number) =>
-    db.insert(courses).values(Array.from({ length: amount }, (_, i) => ({ title: `Course ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", status: "published" as const, publishedAt: new Date(2026, 0, i + 1) })));
-
-  test("only published ones, the newest first, with who wrote them", async () => {
-    const old = await seed({ title: "Old", publishedAt: new Date("2025-01-01") });
-    const first = await seed({ title: "Same day" });
-    const second = await seed({ title: "Same day, made later" });
-    await seed({ title: "Draft", status: "draft", publishedAt: null });
-    await seed({ title: "Unpublished", status: "unpublished" });
-    await seed(takenOff);
-    expect(await newestCourses(sari)).toEqual({
-      courses: [second, first, old].map(({ id }, i) => ({ id, title: ["Same day, made later", "Same day", "Old"][i], author: "Ana", ...shownWith, publishedAt: i < 2 ? new Date("2026-01-01") : new Date("2025-01-01"), takenOffAt: null })),
-      page: 1,
-      pageCount: 1,
-    });
-  });
-
-  test("20 to a page", async () => {
-    expect(coursesPerAdminPage).toBe(20);
-    expect(await newestCourses(sari)).toEqual({ courses: [], page: 1, pageCount: 1 });
-    await many(41);
-    const sizes = [];
-    for (const page of [1, 2, 3]) sizes.push((await newestCourses(sari, page)).courses.length);
-    expect(sizes).toEqual([20, 20, 1]);
-    expect((await newestCourses(sari, 2)).courses[0]?.title).toBe("Course 21");
-  });
-
-  test("a search looks in the title and the author's name, for every word", async () => {
-    await seed({ title: "Git for all", authorName: "Rina" });
-    await seed({ title: "CSS 100%", authorName: "Budi Git" });
-    await seed({ title: "Git draft", status: "draft", publishedAt: null });
-    const found = async (words: string) => (await newestCourses(sari, 1, words)).courses.map((course) => course.title).sort();
-    expect(await found("git")).toEqual(["CSS 100%", "Git for all"]);
-    expect(await found("RINA git")).toEqual(["Git for all"]);
-    expect(await found("%")).toEqual(["CSS 100%"]);
-    expect(await found("nobody")).toEqual([]);
-    await many(41);
-    expect(await newestCourses(sari, 9, "course")).toMatchObject({ page: 3, pageCount: 3 });
-    // The pages of what was found, not of everything.
-    expect(await newestCourses(sari, 9, "rina")).toMatchObject({ page: 1, pageCount: 1 });
-  });
-
-  test.each([[4, 3], [1e9, 3], [0, 1], [-1, 1], [1.5, 1], [NaN, 1], [Infinity, 1]])("page %d is page %i", async (asked, shown) => {
-    await many(41);
-    expect(await newestCourses(sari, asked)).toMatchObject({ page: shown, pageCount: 3 });
-  });
-});
-
 describe("adminCourses", () => {
   const found = async (list: AdminList, asked: Parameters<typeof adminCourses>[2] = {}) => (await adminCourses(sari, list, asked)).courses.map((course) => course.title);
   const day = (number: number) => new Date(2026, 0, number);
@@ -162,6 +111,57 @@ describe("adminCourses", () => {
         expect(await adminCourses(sari, list, { search, order, steps: 9 })).toEqual({ courses: [], found: 0, total: 0, steps: 1 });
       }
     }
+  });
+
+  test("only published ones, the newest first, with who wrote them", async () => {
+    const old = await seed({ title: "Old", publishedAt: new Date("2025-01-01") });
+    const first = await seed({ title: "Same day" });
+    const second = await seed({ title: "Same day, made later" });
+    await seed({ title: "Draft", status: "draft", publishedAt: null });
+    await seed({ title: "Unpublished", status: "unpublished" });
+    await seed(takenOff);
+    expect(await adminCourses(sari, "published")).toEqual({
+      courses: [second, first, old].map(({ id }, i) => ({ id, title: ["Same day, made later", "Same day", "Old"][i], author: "Ana", ...shownWith, publishedAt: i < 2 ? new Date("2026-01-01") : new Date("2025-01-01"), takenOffAt: null })),
+      found: 3,
+      total: 3,
+      steps: 1,
+    });
+  });
+
+  test("a search looks in the title and the author's name, for every word", async () => {
+    await seed({ title: "Git for all", authorName: "Rina" });
+    await seed({ title: "CSS 100%", authorName: "Budi Git" });
+    await seed({ title: "Git draft", status: "draft", publishedAt: null });
+    const titles = async (search: string) => (await found("published", { search })).sort();
+    expect(await titles("git")).toEqual(["CSS 100%", "Git for all"]);
+    expect(await titles("RINA git")).toEqual(["Git for all"]);
+    expect(await titles("%")).toEqual(["CSS 100%"]);
+    expect(await titles("nobody")).toEqual([]);
+  });
+
+  test("the list of the ones taken off has them, the last one first", async () => {
+    await seed();
+    await seed({ status: "unpublished" });
+    const early = await seed({ title: "Early", ...takenOff, takenOffAt: new Date("2026-02-01"), updatedAt: new Date("2026-01-15") });
+    const late = await seed({ title: "Late", ...takenOff, takenOffAt: new Date("2026-03-01"), updatedAt: new Date("2026-03-02") });
+    expect(await adminCourses(sari, "taken-off")).toEqual({
+      courses: [
+        { id: late.id, title: "Late", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-03-01") },
+        { id: early.id, title: "Early", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-02-01") },
+      ],
+      found: 2,
+      total: 2,
+      steps: 1,
+    });
+  });
+
+  test("the list of the ones taken off shows 20 more with each step, and each course once", async () => {
+    // All at the same moment, so only their numbers tell them apart.
+    await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Off ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", ...takenOff })));
+    await seed();
+    expect(await found("taken-off", { steps: 3 })).toEqual(Array.from({ length: 41 }, (_, i) => `Off ${41 - i}`));
+    expect(await adminCourses(sari, "taken-off", { steps: 9 })).toMatchObject({ found: 41, total: 41, steps: 3 });
+    expect(await adminCourses(sari, "published")).toMatchObject({ found: 1, steps: 1 });
   });
 
   test("the search looks in both lists, and each row has its topic and cover", async () => {
@@ -205,6 +205,8 @@ describe("adminCourses", () => {
   });
 
   test("20 more with each step, and never more steps than there are", async () => {
+    expect(coursesPerAdminPage).toBe(20);
+    expect(await adminCourses(sari, "published")).toEqual({ courses: [], found: 0, total: 0, steps: 1 });
     await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Course ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", status: "published" as const, publishedAt: day(i + 1) })));
     const at = async (steps: number) => {
       const answer = await adminCourses(sari, "published", { steps });
@@ -248,32 +250,6 @@ describe("taking off and allowing again", () => {
 
   test("the database refuses a course that is both published and taken off", async () => {
     await expect(seed({ status: "published", takenOffAt: new Date() })).rejects.toThrow();
-  });
-
-  test("the list has the ones taken off, the last one first", async () => {
-    await seed();
-    await seed({ status: "unpublished" });
-    const early = await seed({ title: "Early", ...takenOff, takenOffAt: new Date("2026-02-01"), updatedAt: new Date("2026-01-15") });
-    const late = await seed({ title: "Late", ...takenOff, takenOffAt: new Date("2026-03-01"), updatedAt: new Date("2026-03-02") });
-    expect(await takenOffCourses(sari)).toEqual({
-      courses: [
-        { id: late.id, title: "Late", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-03-01") },
-        { id: early.id, title: "Early", author: "Ana", ...shownWith, publishedAt: new Date("2026-01-01"), takenOffAt: new Date("2026-02-01") },
-      ],
-      page: 1,
-      pageCount: 1,
-    });
-  });
-
-  test("the list has pages of its own, and each course is on one of them", async () => {
-    // All at the same moment, so only their numbers tell them apart.
-    await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Off ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", ...takenOff })));
-    await seed();
-    const titles = [];
-    for (const page of [1, 2, 3]) titles.push(...(await takenOffCourses(sari, page)).courses.map(({ title }) => title));
-    expect(titles).toEqual(Array.from({ length: 41 }, (_, i) => `Off ${41 - i}`));
-    expect(await takenOffCourses(sari, 9)).toMatchObject({ page: 3, pageCount: 3 });
-    expect(await newestCourses(sari)).toMatchObject({ page: 1, pageCount: 1 });
   });
 
   // Spec §7, case 17, and a review: what its author changed since then was saved by itself, and nobody has read it.

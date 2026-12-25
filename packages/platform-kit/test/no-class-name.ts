@@ -10,6 +10,7 @@ type Parts =
   & typeof import("../src/parts/course-layout")
   & typeof import("../src/parts/answer")
   & typeof import("../src/parts/back-button")
+  & typeof import("../src/parts/admin-find")
   & typeof import("../src/parts/avatar")
   & typeof import("../src/parts/filter-bar")
   & typeof import("../src/parts/front-table")

@@ -87,6 +87,7 @@ import { Textarea } from "#parts/textarea";
 import { Toaster, useToast } from "#parts/toast";
 import { Video } from "#parts/video";
 import { AdminDesk, DeskSection } from "#parts/admin-desk";
+import { AdminFind } from "#parts/admin-find";
 import { AnswerLine, Answers, useAnswer } from "#parts/answer-line";
 import { CourseRows } from "#parts/course-rows";
 import { Moving } from "#parts/moving";
@@ -343,6 +344,11 @@ export const previews: Record<string, ComponentType> = {
       </DeskSection>
     );
     return <AdminDesk title="Admin" jumpLabel={named("On this page")} jump={[{ href: HERE, label: named("Published"), count: 1 }]} first={list("published", "Published courses")} second={list("off", "Taken off by an admin")} third={list("topics", "Topics")} />;
+  },
+
+  "admin-find": () => {
+    const named = useNamed();
+    return <AdminFind action={HERE} label={named("Search the courses below")} placeholder="Search title or author" orderLabel={named("Order of the courses")} search="" order="newest" orders={[{ value: "newest", label: "Newest first" }, { value: "title", label: "Title, A to Z" }]} onAsk={() => {}} />;
   },
 
   "answer-line": () => (

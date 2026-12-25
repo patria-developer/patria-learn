@@ -27,7 +27,7 @@ const matching = (list: AdminList, search: string) =>
   and(lists[list].which, ...wordsOf(search).map((word) => or(has(searchable(sql`${courses.title}`), word), has(searchable(sql`${courses.authorName}`), word))))!;
 
 /** Some rows of a list. Courses with the same title or author are the newest first. */
-function rows(list: AdminList, search: string, order: AdminOrder, limit: number, offset = 0) {
+function rows(list: AdminList, search: string, order: AdminOrder, limit: number) {
   const title = byName(searchable(sql`${courses.title}`));
   const first = order === "title" ? [title] : order === "author" ? [byName(searchable(sql`${courses.authorName}`)), title] : [];
   return db()
@@ -46,8 +46,7 @@ function rows(list: AdminList, search: string, order: AdminOrder, limit: number,
     .innerJoin(topics, eq(topics.id, courses.topicId))
     .where(matching(list, search))
     .orderBy(...first, desc(lists[list].when), desc(courses.id))
-    .limit(limit)
-    .offset(offset);
+    .limit(limit);
 }
 
 /**
@@ -60,28 +59,6 @@ export async function adminCourses(member: Member | undefined, list: AdminList, 
   const [found, total] = await Promise.all([howMany(matching(list, search)), howMany(lists[list].which)]);
   const shown = within(steps, found);
   return { courses: await rows(list, search, order, shown * coursesPerAdminPage), found, total, steps: shown };
-}
-
-/** Published courses with these words in the title or the author's name, the newest first. A page past the end shows the last one. */
-export async function newestCourses(member: Member | undefined, page = 1, search = "") {
-  adminOnly(member);
-  const at = await pageOf(matching("published", search), page);
-  const list = await rows("published", search, "newest", coursesPerAdminPage, (at.page - 1) * coursesPerAdminPage);
-  return { courses: list, ...at };
-}
-
-/** The courses an admin took off, the last one first. */
-export async function takenOffCourses(member: Member | undefined, page = 1) {
-  adminOnly(member);
-  const at = await pageOf(lists["taken-off"].which, page);
-  const list = await rows("taken-off", "", "newest", coursesPerAdminPage, (at.page - 1) * coursesPerAdminPage);
-  return { courses: list, ...at };
-}
-
-/** Which page of these courses to show, and how many there are. For a page that isn't there: the closest one. */
-async function pageOf(which: SQL, asked: number) {
-  const total = await howMany(which);
-  return { page: within(asked, total), pageCount: pagesFor(total) };
 }
 
 const howMany = async (which: SQL) => (await db().select({ total: count() }).from(courses).where(which))[0]!.total;

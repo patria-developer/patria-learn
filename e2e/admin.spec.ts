@@ -40,7 +40,7 @@ test("a member who isn't an admin is refused, and nobody signed in is asked to",
 
 test("an admin finds a published course by its title or its author", async ({ page }) => {
   await signIn(page, "Admin Sari", "/admin");
-  const box = page.getByRole("searchbox", { name: "Search title or author" });
+  const box = page.getByRole("searchbox", { name: "Search the courses below by title or author" });
   await box.fill("rina grid");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/admin\?q=rina(\+|%20)grid$/);
@@ -53,9 +53,16 @@ test("an admin finds a published course by its title or its author", async ({ pa
   await expect(page.getByRole("heading", { name: "No published course matches “zzzz”" })).toBeVisible();
   await page.getByRole("link", { name: "Clear search" }).click();
   await expect(item(page, "Published courses", course)).toBeVisible();
-  // Another page keeps the words.
+  // "Show more" keeps the words, and the cursor goes to the first course it added.
   await page.goto("/admin?q=e");
-  await expect(page.getByRole("navigation", { name: "Pages of the published courses" }).getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/admin?q=e&page=2");
+  const rows = page.getByRole("list", { name: "Published courses" }).getByRole("listitem");
+  await expect(rows).toHaveCount(20);
+  const showMore = page.getByRole("link", { name: /^Show \d+ more$/ }).first();
+  await expect(showMore).toHaveAttribute("href", "/admin?q=e&more=2");
+  await showMore.press("Enter");
+  await expect(page).toHaveURL(/\/admin\?q=e&more=2$/);
+  await expect.poll(() => rows.count()).toBeGreaterThan(20);
+  await expect(rows.nth(20).getByRole("link")).toBeFocused();
 });
 
 test("nobody, a member and another site change nothing through /api/admin", async ({ page, browser, baseURL, request }) => {
@@ -244,29 +251,57 @@ test("by keyboard, the focus goes to the answer about the course", async ({ page
   await expect(page.getByRole("main")).toContainText("Anyone can read it.");
 });
 
-test("a long list of courses that were taken off has pages, and turning one leaves the other list where it is", async ({ page }) => {
+test("a long list of courses that were taken off is read 20 more at a time, and leaves the other list as it is", async ({ page }) => {
   const run = (text: string) => sql(inTestStack ? testStack : devStack, version, text);
   run(`INSERT INTO courses (title, level, topic_id, author_name, status, taken_off_at) SELECT 'Many taken off ' || n, 'Beginner', (SELECT min(id) FROM topics), 'Ana', 'unpublished', now() + n * interval '1 minute' FROM generate_series(1, 41) n`);
   try {
-    await signIn(page, "Admin Sari", "/admin?page=1");
-    const titles = () => page.getByRole("list", { name: "Taken off by an admin", exact: true }).getByRole("heading").allTextContents();
-    const newest = () => page.getByRole("list", { name: "Published courses", exact: true }).getByRole("heading").allTextContents();
-    const before = await newest();
+    await signIn(page, "Admin Sari", "/admin");
+    const list = page.getByRole("list", { name: "Taken off by an admin", exact: true });
+    const titles = () => list.getByRole("heading").allTextContents();
+    const published = () => page.getByRole("list", { name: "Published courses", exact: true }).getByRole("heading").allTextContents();
+    const before = await published();
     expect(await titles()).toEqual(Array.from({ length: 20 }, (_, index) => `Many taken off ${41 - index}`));
-    await page.getByRole("navigation", { name: "Pages of courses that were taken off" }).getByRole("link", { name: "Page 3" }).click();
-    await expect(page).toHaveURL(/\/admin\?off=3#taken-off$/);
-    await expect.poll(async () => (await titles())[0]).toBe("Many taken off 1");
-    expect(await newest()).toEqual(before);
-    await expect(page.getByRole("heading", { name: "Taken off by an admin" })).toBeInViewport();
+    const more = page.locator("#taken-off").getByRole("link", { name: /^Show \d+ more$/ });
+    await more.click();
+    await expect(page).toHaveURL(/\/admin\?off=2$/);
+    await expect(list.getByRole("listitem")).toHaveCount(40);
+    await more.click();
+    await expect(page).toHaveURL(/\/admin\?off=3$/);
+    await expect.poll(titles).toContain("Many taken off 1");
+    await expect(more).toHaveCount(0);
+    expect(await published()).toEqual(before);
     await isSound(page, errors);
-    // Searching the newest courses, and clearing that, leaves this list where it is too.
-    await page.getByRole("searchbox", { name: "Search title or author" }).fill("zzzz");
-    await page.getByRole("searchbox", { name: "Search title or author" }).press("Enter");
-    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ off: "3", q: "zzzz" });
+    // The search is in both lists, and starts them from their first 20.
+    await page.getByRole("searchbox", { name: "Search the courses below by title or author" }).fill("many off 7");
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ q: "many off 7" });
+    await expect.poll(titles).toEqual(["Many taken off 37", "Many taken off 27", "Many taken off 17", "Many taken off 7"]);
     await page.getByRole("link", { name: "Clear search" }).click();
-    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ off: "3" });
-    expect((await titles())[0]).toBe("Many taken off 1");
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(list.getByRole("listitem")).toHaveCount(20);
   } finally {
     run("DELETE FROM courses WHERE title LIKE 'Many taken off %'");
   }
+});
+
+test("the lists are put in order, and without the page's script search, order and more still work", async ({ page, browser, baseURL }) => {
+  await signIn(page, "Admin Sari", "/admin");
+  const titles = (on: typeof page) => on.getByRole("list", { name: "Published courses" }).getByRole("heading").allTextContents();
+  const newest = await titles(page);
+  await page.getByRole("combobox", { name: "Order of the courses" }).selectOption("title");
+  await expect(page).toHaveURL(/\/admin\?sort=title$/);
+  await expect.poll(() => titles(page)).not.toEqual(newest);
+  const byTitle = await titles(page);
+  expect(byTitle).toEqual([...byTitle].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
+
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, storageState: await page.context().storageState() });
+  const plain = await context.newPage();
+  await plain.goto("/admin");
+  await plain.getByRole("searchbox", { name: "Search the courses below by title or author" }).fill("e");
+  await plain.getByRole("combobox", { name: "Order of the courses" }).selectOption("title");
+  await plain.getByRole("search", { name: "Search the courses below by title or author" }).getByRole("button", { name: "Show" }).click();
+  await expect(plain).toHaveURL(/\/admin\?q=e&sort=title$/);
+  await plain.getByRole("link", { name: /^Show \d+ more$/ }).first().click();
+  await expect(plain).toHaveURL(/\/admin\?q=e&sort=title&more=2$/);
+  expect((await titles(plain)).length).toBeGreaterThan(20);
+  await context.close();
 });
