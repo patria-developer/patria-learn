@@ -1,0 +1,110 @@
+# The Release button: makes a version on GitHub with `bun run cut`, the same command as on a PC.
+# It tests main, builds the image, clicks through it, moves the notes to docs/changes.md and sets the tag.
+# Nothing goes online: that is `bun run release <version>`, from a PC.
+#
+# Without "for real" everything runs and nothing is kept: no commit, no tag, no image. A pull request that
+# changes this file runs it that way too.
+#
+# For real, it needs two things in the repository's settings:
+#   - the variable RELEASE_BY: the GitHub names of who may make a version, with spaces between them;
+#   - the secret RELEASE_TOKEN: a token of an admin that may write to this repository. main only takes pull
+#     requests, and the version's commit is the one exception.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "patch, minor or major, or a number such as 0.1.0"
+        default: patch
+        required: true
+      for_real:
+        description: "Make the version for real. Without this, everything runs and nothing is kept."
+        type: boolean
+        default: false
+  pull_request:
+    paths: [.github/workflows/release.yml]
+# Two versions at once would both count up from the same one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+permissions:
+  contents: write
+  packages: write
+env:
+  WANTED: ${{ inputs.version || 'patch' }}
+  FOR_REAL: ${{ github.event_name == 'workflow_dispatch' && inputs.for_real }}
+jobs:
+  cut:
+    name: Make a version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: May this be made for real?
+        if: env.FOR_REAL == 'true'
+        env:
+          RELEASE_BY: ${{ vars.RELEASE_BY }}
+          HAS_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+        run: |
+          [[ $GITHUB_REF == refs/heads/main ]] || { echo "::error::A version is made from main, not from $GITHUB_REF_NAME."; exit 1; }
+          [[ " $RELEASE_BY " == *" $GITHUB_ACTOR "* ]] || { echo "::error::$GITHUB_ACTOR isn't in the variable RELEASE_BY, so may not make a version."; exit 1; }
+          [[ $HAS_TOKEN == true ]] || { echo "::error::The secret RELEASE_TOKEN is missing. Without it the version's commit can't reach main."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # All commits and all tags: the next number counts up from the newest tag.
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - name: A browser
+        run: bunx playwright install chromium --only-shell --with-deps
+      - name: Make the version
+        id: cut
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun run cut "$WANTED"
+          tag=$(git describe --tags --exact-match HEAD)
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - name: Keep what the click-through tests saw when they fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 7
+      - name: Nothing is kept
+        if: env.FOR_REAL != 'true'
+        env:
+          VERSION: ${{ steps.cut.outputs.version }}
+        run: |
+          echo "Version $VERSION could be made: it passed everything. Nothing was kept, because this wasn't for real." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the image
+        if: env.FOR_REAL == 'true'
+        env:
+          VERSION: ${{ steps.cut.outputs.version }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION"
+          echo "${{ github.token }}" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "patria-learn:$VERSION" "$image"
+          docker push --quiet "$image"
+      - name: Send the commit and the tag to main
+        if: env.FOR_REAL == 'true'
+        env:
+          VERSION: ${{ steps.cut.outputs.version }}
+        # Both or neither. When main got a commit meanwhile this fails: press the button again.
+        run: git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"
+      - name: Say so on GitHub
+        if: env.FOR_REAL == 'true'
+        env:
+          VERSION: ${{ steps.cut.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v title="## $VERSION" 'index($0, title) == 1 { on = 1; next } /^## / { on = 0 } on' docs/changes.md > notes.md
+          gh release create "v$VERSION" --title "Version $VERSION" --notes-file notes.md --verify-tag
+          echo "Version $VERSION is made. Nothing went online. To put it online, on a PC: git pull, then bun run release $VERSION" | tee -a "$GITHUB_STEP_SUMMARY"

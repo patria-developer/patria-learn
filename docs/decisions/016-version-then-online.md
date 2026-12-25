@@ -16,4 +16,6 @@
 - `bun run release <version> --build-here` is the exception: it builds the image on the PC from the version's tag. That is the same source, but not the build that was tested. A release never does this by itself: when the image can't be fetched, it stops.
 - A version can be skipped: the server can go from 0.1.0 to 0.3.0. The migration check compares each version with the one made before it ([decision 6](006-releases-only-add.md)). After such a jump, going back lands on a version the newest migrations were never checked against. Before a migration removes something with `-- safe because:`, think of every older version that may still be online.
 - A version that turns out bad is not taken back out of Git. Make the next one.
+- GitHub can make a version too: the Release button runs the same `bun run cut` on main ([the workflow](../../.github/workflows/release.yml)). For real it keeps the image at `ghcr.io`, sends the version's commit and tag to main and lists the version under Releases. Otherwise it runs everything and keeps nothing.
+- `main` only takes pull requests, and the version's commit is the one exception. It changes nothing but `docs/`, and it exists only after everything passed. So the button needs the token of an admin, and a list of who may press it for real.
 - The first version is 0.1.0.
