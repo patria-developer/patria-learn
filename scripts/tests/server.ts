@@ -13,9 +13,9 @@
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { docker, guest, inside, load, logFile, run, site, until, type Options } from "./test-server/rig";
-import * as rig from "./test-server/rig";
-import { root } from "./lib/stack";
+import { docker, guest, inside, load, logFile, run, site, until, type Options } from "./server-rig/rig";
+import * as rig from "./server-rig/rig";
+import { root } from "../lib/stack";
 
 const args = process.argv.slice(2);
 const keep = args.includes("--keep");

@@ -3,7 +3,7 @@
  * With a version it tests that image. Without one it builds the folder as it is now.
  */
 import { spawnSync } from "node:child_process";
-import { buildFromFolder, compose, ensureSettings, root, start, testStack } from "./lib/stack";
+import { buildFromFolder, compose, ensureSettings, root, start, testStack } from "../lib/stack";
 
 const version = process.argv[2] ?? "test";
 let status = 1;

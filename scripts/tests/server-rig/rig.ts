@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { root } from "../lib/stack";
+import { root } from "../../lib/stack";
 
 const id = randomBytes(3).toString("hex");
 export const project = `patria-learn-server-test-${id}`;

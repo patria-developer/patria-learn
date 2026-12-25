@@ -5,7 +5,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildFromFolder, ensureSettings, linux, root, type Stack } from "./lib/stack";
+import { buildFromFolder, ensureSettings, linux, root, type Stack } from "../lib/stack";
 
 const wanted = process.argv[2];
 const port = 4400 + Math.max(0, ["first", "migrations", "checks", "broken", "cutoff", "back", "server"].indexOf(wanted ?? ""));

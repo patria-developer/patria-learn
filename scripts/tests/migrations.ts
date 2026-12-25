@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
-import { ensureSettings, linux, root, testStack } from "./lib/stack";
+import { ensureSettings, linux, root, testStack } from "../lib/stack";
 
 const container = `patria-learn-migrations-${process.pid}`;
 const web = join(root, "packages/web");

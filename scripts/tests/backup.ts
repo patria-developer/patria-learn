@@ -5,14 +5,14 @@
  * Two groups run at a time. PATRIA_BACKUP_IMAGE=patria-learn:test starts from that image instead of building one.
  *
  *   bun run test:backup                        everything
- *   bun scripts/test-backup.ts versions        only makes the two versions, which the next two lines need
+ *   bun scripts/tests/backup.ts versions        only makes the two versions, which the next two lines need
  *   bun run test:backup outside                one group, once the versions are made
  *   bun run test:backup outside --break cut    with a check broken on purpose (may be repeated): the group has to fail
  */
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildFromFolder, ensureSettings, linux, root, type Stack } from "./lib/stack";
+import { buildFromFolder, ensureSettings, linux, root, type Stack } from "../lib/stack";
 
 const argv = process.argv.slice(2);
 const broken = argv.flatMap((word, at) => (argv[at - 1] === "--break" ? [word] : []));
