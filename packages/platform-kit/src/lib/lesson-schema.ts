@@ -29,6 +29,8 @@ function image({ imageSrc, imageView }: SchemaOptions) {
     addAttributes: () => ({
       id: { default: null, parseHTML: (element) => element.getAttribute("data-lesson-image"), renderHTML: () => ({}) },
       alt: { default: "", parseHTML: (element) => element.getAttribute("alt") ?? "" },
+      // Under the picture, for every reader. Copied along with the picture.
+      caption: { default: "", parseHTML: (element) => element.getAttribute("data-caption") ?? "", renderHTML: (attributes) => (attributes.caption ? { "data-caption": attributes.caption } : {}) },
       width: { default: null, parseHTML: (element) => number(element.getAttribute("width")) },
       height: { default: null, parseHTML: (element) => number(element.getAttribute("height")) },
     }),

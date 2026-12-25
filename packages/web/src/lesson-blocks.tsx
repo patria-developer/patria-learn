@@ -14,7 +14,7 @@ import { Video } from "@patria/platform-kit/parts/video";
 import { Fragment, type ReactNode } from "react";
 import { imagePath } from "./address";
 import { misleads } from "./link-words";
-import { everything, inside, isImageId, isNode, isVideoId, isVisible, safeLink, type LessonNode as Node } from "./lesson-json";
+import { captionOf, everything, inside, isImageId, isNode, isVideoId, isVisible, safeLink, type LessonNode as Node } from "./lesson-json";
 
 /** No real lesson nests this far. Deeper down only the text is shown, so rendering never runs out of stack. */
 const deepest = 100;
@@ -125,10 +125,10 @@ function Block({ node, depth }: { node: Node; depth: number }): ReactNode {
     case "callout":
       return <Callout>{inline(children, depth)}</Callout>;
     case "image": {
-      const { id, alt, width, height } = node.attrs ?? {};
+      const { id, alt, caption, width, height } = node.attrs ?? {};
       if (!isImageId(id)) break;
       const size = (value: unknown) => (Number.isInteger(value) && (value as number) > 0 ? (value as number) : undefined);
-      return <LessonImage src={imagePath(id)} alt={typeof alt === "string" ? alt : ""} width={size(width)} height={size(height)} />;
+      return <LessonImage src={imagePath(id)} alt={typeof alt === "string" ? alt : ""} caption={captionOf(caption)} width={size(width)} height={size(height)} />;
     }
     case "youtube": {
       const videoId = node.attrs?.videoId;

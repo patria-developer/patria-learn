@@ -33,6 +33,9 @@ test("every block and mark of the editor passes unchanged", () => {
     node("callout", text("Watch out")),
     image(),
     image({ alt: "" }),
+    image({ caption: "A cat on a roof" }),
+    image({ alt: "", caption: "قطة على السطح" }),
+    image({ caption: "" }),
     video(),
   );
   expect(kept(sent(body))).toEqual(body);
@@ -173,6 +176,36 @@ describe("only what is needed is kept", () => {
   test("a text with no letters left is dropped, since the editor can't open one", () => {
     expect(kept(doc(p(text(""), text("\0"), { type: "text" }, { type: "text", text: 5 }, text("x"), text("\ud800"))))).toEqual(doc(p(text("x"))));
     expect(storable(doc(p(text("\0"))))).toEqual({ body: doc(p()), empty: true, images: [] });
+  });
+});
+
+describe("a picture's caption", () => {
+  const captionAfter = (caption: unknown) => (kept(doc(image({ caption }))) as { content: { attrs: Record<string, unknown> }[] }).content[0]!.attrs;
+
+  test("an old lesson, without one, is stored as it is", () => {
+    expect(captionAfter(undefined)).not.toHaveProperty("caption");
+    expect(kept(sent(doc(image())))).toEqual(doc(image()));
+  });
+
+  test.each([null, 3, true, ["a"], { toString: 1 }])("%j is left out, and the picture stays", (caption) => {
+    expect(captionAfter(caption)).toEqual({ id, alt: "A cat", width: 800, height: 600 });
+  });
+
+  test.each([
+    ["  A cat \n\r\t on\u2028a\u0007roof ", "A cat on a roof"],
+    ["a\0b\ud83d😀", "ab😀"],
+    [" \n\u200b ", ""],
+    ["<script>alert(1)</script>", "<script>alert(1)</script>"],
+  ])("%j is stored as %j", (caption, stored) => {
+    expect(captionAfter(caption).caption).toBe(stored);
+  });
+
+  test("500 letters fit, and what is over is cut off without leaving half an emoji", () => {
+    expect(limits.caption).toBe(500);
+    expect(captionAfter("x".repeat(500)).caption).toBe("x".repeat(500));
+    expect(captionAfter("x".repeat(150_000)).caption).toBe("x".repeat(500));
+    expect(captionAfter(`${"x".repeat(499)}😀`).caption).toBe("x".repeat(499));
+    expect(captionAfter(`${"x".repeat(499)} y`).caption).toBe("x".repeat(499));
   });
 });
 

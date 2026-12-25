@@ -149,6 +149,7 @@ export function LessonForm({ memberId, course, lesson, eyebrow, chapter, previou
           safeLink={safeLink}
           namesAnotherSite={misleads}
           videoIdFrom={videoIdFrom}
+          maxCaption={limits.caption}
           onCantEdit={onCantEdit}
         />
         <FormBar>

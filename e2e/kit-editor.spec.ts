@@ -318,11 +318,12 @@ test("a click beside the link, video or picture dialog keeps it", async ({ page 
       await page.getByRole("menuitem", { name: item }).click();
     } else await preview.getByRole("button", { name: "Link", exact: true }).click();
     const dialog = page.getByRole("dialog", { name });
-    await dialog.getByRole("textbox").fill("half typed");
+    await expect(dialog.getByRole("textbox").first()).toBeVisible();
+    await dialog.getByRole("textbox").first().fill("half typed");
     await page.mouse.click(5, 5);
     // Longer than it takes to close.
     await page.waitForTimeout(400);
-    await expect(dialog.getByRole("textbox")).toHaveValue("half typed");
+    await expect(dialog.getByRole("textbox").first()).toHaveValue("half typed");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   }
@@ -354,6 +355,29 @@ test("a paste from another app with the same kind of editor is tidied, our own c
   await expect(editor.getByRole("img", { name: "A branch" })).toBeVisible();
   await expect(editor.locator("iframe")).toHaveCount(1);
   await expect(preview.getByText("was left out")).toHaveCount(0);
+});
+
+test("a picture's caption is shown, changed in its dialog, and copied with the picture", async ({ page }) => {
+  const { preview, editor } = await openEditor(page);
+  await emptyTheEditor(editor);
+  await paste(editor, { html: '<img data-lesson-image="0123456789abcdef0123456789abcdef" alt="A branch" data-caption="Before">' });
+  const caption = editor.locator("figcaption");
+  await expect(caption).toHaveText("Before");
+
+  await editor.getByRole("img", { name: "A branch" }).click();
+  await preview.getByRole("button", { name: "Description and caption" }).click();
+  const dialog = page.getByRole("dialog", { name: "Change the description and caption" });
+  await expect(dialog.getByRole("textbox", { name: "Caption" })).toHaveValue("Before");
+  await dialog.getByRole("textbox", { name: "Caption" }).fill("  Two   branches ");
+  await dialog.getByRole("button", { name: "Change picture" }).click();
+  await expect(caption).toHaveText("Two branches");
+
+  const copied = await editor.evaluate((element) => {
+    const clipboardData = new DataTransfer();
+    element.dispatchEvent(new ClipboardEvent("copy", { clipboardData, bubbles: true, cancelable: true }));
+    return clipboardData.getData("text/html");
+  });
+  expect(copied).toContain('data-caption="Two branches"');
 });
 
 test("of several pictures at once, the first is taken and the author is told", async ({ page }) => {

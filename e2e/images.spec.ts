@@ -48,12 +48,25 @@ test("a picture goes from the editor to a reader, and is gone for readers once t
   expect(file.length).toBeGreaterThan(2_000_000);
   await dialog.getByLabel("Picture file").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: file });
   await dialog.getByRole("textbox", { name: "Describe the picture" }).fill("Colored noise");
+  await dialog.getByRole("textbox", { name: "Caption" }).fill("Noise in many colors");
   await dialog.getByRole("button", { name: "Add picture" }).click();
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
   const inEditor = page.getByRole("img", { name: "Colored noise" });
   await expect(inEditor).toBeVisible();
   await expect.poll(() => run(`SELECT images[1] FROM lessons WHERE id = ${lesson}`), { timeout: 20_000 }).toMatch(/^[0-9a-f]{32}$/);
   const picture = `/images/${run(`SELECT images[1] FROM lessons WHERE id = ${lesson}`)}`;
+  const caption = () => run(`SELECT body->'content'->0->'attrs'->>'caption' FROM lessons WHERE id = ${lesson}`);
+  await expect.poll(caption).toBe("Noise in many colors");
+
+  // The dialog shows the caption that is there, and changes it.
+  await page.reload();
+  await inEditor.click();
+  await page.getByRole("button", { name: "Description and caption" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Caption" })).toHaveValue("Noise in many colors");
+  await dialog.getByRole("textbox", { name: "Caption" }).fill("ضوضاء ملونة");
+  await dialog.getByRole("button", { name: "Change picture" }).click();
+  await expect(page.locator("figcaption")).toHaveText("ضوضاء ملونة");
+  await expect.poll(caption, { timeout: 20_000 }).toBe("ضوضاء ملونة");
 
   // A draft's picture is for its author alone.
   const context = await browser.newContext({ baseURL });
@@ -68,6 +81,9 @@ test("a picture goes from the editor to a reader, and is gone for readers once t
   await visitor.goto(`/courses/${course}/${lesson}`);
   const shown = visitor.getByRole("img", { name: "Colored noise" });
   await expect(shown).toBeVisible();
+  const under = visitor.locator("figure figcaption");
+  await expect(under).toHaveText("ضوضاء ملونة");
+  expect(await under.evaluate((line) => getComputedStyle(line).direction)).toBe("rtl");
   await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(1000);
   await isSound(visitor, []);
   const read = await context.request.get(picture);

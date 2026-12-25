@@ -1,6 +1,6 @@
 "use client";
 
-/** What the lesson editor asks for: a link, a video, a picture and its description. */
+/** What the lesson editor asks for: a link, a video, a picture and its words. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "#parts/button";
 import { Field } from "#parts/field";
@@ -102,21 +102,24 @@ export type ImageFormProps = {
   file?: File;
   /** Something the author should know about what was dropped or pasted. */
   note?: string;
-  /** The description of the picture that is being changed. There's no file to pick then. */
-  editing?: { alt: string };
+  /** The words of the picture that is being changed. There's no file to pick then. */
+  editing?: { alt: string; caption: string };
+  /** The most letters a caption can have. */
+  maxCaption: number;
   onUpload: (file: File) => Promise<UploadedImage | { problem: string }>;
   /** False once the dialog was closed, so a picture that arrives later goes nowhere. */
   stillOpen: () => boolean;
-  onDone: (alt: string, image?: UploadedImage) => void;
+  onDone: (alt: string, caption: string, image?: UploadedImage) => void;
   onCancel: () => void;
 };
 
 const needed = 'Describe the picture, or tick "Only decoration".';
 
-export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onDone, onCancel }: ImageFormProps) {
+export function ImageForm({ file: given, note, editing, maxCaption, onUpload, stillOpen, onDone, onCancel }: ImageFormProps) {
   const [file, setFile] = useState(given);
   const [alt, setAlt] = useState(editing?.alt ?? "");
   const [decoration, setDecoration] = useState(editing ? editing.alt === "" : false);
+  const [caption, setCaption] = useState(editing?.caption ?? "");
   const [missing, setMissing] = useState<{ file?: boolean; alt?: boolean }>({});
   const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -136,7 +139,8 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
     setMissing(without);
     if (without.file || without.alt) return;
     const words = decoration ? "" : alt.trim();
-    if (editing) return onDone(words);
+    const line = caption.replace(/\s+/g, " ").trim();
+    if (editing) return onDone(words, line);
     setUploading(true);
     setProblem(undefined);
     let answer: UploadedImage | { problem: string };
@@ -148,7 +152,7 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
     if (!stillOpen()) return;
     setUploading(false);
     if ("problem" in answer) setProblem(answer.problem);
-    else onDone(words, answer);
+    else onDone(words, line, answer);
   }
 
   return (
@@ -193,9 +197,12 @@ export function ImageForm({ file: given, note, editing, onUpload, stillOpen, onD
         />
         Only decoration
       </label>
+      <Field label="Caption" help="Optional. Shown under the picture, to everyone.">
+        <Input autoComplete="off" value={caption} onValueChange={setCaption} maxLength={maxCaption} />
+      </Field>
       <p role="status" className="text-ui font-semibold empty:hidden">{uploading ? "Uploading the picture…" : ""}</p>
       {problem && <p role="alert" className="text-ui font-semibold text-destructive">{problem}</p>}
-      <Buttons onCancel={onCancel} confirm={editing ? "Save description" : "Add picture"} busy={uploading} />
+      <Buttons onCancel={onCancel} confirm={editing ? "Change picture" : "Add picture"} busy={uploading} />
     </Form>
   );
 }

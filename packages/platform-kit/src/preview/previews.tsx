@@ -239,6 +239,7 @@ function EditorPreview() {
         imageSrc={() => PICTURE}
         safeLink={(address) => (/^(https?:\/\/|mailto:)\S+$/.test(address) ? address : undefined)}
         namesAnotherSite={(words, href) => words.includes("example.com") && !href.includes("example.com")}
+        maxCaption={500}
         videoIdFrom={(address) => /^https:\/\/(?:youtu\.be\/|www\.youtube\.com\/watch\?v=)([\w-]{11})$/.exec(address)?.[1]}
       />
     </Suspense>
@@ -259,6 +260,8 @@ export const previews: Record<string, ComponentType> = {
   "lesson-image": () => (
     <Stack>
       <LessonImage src={PICTURE} alt="The outline of a person" width={40} height={40} />
+      <LessonImage src={PICTURE} alt="The outline of a person" caption="A caption is for every reader. A long one wraps, and is never wider than the text of the lesson around the picture." width={40} height={40} />
+      <LessonImage src={PICTURE} alt="The outline of a person" caption="صورة لشخص، مع شرح تحتها." width={40} height={40} />
       <LessonImage src="data:image/png;base64,AAAA" alt="A diagram of two branches" />
     </Stack>
   ),

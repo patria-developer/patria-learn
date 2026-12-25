@@ -26,7 +26,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The list stays in view, scrolls by itself and opens at the current lesson. |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
-| A picture or a YouTube video inside a lesson | `LessonImage`, `Video` |
+| A picture or a YouTube video inside a lesson | `LessonImage` (give it `caption` for a line under the picture that everyone reads), `Video` |
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get |
 | Something about the page itself, such as "This course is a draft" | `Alert` |
 | Nothing here, an error, not allowed, or not found | `StateMessage` |

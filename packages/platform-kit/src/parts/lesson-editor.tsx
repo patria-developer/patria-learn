@@ -50,6 +50,8 @@ export type LessonEditorProps = {
    * without the link, and the author is told so. Without it, nothing is said.
    */
   namesAnotherSite?: (words: string, href: string) => boolean;
+  /** The most letters a picture's caption can have. */
+  maxCaption: number;
   /** The video in a YouTube address, or undefined. */
   videoIdFrom: (address: string) => string | undefined;
   /** The lesson has something this editor doesn't know. It shows read-only, and onChange is never called. */
@@ -134,10 +136,10 @@ function Atom({ editor, selected, getPos, deleteNode, children, more }: ReactNod
 
 function ImageView(props: ReactNodeViewProps) {
   const { imageSrc, describe } = useContext(Around);
-  const { id, alt, width, height } = props.node.attrs;
+  const { id, alt, caption, width, height } = props.node.attrs;
   return (
-    <Atom {...props} more={<Button size="sm" onClick={() => describe(props.getPos()!)}>Change description</Button>}>
-      <LessonImage src={imageSrc(String(id))} alt={String(alt ?? "")} width={width ?? undefined} height={height ?? undefined} />
+    <Atom {...props} more={<Button size="sm" onClick={() => describe(props.getPos()!)}>Description and caption</Button>}>
+      <LessonImage src={imageSrc(String(id))} alt={String(alt ?? "")} caption={String(caption ?? "")} width={width ?? undefined} height={height ?? undefined} />
     </Atom>
   );
 }
@@ -495,10 +497,10 @@ const pictures = (files?: FileList) => [...(files ?? [])].filter((file) => file.
 type Asking =
   | { kind: "link"; href?: string; range: Range; words?: string }
   | { kind: "video" }
-  | { kind: "image"; file?: File; more?: boolean; at?: number; alt?: string };
+  | { kind: "image"; file?: File; more?: boolean; at?: number; alt?: string; caption?: string };
 
 const titles = (asking?: Asking) =>
-  !asking ? "" : asking.kind === "video" ? "Add a YouTube video" : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description";
+  !asking ? "" : asking.kind === "video" ? "Add a YouTube video" : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
 
 const textClasses = cn(
   lessonBodyClasses,
@@ -509,7 +511,7 @@ const textClasses = cn(
 
 const frameClasses = "relative flex w-full max-w-[calc(62ch+2rem+2px)] min-w-0 flex-col rounded-lg border border-input bg-background";
 
-function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom }: LessonEditorProps & { content: Json; editable: boolean }) {
+function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption }: LessonEditorProps & { content: Json; editable: boolean }) {
   const menuId = `${useId()}-blocks`;
   const hooks = useRef<Hooks>(null as unknown as Hooks);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -645,7 +647,10 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
     else turnInto(editor!, id);
   };
 
-  const describe = (at: number) => ask({ kind: "image", at, alt: String(editor!.state.doc.nodeAt(at)?.attrs.alt ?? "") });
+  const describe = (at: number) => {
+    const attrs = editor!.state.doc.nodeAt(at)?.attrs;
+    ask({ kind: "image", at, alt: String(attrs?.alt ?? ""), caption: String(attrs?.caption ?? "") });
+  };
 
   const pickActive = (index: number) => {
     slashNow.current.active = index;
@@ -787,13 +792,14 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
               key={opened.current.n}
               file={asking.file}
               note={asking.more ? onlyFirst : undefined}
-              editing={asking.at === undefined ? undefined : { alt: asking.alt ?? "" }}
+              editing={asking.at === undefined ? undefined : { alt: asking.alt ?? "", caption: asking.caption ?? "" }}
+              maxCaption={maxCaption}
               onUpload={onUpload}
               stillOpen={((n) => () => opened.current.open && opened.current.n === n)(opened.current.n)}
               onCancel={close}
-              onDone={(alt, image) => {
-                if (image) insertBlock(editor, "image", { id: image.id, alt, width: image.width, height: image.height });
-                else editor.view.dispatch(editor.state.tr.setNodeAttribute(asking.at!, "alt", alt));
+              onDone={(alt, caption, image) => {
+                if (image) insertBlock(editor, "image", { id: image.id, alt, caption, width: image.width, height: image.height });
+                else editor.view.dispatch(editor.state.tr.setNodeAttribute(asking.at!, "alt", alt).setNodeAttribute(asking.at!, "caption", caption));
                 done();
               }}
             />

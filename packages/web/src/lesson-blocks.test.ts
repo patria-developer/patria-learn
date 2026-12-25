@@ -105,6 +105,26 @@ describe("pictures and videos", () => {
     expect(markup).toContain('loading="lazy"');
   });
 
+  test("a caption stands under the picture, in a figure, and takes its direction from its words", () => {
+    const markup = image({ id, alt: "A cat", caption: "قطة على السطح" });
+    expect(tags(markup).filter((tag) => tag !== "div")).toEqual(["figure", "img", "figcaption"]);
+    expect(markup).toMatch(/<figcaption dir="auto"[^>]*>قطة على السطح<\/figcaption>/);
+  });
+
+  test.each([undefined, null, "", "  \n ", "\u200b", 3, ["x"], { toString: 1 }])("a caption of %j is none", (caption) => {
+    const markup = image({ id, alt: "A cat", caption });
+    expect(tags(markup)).toContain("img");
+    expect(tags(markup)).not.toContain("figure");
+    expect(tags(markup)).not.toContain("figcaption");
+  });
+
+  test("a caption is only words, on one line, and never over the limit", () => {
+    const markup = image({ id, alt: "A cat", caption: ' <img src=x onerror="a">\n\tb ' });
+    expect(tags(markup).filter((tag) => tag === "img")).toHaveLength(1);
+    expect(markup).toContain("&lt;img src=x onerror=&quot;a&quot;&gt; b</figcaption>");
+    expect(text(image({ id, alt: "", caption: "x".repeat(10_000) }))).toBe("x".repeat(500));
+  });
+
   test.each([undefined, "", null, 3])("a description of %j is an empty one", (alt) => {
     expect(image({ id, alt, width: "1", height: -1 })).toMatch(/<img src="[^"]+" alt="" loading="lazy"/);
   });

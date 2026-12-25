@@ -3,7 +3,7 @@
  * The JSON comes from outside, so anything in it may be missing or of the wrong type.
  */
 import { limits } from "./limits";
-import { canBeSeen, clean } from "./text";
+import { canBeSeen, clean, cleanLine } from "./text";
 
 export type LessonNode = { type?: unknown; text?: unknown; attrs?: Record<string, unknown> | null; marks?: unknown; content?: unknown };
 
@@ -17,7 +17,7 @@ const blocks: Record<string, readonly string[]> = {
   listItem: [],
   codeBlock: [],
   callout: [],
-  image: ["id", "alt", "width", "height"],
+  image: ["id", "alt", "caption", "width", "height"],
   youtube: ["videoId"],
   text: [],
   hardBreak: [],
@@ -64,6 +64,9 @@ export function safeLink(value: unknown) {
   }
 }
 
+/** A picture's caption as it is stored and shown: one line that is never over the limit. Undefined when it isn't text. */
+export const captionOf = (value: unknown) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, limits.caption)) : undefined);
+
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 class NotALesson extends Error {}
 const mustHold = new Set(["doc", "bulletList", "orderedList", "listItem"]);
@@ -84,6 +87,11 @@ function copy(node: unknown, depth: number): Json {
   const out: { [key: string]: Json } = { type: node.type };
   const attrs = keep(node.attrs, blocks[node.type]!);
   if ((node.type === "image" && !isImageId(attrs.id)) || (node.type === "youtube" && !isVideoId(attrs.videoId))) throw new NotALesson();
+  if (node.type === "image" && Object.hasOwn(attrs, "caption")) {
+    const caption = captionOf(attrs.caption);
+    if (caption === undefined) delete attrs.caption;
+    else attrs.caption = caption;
+  }
   if (Object.keys(attrs).length) out.attrs = attrs;
   if (node.type === "text") {
     const text = typeof node.text === "string" ? clean(node.text) : "";

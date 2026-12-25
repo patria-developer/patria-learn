@@ -4,6 +4,8 @@ export const limits = {
   title: 120,
   description: 500,
   topic: 40,
+  /** The line under a lesson's picture. */
+  caption: 500,
   coursesPerMember: 50,
   chaptersPerCourse: 30,
   lessonsPerCourse: 100,

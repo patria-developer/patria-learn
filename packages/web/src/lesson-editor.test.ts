@@ -42,7 +42,7 @@ function everyBlockAndMark(): Block {
     node("orderedList", { start: 3 }, node("listItem", null, p(words("step")))),
     node("codeBlock", null, words("git add .\ngit status")),
     node("callout", null, words("Watch out")),
-    node("image", { id: imageId, alt: "A cat", width: 800, height: 600 }),
+    node("image", { id: imageId, alt: "A cat", caption: "On a roof", width: 800, height: 600 }),
     node("image", { id: imageId, alt: "", width: null, height: null }),
     node("youtube", { videoId: "dQw4w9WgXcQ" }),
   );
@@ -72,6 +72,13 @@ test("one of every block and mark is saved unchanged and shown", () => {
   for (const tag of ["<h2", "<h3", "<strong", "<em", "<code", "<a ", "<br", "<ul", '<ol dir="auto" start="3"', "<pre", "rounded-leaf", "<img", "<iframe"]) expect(markup).toContain(tag);
 });
 
+test("a picture of an old lesson, without a caption, opens with an empty one and saves as that", () => {
+  const old = { type: "doc", content: [{ type: "image", attrs: { id: imageId, alt: "A cat", width: 800, height: 600 } }] };
+  const opened = opens(stored(old)).toJSON() as { content: { attrs: object }[] };
+  expect(opened.content[0]!.attrs).toEqual({ ...old.content[0]!.attrs, caption: "" });
+  expect(renderToStaticMarkup(createElement(LessonBlocks, { body: stored(opened) }))).not.toContain("<figcaption");
+});
+
 test("a new lesson opens in the editor", () => {
   opens(emptyLesson);
   opens(stored(emptyLesson));
@@ -89,7 +96,7 @@ describe("whatever the editor writes, once saved, opens in the editor again", ()
   const attrs: Record<string, () => object | null> = {
     heading: () => ({ level: 2 + random(2) }),
     orderedList: () => ({ start: 1 + random(5) }),
-    image: () => ({ id: imageId, alt: texts[random(texts.length)]!, width: 10, height: 10 }),
+    image: () => ({ id: imageId, alt: texts[random(texts.length)]!, caption: texts[random(texts.length)]!, width: 10, height: 10 }),
     youtube: () => ({ videoId: "dQw4w9WgXcQ" }),
   };
 
