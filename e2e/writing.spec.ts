@@ -1046,6 +1046,17 @@ test("Throw away also stops the save the page left behind", async ({ page }) => 
 
 test("a late save of the page's own takes the offer away, though the server's copy reads a little differently", async ({ page }) => {
   await signIn(page, "Rina");
+  const seen: string[] = [];
+  const t0 = Date.now();
+  page.on("response", async (response) => {
+    const url = response.url();
+    if (!/my-courses\/\d+\/\d+/.test(url)) return;
+    const body = await response.text().catch(() => "?");
+    seen.push(`${Date.now() - t0} ${response.request().method()} ${response.status()} ${url.replace(/.*my-courses/, "")} new=${body.includes("Spaces at the end")} rev=${(body.match(/"revision":(\d+)/g) ?? []).join(",")}`);
+  });
+  page.on("console", (message) => seen.push(`${Date.now() - t0} console ${message.text().slice(0, 200)}`));
+  page.on("pageerror", (error) => seen.push(`${Date.now() - t0} pageerror ${error.message.slice(0, 300)}`));
+  test.info().annotations.push({ type: "seen", description: "" });
   for (const kind of ["lesson", "course"] as const) {
     const title = named(`Own late save, ${kind}`);
     const course = await draft(page, title);
@@ -1059,7 +1070,7 @@ test("a late save of the page's own takes the offer away, though the server's co
     await leftAndBack(page, kind, course, title);
     await expect(offer(page)).toBeVisible();
     await expect(offer(page)).toHaveCount(0, { timeout: 20_000 });
-    if (kind === "lesson") await expect(lessonTitle(page)).toHaveValue("Spaces at the end");
+    if (kind === "lesson") await expect(lessonTitle(page)).toHaveValue("Spaces at the end").catch((error) => { console.log("SEEN\n" + seen.join("\n")); throw error; });
     else await expect(page.getByRole("heading", { name: /A new row/ })).toBeVisible();
     await page.unrouteAll({ behavior: "wait" });
   }
