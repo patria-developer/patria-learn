@@ -85,7 +85,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 4. Update the main doc if your change made it wrong. Write for someone who has only this repository: nothing about your own computer or other projects, and no date on a decision, because Git has it.
 5. Work on a branch, never on `main`. Commit: one change per commit, with everything you changed staged. The title is `type(scope): what changed`, such as `feat(web): add a light/dark switch`. Types: feat, fix, test, perf, docs, ci, refactor, chore. Say what changed, not how your own computer is set up. A change that needs no note says why in its message: `no note: only fixes a typo`.
 6. When it's done, tick the box and replace `Next:` with `Proof:`.
-7. Push the branch and open a pull request. One change per pull request: its title is the commit title, and its text is the commit's body, with the `no note:` line when there is no note, because GitHub squashes it into one commit with those. [Checks](.github/workflows/checks.yml) runs the automatic checks, the quick tests and the click-through tests on it. The owner merges it; a red run doesn't hold a merge back, but it is fixed before the next version is made.
+7. Push the branch and open a pull request. One change per pull request: its title is the commit title, and its text is the commit's body, with the `no note:` line when there is no note, because GitHub squashes it into one commit with those. [Checks](.github/workflows/checks.yml) runs the automatic checks and the quick tests on it, and the click-through tests when the change can reach the site. It can be merged once both are green.
 
 ## What "done" means
 

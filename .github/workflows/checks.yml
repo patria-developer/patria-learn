@@ -1,5 +1,5 @@
 # Every pull request and every push to main, on a clean machine: what Git runs before a commit (about 3 minutes),
-# and beside it the click-through tests (about 20 minutes). Neither holds a merge back.
+# and beside it the click-through tests (about 20 minutes), which only run when the change can reach the site.
 name: Checks
 on:
   pull_request:
@@ -45,16 +45,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      # A change to docs or to the release scripts can't change the site: the job then ends here, green.
+      - name: Can this change reach the site?
+        id: reach
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/reaches-the-site.sh "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@v2
+        if: steps.reach.outputs.site == 'yes'
         with:
           bun-version: 1.4.3
       - uses: actions/setup-node@v4
+        if: steps.reach.outputs.site == 'yes'
         with:
           node-version: 24
       - run: bun install --frozen-lockfile
+        if: steps.reach.outputs.site == 'yes'
       - name: A browser
+        if: steps.reach.outputs.site == 'yes'
         run: bunx playwright install chromium --only-shell --with-deps
       - name: The click-through tests
+        if: steps.reach.outputs.site == 'yes'
         run: bun run test:site
       - name: Keep what the tests saw when they fail
         if: failure()
