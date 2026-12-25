@@ -148,8 +148,8 @@ The site looks and moves like the prototype in [docs/prototype/](prototype/index
 
 GitHub makes a version: it tests it, builds its image and writes down what is in it. The owner chooses which version runs on the server, from the PC.
 
-- [ ] **G1** Every pull request and every push to `main` is checked on GitHub
-  - Next: the first run of `.github/workflows/checks.yml` on its own pull request shows what a clean machine still lacks.
+- [x] **G1** Every pull request and every push to `main` is checked on GitHub
+  - Proof: On its own pull request `.github/workflows/checks.yml` ran the automatic checks, the quick tests, the migrations test and the click-through tests on GitHub's Linux: 262 passed, 2 skipped. The first run failed two click-through tests. One counted arrow presses from a list into the paragraph before it, which differs between Windows and Linux, and now selects by position. The other, a card's topic and level in one row on a phone, passed on the next run without a change, so why it failed once isn't known; it now reports the distance it measured.
 - [ ] **G2** `bun run release` only puts a version on the server
 - [ ] **G3** A Release button on GitHub cuts a version: tests, image, notes, tag
 - [ ] **G4** The server gets the image GitHub built
