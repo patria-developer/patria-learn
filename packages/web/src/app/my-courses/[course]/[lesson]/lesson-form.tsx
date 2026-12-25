@@ -83,7 +83,10 @@ export function LessonForm({ memberId, course, lesson }: Props) {
   const askAgain = useAskingAgain({ saver, state, found: found !== undefined, published, refusedAsPublished: saving.refusedAsPublished });
 
   useEffect(() => {
-    if (saver.startFrom(lesson.revision)) show(serverValue());
+    const was = { rev: saver.revision, unsaved: saver.unsaved, busy: (saver as unknown as { busy: boolean }).busy, stopped: (saver as unknown as { stopped: boolean }).stopped };
+    const took = saver.startFrom(lesson.revision);
+    console.log(`DBG props rev=${lesson.revision} title=${lesson.title} saver=${JSON.stringify(was)} took=${took}`);
+    if (took) show(serverValue());
   }, [lesson.revision, saver]); // eslint-disable-line react-hooks/exhaustive-deps
   // They turned out to be saved after all.
   useEffect(() => {

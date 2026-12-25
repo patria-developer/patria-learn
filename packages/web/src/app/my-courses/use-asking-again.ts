@@ -27,6 +27,7 @@ type Options<Value, Result> = {
 export function useAskingAgain<Value, Result>({ saver, state, found, published, typing = false, refusedAsPublished }: Options<Value, Result>) {
   const router = useRouter();
   const again = useCallback(() => {
+    console.log(`DBG again unsaved=${saver.unsaved} online=${navigator.onLine}`);
     if (!saver.unsaved && navigator.onLine) router.refresh();
   }, [router, saver]);
   const half = useRef(typing);
@@ -44,7 +45,7 @@ export function useAskingAgain<Value, Result>({ saver, state, found, published, 
   }, [unasked]);
   // Another page's save arrived after this one asked for itself: what it got may be old.
   useEffect(() => {
-    const landed = (event: Event) => (event as CustomEvent).detail !== saver && unasked();
+    const landed = (event: Event) => (console.log(`DBG landed other=${(event as CustomEvent).detail !== saver} half=${half.current}`), (event as CustomEvent).detail !== saver && unasked());
     addEventListener(savedEvent, landed);
     return () => removeEventListener(savedEvent, landed);
   }, [unasked, saver]);

@@ -735,6 +735,18 @@ test("back to the course at once: it gets the name and the text the lesson saved
 
 test("a save that only arrives on a later try: the page that is open by then takes it", async ({ page }) => {
   await signIn(page, "Rina");
+  const seen: string[] = [];
+  const t0 = Date.now();
+  page.on("request", (request) => /my-courses\/\d+\/\d+/.test(request.url()) && seen.push(`${Date.now() - t0} > ${request.method()} ${request.url().replace(/.*my-courses/, "")}`));
+  page.on("response", async (response) => {
+    const url = response.url();
+    if (!/my-courses\/\d+\/\d+/.test(url)) return;
+    const at = Date.now() - t0;
+    const body = await response.text().catch(() => "?");
+    seen.push(`${at} < ${response.request().method()} ${response.status()} ${url.replace(/.*my-courses/, "")} new=${body.includes("Arrived late")} old=${body.includes("First steps")} len=${body.length}`);
+  });
+  page.on("console", (message) => seen.push(`${Date.now() - t0} console ${message.text().slice(0, 240)}`));
+  page.on("pageerror", (error) => seen.push(`${Date.now() - t0} pageerror ${error.message.slice(0, 300)}`));
   for (const back of ["course", "lesson"] as const) {
     const course = await draft(page, named(`Late retry, ${back}`));
     const lesson = course.lessons[0]!;
@@ -749,7 +761,13 @@ test("a save that only arrives on a later try: the page that is open by then tak
       await page.getByRole("link", { name: "First steps", exact: true }).click();
       await expect(offer(page)).toBeVisible();
       await expect(offer(page)).toHaveCount(0, { timeout: 20_000 });
-      await expect(lessonTitle(page)).toHaveValue("Arrived late");
+      await expect(lessonTitle(page)).toHaveValue("Arrived late").catch(async (error) => {
+        seen.push(`${Date.now() - t0} failed; stored=${JSON.stringify(lessonRow(lesson))}`);
+        await page.waitForTimeout(3000);
+        seen.push(`${Date.now() - t0} 3 s later the field reads ${await lessonTitle(page).inputValue()}; bar: ${await bar(page).innerText().catch(() => "?")}`);
+        console.log("SEEN\n" + seen.join("\n"));
+        throw error;
+      });
     } else {
       await expect(page.getByRole("link", { name: "Arrived late", exact: true })).toBeVisible({ timeout: 20_000 });
       await stillSaves(page, course.id);
