@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+<!-- The page is shown, and moved to, only once its script has drawn it. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header" id="site-header" data-current=""></header>
+
+<!-- Every sentence here is the one on today's page (packages/web/src/app/privacy/page.tsx), which is a promise about
+     the code. The two marked with a note are new: what the new catalog remembers in the browser. -->
+<main id="content" class="page">
+  <div class="privacy">
+    <div class="about">
+      <h1 class="title">Privacy</h1>
+      <p>What Patria Learn keeps about you, why, and how to have it deleted.</p>
+      <nav class="sections" aria-label="On this page">
+        <ol>
+          <li><a href="#only-read">If you only read</a></li>
+          <li><a href="#sign-in">If you sign in</a></li>
+          <li><a href="#write">What you write</a></li>
+          <li><a href="#browser">What stays in your browser</a></li>
+          <li><a href="#youtube">Videos from YouTube</a></li>
+          <li><a href="#others">Who else handles it</a></li>
+          <li><a href="#server-notes">Notes the server keeps</a></li>
+          <li><a href="#how-long">How long we keep it</a></li>
+          <li><a href="#delete">Having everything deleted</a></li>
+          <li><a href="#ask">Who to ask</a></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div class="facts">
+      <section id="only-read">
+        <h2 class="h3">If you only read</h2>
+        <p>You need no account. The site sets no cookie while you read. We add no ads, and no tools that count visitors or follow what you read.</p>
+        <p>Your visit still passes through the companies below, and a lesson with a video brings in YouTube.</p>
+      </section>
+
+      <section id="sign-in">
+        <h2 class="h3">If you sign in</h2>
+        <p>Only writing needs an account. You sign in with Google, so we never see or keep a password. From Google we keep:</p>
+        <ul>
+          <li>your name, which readers see on your courses</li>
+          <li>your email address, so we know which account is yours. Other members and readers are never shown it</li>
+          <li>the address of your Google picture, which only you see, next to the menu. Your browser gets the picture from Google</li>
+          <li>the number Google uses for your account, so you get the same account next time</li>
+        </ul>
+        <p>We don't keep your IP address (your internet connection's number) or which browser you use with your account.</p>
+        <p>Google knows that you signed in here.</p>
+      </section>
+
+      <section id="write">
+        <h2 class="h3">What you write</h2>
+        <ul>
+          <li>Anyone can read a published course, with your name on it.</li>
+          <li>A draft or an unpublished course can be read only by you, not by other members or by admins.</li>
+          <li>An admin can take a published course off the catalog, and later allow you to publish it again. Admins see its title and your name in a list.</li>
+          <li>We store a new copy of each picture you add, without the place or the camera a photo remembers. Readers can see it while a published course of yours shows it. Otherwise only you can.</li>
+        </ul>
+        <p>The people who run the server can technically see everything that is stored on it.</p>
+      </section>
+
+      <section id="browser">
+        <h2 class="h3">What stays in your browser</h2>
+        <ul>
+          <li>While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.</li>
+          <li>While you write, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.</li>
+          <li>When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.</li>
+          <li id="last-lesson">Your browser remembers the last lesson you read, so the catalog can offer to go on from there. It isn't sent to us.
+            <span class="note">New with this look. Today's site remembers no lesson. It stays in the browser, so the server does not change, but this page has to say it.</span></li>
+          <li id="covers-or-rows">When you choose covers or rows for the catalog, your browser remembers which. It isn't sent to us.
+            <span class="note">New with this look, like the line above.</span></li>
+        </ul>
+      </section>
+
+      <section id="youtube">
+        <h2 class="h3">Videos from YouTube</h2>
+        <p>A lesson with a video loads YouTube's player when you open it or scroll near the video, before you press play. YouTube, which belongs to Google, then gets your IP address, details about your browser, and the address of this site, but not which lesson you're reading.</p>
+        <p>We use the player that YouTube calls privacy-enhanced: YouTube says that what you watch there isn't used to personalise what it shows you. We can't promise what YouTube stores in your browser, and YouTube's own privacy rules apply.</p>
+      </section>
+
+      <section id="others">
+        <h2 class="h3">Who else handles it</h2>
+        <ul>
+          <li>Cloudflare: every visit passes through it, so it sees your IP address and what you send and get.</li>
+          <li>The company that rents us the server: everything the site stores is on that server.</li>
+          <li>A storage service away from the server, where the backups are.</li>
+          <li>Google: for signing in, your picture and YouTube videos.</li>
+        </ul>
+        <p>We don't sell what we keep, or give it to anyone for ads.</p>
+      </section>
+
+      <section id="server-notes">
+        <h2 class="h3">Notes the server keeps</h2>
+        <p>For each visit the server notes the time, the page's address without anything after a question mark (so not what you searched for), whether it worked, how big the answer was and how long it took. Your IP address isn't in it.</p>
+        <p>When something goes wrong, the note about it can hold more, such as what you searched for, your email address or a bit of what was being saved. Old notes are deleted as new ones need the room.</p>
+      </section>
+
+      <section id="how-long">
+        <h2 class="h3">How long we keep it</h2>
+        <ul>
+          <li>Your account and your courses: until you delete a course, or ask us to delete everything.</li>
+          <li>A picture that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures is full, it can go after a day.</li>
+          <li>Backups: every night we copy what is stored to a place away from the server. The copy is private, but not locked with a key of our own. It is deleted after about 30 days.</li>
+          <li>Each update of the site also leaves a copy of the database on the server, deleted after about 30 days.</li>
+        </ul>
+      </section>
+
+      <section id="delete">
+        <h2 class="h3">Having everything deleted</h2>
+        <p>You can delete a course yourself, in <a href="my-courses.html">My courses</a>. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses and your pictures. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things again.</p>
+      </section>
+
+      <section id="ask">
+        <h2 class="h3">Who to ask</h2>
+        <p>No email address for this is set up yet. Patria Learn belongs to the Patria Developer community: ask a member of it, the way you usually reach them, to pass your question to an admin.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

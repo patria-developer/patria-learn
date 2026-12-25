@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write a lesson · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="editor.css">
+<!-- The page is shown, and moved to, only once its script has drawn it. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the lesson</a>
+<header class="site-header" id="site-header" data-current="my-courses"></header>
+
+<main id="content" class="page writing">
+  <h1 class="sr" id="page-title">Write a lesson</h1>
+  <!-- Shown instead of the editor: the course is not yours, or the lesson is not in it. -->
+  <div class="empty" id="refused" hidden></div>
+
+  <div class="ed-grid" id="grid" hidden>
+    <aside class="ed-side" id="side" aria-label="Beside the lesson">
+      <button type="button" class="button small ed-fold" id="fold" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        Lessons and what you can type
+      </button>
+
+      <nav class="ed-outline" id="outline" aria-label="Lessons of this course"></nav>
+
+      <div class="ed-beside">
+        <div class="ed-end" id="end">
+          <p id="saving"></p>
+          <p class="meta" id="not-live" hidden>Readers don't see this change yet. Press “Save changes” on the course.</p>
+          <a class="button primary" id="next" hidden>Next lesson <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button type="button" class="button primary" id="next-add" hidden>Add the next lesson</button>
+          <form class="ed-next" id="next-form" hidden novalidate>
+            <label for="next-title">Title of the next lesson</label>
+            <input class="input" id="next-title" type="text" dir="auto" autocomplete="off" aria-describedby="next-problem">
+            <button type="submit" class="button primary" id="next-yes">Add the lesson</button>
+            <button type="button" class="button quiet" id="next-no">Cancel</button>
+          </form>
+          <p class="problem" id="next-problem" role="alert" hidden></p>
+          <p class="ed-links">
+            <a id="see">See what readers see</a>
+            <span class="meta" id="see-empty" hidden>Readers don't get an empty lesson.</span>
+            <a id="back">Back to the course</a>
+          </p>
+        </div>
+
+        <section class="ed-keys" id="keys" aria-labelledby="keys-title">
+          <h2 id="keys-title">What you can type</h2>
+          <dl>
+            <div><dt><kbd>/</kbd></dt><dd>On an empty line: a heading, code, a picture, a YouTube video or a callout.</dd></div>
+            <div><dt><kbd>-</kbd><kbd>Space</kbd></dt><dd>A list with dots.</dd></div>
+            <div><dt><kbd>1.</kbd><kbd>Space</kbd></dt><dd>A numbered list.</dd></div>
+            <div><dt><kbd>Ctrl</kbd><kbd>Enter</kbd></dt><dd>Leaves a code block, a callout or a list and starts a new line under it.</dd></div>
+            <div><dt><kbd>Ctrl</kbd><kbd>B</kbd> <kbd>I</kbd> <kbd>E</kbd> <kbd>K</kbd></dt><dd>Bold, italic, code and a link.</dd></div>
+          </dl>
+          <p>A picture can also be dropped on the text.</p>
+        </section>
+        <p class="note">The site's pictures have no caption yet, only the words for people who can't see them: a change to how lessons are stored on the server.</p>
+      </div>
+    </aside>
+
+    <div class="ed-sheet" id="sheet">
+      <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+      <div class="ed-tools" id="tools">
+        <div class="ed-buttons" role="toolbar" aria-label="Text" aria-controls="text">
+          <button type="button" data-do="strong" aria-pressed="false" aria-label="Bold" title="Bold (Ctrl+B)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg></button>
+          <button type="button" data-do="em" aria-pressed="false" aria-label="Italic" title="Italic (Ctrl+I)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h8M6 19h8M14 5l-4 14"/></svg></button>
+          <button type="button" data-do="code" aria-pressed="false" aria-label="Code" title="Code (Ctrl+E)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg></button>
+          <button type="button" data-do="link" aria-pressed="false" aria-label="Link" title="Link (Ctrl+K)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg></button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" data-do="undo" aria-disabled="true" aria-label="Undo" title="Undo (Ctrl+Z)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button type="button" data-do="redo" aria-disabled="true" aria-label="Redo" title="Redo (Ctrl+Y)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" data-do="plus" id="plus" aria-haspopup="menu" aria-expanded="false" aria-label="Add a block" title="Add a block"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <!-- The small field for a link's address and for a video's link. -->
+        <form class="ed-ask" id="ask" hidden novalidate>
+          <label for="ask-value" id="ask-label"></label>
+          <input class="input" id="ask-value" type="text" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="problem">
+          <button type="submit" class="button small" id="ask-yes"></button>
+          <button type="button" class="button small quiet" id="ask-other" hidden></button>
+          <button type="button" class="button small quiet" id="ask-no">Cancel</button>
+        </form>
+        <p class="problem" id="problem" role="alert" hidden></p>
+      </div>
+
+      <textarea class="ed-title" id="title" rows="1" dir="auto" placeholder="Lesson title" aria-label="Lesson title" aria-describedby="title-problem" autocomplete="off"></textarea>
+      <p class="help" id="title-problem" hidden>Give the lesson a title. Readers find the lesson by it.</p>
+      <p class="grey ed-where" id="where"></p>
+
+      <div class="ed-text" id="text" contenteditable="true" role="textbox" aria-multiline="true" aria-label="The lesson's text" spellcheck="true"
+        data-placeholder="Write the lesson. Type / for a heading, code, a picture, a video or a callout."></div>
+
+      <div class="ed-menu" id="menu" role="menu" aria-label="Blocks" hidden></div>
+      <input type="file" id="file" accept="image/*" hidden aria-label="Choose a picture">
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/lessons.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="write-lesson.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

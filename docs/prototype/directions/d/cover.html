@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cover · Patria Learn · direction D</title>
+<script src="../../shared/base.js"></script>
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the cover</a>
+<header class="site-header">
+  <a class="logo" href="catalog.html">
+    <svg viewBox="0 0 640 640" aria-hidden="true"><rect width="640" height="640" rx="140" fill="#4254a6"/><path d="M198 385V229a90 90 0 0 1 90-90h110a46 46 0 0 1 46 46v114a86 86 0 0 1-86 86z" fill="#24b9fd"/><path d="M198 453a44 44 0 0 1 44-44h78v82a40 40 0 0 1-40 40h-42a40 40 0 0 1-40-40z" fill="#fff"/></svg>
+    Patria Learn
+  </a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="catalog.html">Catalog</a>
+    <a href="cover.html" aria-current="page">Write a course</a>
+  </nav>
+  <div class="end">
+    <button class="icon-button" id="mode" type="button" aria-label="Switch to dark">
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <span class="avatar me" id="me" aria-hidden="true"></span>
+  </div>
+</header>
+
+<main id="content" class="cover-step">
+  <p class="crumbs"><a href="catalog.html">My courses</a> / <bdi id="course-title"></bdi></p>
+  <h1>Cover</h1>
+  <div class="cover-grid">
+    <section class="stage" aria-label="The cover">
+      <div class="frame" id="frame" tabindex="0" role="group" aria-label="The cover picture" aria-describedby="hint">
+        <img id="photo" alt="" draggable="false" hidden>
+        <div id="default" hidden></div>
+        <span class="drop" id="drop" hidden>Drop a picture here</span>
+      </div>
+      <p class="hint" id="hint"></p>
+      <p class="sr" id="where" role="status"></p>
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <div class="tools">
+        <label class="zoom" id="zoom-row" hidden>Zoom <input type="range" id="zoom" min="1" max="3" step="0.05" value="1"></label>
+        <button class="button" id="choose" type="button">Choose a picture</button>
+        <button class="button" id="remove" type="button" hidden>Remove the picture</button>
+        <span class="limit">Up to 10 MB.</span>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <fieldset class="pairs" id="pairs" hidden>
+        <legend>Without a picture, the cover is one of these</legend>
+        <div id="pair-list"></div>
+      </fieldset>
+      <div class="save">
+        <button class="start" id="save" type="button">Save cover</button>
+        <button class="button" id="reset" type="button">Put back the first cover</button>
+        <span id="saved" role="status"></span>
+      </div>
+    </section>
+    <aside class="previews" aria-label="How it will look">
+      <div><h2>In the catalog</h2><div id="as-card"></div></div>
+      <div><h2>In a list, and on a phone</h2><div id="as-row"></div></div>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer"><span>Patria Learn</span><a href="#privacy">Privacy</a></footer>
+<script src="../../data/site-data.js"></script>
+<script src="../../data/photos.js"></script>
+<script src="covers.js"></script>
+<script src="cover.js"></script>
+</body>
+</html>

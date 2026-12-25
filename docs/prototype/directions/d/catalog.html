@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog · Patria Learn · direction D</title>
+<script src="../../shared/base.js"></script>
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the courses</a>
+<header class="site-header">
+  <a class="logo" href="catalog.html">
+    <svg viewBox="0 0 640 640" aria-hidden="true"><rect width="640" height="640" rx="140" fill="#4254a6"/><path d="M198 385V229a90 90 0 0 1 90-90h110a46 46 0 0 1 46 46v114a86 86 0 0 1-86 86z" fill="#24b9fd"/><path d="M198 453a44 44 0 0 1 44-44h78v82a40 40 0 0 1-40 40h-42a40 40 0 0 1-40-40z" fill="#fff"/></svg>
+    Patria Learn
+  </a>
+  <nav class="site-nav" aria-label="Site">
+    <a href="catalog.html" aria-current="page">Catalog</a>
+    <a href="cover.html">Write a course</a>
+  </nav>
+  <form class="search" role="search" id="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" name="q" placeholder="Search courses and lessons" aria-label="Search courses and lessons" autocomplete="off">
+    <kbd aria-hidden="true">/</kbd>
+  </form>
+  <div class="end">
+    <button class="icon-button" id="mode" type="button" aria-label="Switch to dark">
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <a class="quiet-link" href="#sign-in">Sign in</a>
+  </div>
+</header>
+
+<main id="content">
+  <h1 class="sr">Catalog</h1>
+  <div class="top" id="top">
+    <section class="front" id="front" aria-label="Newest course"></section>
+    <section class="also" id="also" aria-labelledby="also-title"></section>
+  </div>
+
+  <div class="bar" id="bar">
+    <nav class="tabs" id="tabs" aria-label="Topics"></nav>
+    <div class="picks">
+      <select id="pick-level" aria-label="Level"></select>
+      <select id="pick-order" aria-label="Order"><option value="newest">Newest first</option><option value="title">Title, A to Z</option><option value="short">Shortest first</option></select>
+      <div class="views" role="group" aria-label="Show as">
+        <button type="button" data-view="cards" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="sr">Covers</span></button>
+        <button type="button" data-view="list" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="sr">List</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="found" class="found" hidden></div>
+  <div id="shelves"></div>
+  <div id="nothing" class="nothing" hidden></div>
+</main>
+
+<footer class="site-footer"><span>Patria Learn</span><a href="#privacy">Privacy</a></footer>
+<script src="../../data/site-data.js"></script>
+<script src="../../data/photos.js"></script>
+<script src="covers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

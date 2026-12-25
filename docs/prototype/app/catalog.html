@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<!-- The page is shown, and moved to, only once its script has drawn it. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the courses</a>
+<header class="site-header" id="site-header" data-current="catalog"></header>
+
+<main id="content">
+  <h1 class="sr">Catalog</h1>
+  <div class="top" id="top">
+    <section class="front" id="front" aria-label="Newest course"></section>
+    <section class="also" id="also" aria-labelledby="also-title"></section>
+  </div>
+
+  <div class="bar" id="bar">
+    <nav class="tabs" id="tabs" aria-label="Topics"></nav>
+    <div class="picks">
+      <select id="pick-level" aria-label="Level"></select>
+      <select id="pick-order" aria-label="Order"><option value="newest">Newest first</option><option value="title">Title, A to Z</option><option value="short">Shortest first</option></select>
+      <div class="views" role="group" aria-label="Show as">
+        <button type="button" data-view="cards" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="sr">Covers</span></button>
+        <button type="button" data-view="list" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="sr">List</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="found" class="found" hidden></div>
+  <div id="shelves"></div>
+  <div id="nothing" class="nothing" hidden></div>
+  <p class="note">Today the catalog comes 20 courses at a time, newest first. The shelves (the newest of each topic at once), a member's courses behind their name, and naming the lesson a search matched are server changes. “Go on with lesson 3” and covers or rows stay in the browser.</p>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="catalog.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

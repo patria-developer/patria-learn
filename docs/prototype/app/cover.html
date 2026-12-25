@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cover · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="write.css">
+<!-- The page is drawn by its scripts: the browser waits for them before it shows, or moves to, this page. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the cover</a>
+<header class="site-header" id="site-header" data-current="my-courses"></header>
+
+<main id="content" class="page cover-step">
+  <!-- Not the author, or no such course. -->
+  <section class="empty" id="refused" hidden></section>
+
+  <div id="step" hidden>
+    <p class="crumbs"><a href="my-courses.html">My courses</a> / <a id="course-link" href="write.html"><bdi id="course-title"></bdi></a> / <span aria-current="page">Cover</span></p>
+    <h1>Cover</h1>
+    <div class="cover-grid">
+      <section class="stage" aria-label="The cover">
+        <div class="frame" id="frame" tabindex="0" role="group" aria-label="The cover picture" aria-describedby="hint">
+          <img id="photo" alt="" draggable="false" hidden>
+          <div id="default" hidden></div>
+          <span class="drop" id="drop" hidden>Drop a picture here</span>
+        </div>
+        <p class="hint" id="hint"></p>
+        <p class="sr" id="where" role="status"></p>
+        <p class="problem" id="problem" role="alert" hidden></p>
+        <div class="tools">
+          <label class="zoom" id="zoom-row" hidden>Zoom <input type="range" id="zoom" min="1" max="3" step="0.05" value="1"></label>
+          <button class="button" id="choose" type="button">Choose a picture</button>
+          <button class="button" id="remove" type="button" hidden>Remove the picture</button>
+          <span class="limit">Up to 10 MB.</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <fieldset class="pairs" id="pairs" hidden>
+          <legend>Without a picture, the cover is one of these</legend>
+          <div id="pair-list"></div>
+        </fieldset>
+        <div class="save">
+          <button class="button primary" id="save" type="button">Save cover</button>
+          <button class="button" id="reset" type="button">Put back the first cover</button>
+          <span id="saved" role="status"></span>
+        </div>
+        <p class="note">A course has no picture of its own yet, and no place to keep where it sits (across, down, zoom): a server change. The upload itself exists, for lessons.</p>
+      </section>
+      <aside class="previews" aria-label="How it will look">
+        <div><h2>In the catalog</h2><div id="as-card"></div></div>
+        <div><h2>In a list, and on a phone</h2><div id="as-row"></div></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="cover.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

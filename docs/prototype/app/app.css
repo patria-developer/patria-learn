@@ -1,0 +1,471 @@
+/* The look of the prototype: the Classroom colors, type and leaf corner, with a front table and no left bar.
+   This file holds what every page shares (colors, type, the header, buttons, fields, lists, messages) and the catalog
+   and cover step. A page with more of its own brings a second file: read.css, write.css, admin.css.
+   Six text sizes. Corners: 8px for controls, round for avatars, and the leaf in three sizes. Spacing in steps of 4.
+   Contrast (WCAG): ink #161b33 on sky #24b9fd 7.62, white on indigo #4254a6 6.88, ink on white 15.8, grey #565e76 on white 6.44. */
+:root {
+  --page: #ffffff;
+  --ink: #161b33;
+  --grey: #565e76;
+  --line: #e1e5ee;
+  --edge: #898fa1;
+  --primary: #4254a6;
+  --on-primary: #ffffff;
+  --tint: #e1f4ff;
+  --on-tint: #0b4f75;
+  --soft: #f1f3f9;
+  --ring: #4254a6;
+  --indigo: #4254a6;
+  --sky: #24b9fd;
+  --cover-ink: #161b33;
+  --cover-soft: #e9ecf6;
+
+  --t-meta: 0.8125rem;
+  --t-ui: 0.9375rem;
+  --t-read: 1.0625rem;
+  --t-card: 1.25rem;
+  --t-h2: 1.5rem;
+  --t-title: 2.25rem;
+
+  --r: 8px;
+  --leaf: 14px 14px 14px 3px;
+  --leaf-cover: 20px 20px 20px 4px;
+  --leaf-front: 36px 36px 36px 8px;
+  --pad: clamp(1rem, 2.5vw, 3rem);
+}
+html[data-mode="dark"] {
+  --page: #14182b;
+  --ink: #e9ecf7;
+  --grey: #a9b1ce;
+  --line: #323a5b;
+  --edge: #6a7298;
+  --primary: #9dabf2;
+  --on-primary: #10142a;
+  --tint: #1d4060;
+  --on-tint: #cdedff;
+  --soft: #1c2239;
+  --ring: #24b9fd;
+  --cover-soft: #2a3254;
+}
+@media (max-width: 40rem) { :root { --t-title: 1.75rem; } }
+
+body { background: var(--page); color: var(--ink); font: 400 var(--t-ui)/1.5 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; padding: 0 var(--pad) 3rem; }
+a { color: inherit; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+h1 { font-size: inherit; }
+[hidden] { display: none !important; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--primary); color: var(--on-primary); padding: 0.5rem 1rem; border-radius: var(--leaf); font-weight: 600; }
+.skip:focus { top: 0.5rem; }
+.icon { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Header: the search lives here, so the page below is all courses. */
+.site-header { display: flex; align-items: center; gap: 1rem; padding: 0.75rem var(--pad); }
+.logo { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; font-size: var(--t-read); white-space: nowrap; }
+.logo svg { width: 1.75rem; height: 1.75rem; }
+.site-nav { display: flex; gap: 0.25rem; }
+.site-nav a { padding: 0.375rem 0.75rem; border-radius: var(--r); text-decoration: none; font-weight: 600; color: var(--grey); }
+.site-nav a[aria-current] { color: var(--ink); background: var(--soft); }
+.site-nav a:hover { color: var(--ink); }
+.search { margin-left: auto; position: relative; display: flex; align-items: center; flex: 0 1 26rem; }
+.search .icon { position: absolute; left: 0.75rem; color: var(--grey); pointer-events: none; }
+.search input { width: 100%; height: 2.5rem; padding: 0 2.5rem; border: 1px solid var(--edge); border-radius: var(--r); background: var(--page); }
+.search input::placeholder { color: var(--grey); opacity: 1; }
+.search kbd { position: absolute; right: 0.625rem; font: 600 var(--t-meta)/1 inherit; font-family: inherit; color: var(--grey); border: 1px solid var(--line); border-radius: 4px; padding: 0.25rem 0.4375rem; pointer-events: none; }
+.search input:focus + kbd, .search input:not(:placeholder-shown) + kbd { display: none; }
+.end { display: flex; align-items: center; gap: 0.25rem; }
+.icon-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; background: none; border-radius: var(--r); cursor: pointer; }
+.icon-button:hover, .quiet-link:hover { background: var(--soft); }
+.sun, html[data-mode="dark"] .moon { display: none; }
+html[data-mode="dark"] .sun { display: block; }
+.quiet-link { padding: 0.5rem 0.75rem; border-radius: var(--r); font-weight: 600; text-decoration: none; white-space: nowrap; }
+
+/* The front table: the logo's three shapes, large. The indigo field holds the newest course, the sky leaf says what is
+   inside it, and the small block under the leaf is where you left off (or what else is new). */
+.top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 0.25rem; }
+.top[hidden] { display: none; }
+.also { display: none; }
+@media (min-width: 100rem) {
+  .top { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); }
+  .also { display: block; }
+}
+.also h2 { font-size: var(--t-meta); font-weight: 600; color: var(--grey); margin-bottom: 0.25rem; }
+/* Beside the front table the other new courses are short rows, so the table can stay low. */
+.also .row, .previews .row { grid-template-columns: 2.75rem minmax(0, 1fr); padding: 0.5rem; }
+.also .row > .about, .also .row > .cell, .also .row > .who, .also .row .about2 { display: none; }
+.previews .row p.small { display: block; font-size: var(--t-meta); color: var(--grey); }
+.also .row p.small { display: block; font-size: var(--t-meta); color: var(--grey); }
+.also .row h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.front { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: 1rem 2.5rem; align-items: center; background: var(--indigo); color: #fff; border-radius: var(--leaf-front); padding: 1.5rem 2rem 1.5rem 2.5rem; }
+.front .words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; max-width: 40rem; }
+.front .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 0.5rem; }
+.front .by .count { display: none; }
+.front .label { font-size: var(--t-meta); font-weight: 600; }
+.front h2 { font-size: var(--t-title); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.front h2 a { text-decoration: none; }
+.front h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.front .about { font-size: var(--t-read); line-height: 1.55; }
+.front .by { display: flex; align-items: center; gap: 0.5rem; font-size: var(--t-ui); }
+.front .by .avatar { background: #fff; color: var(--cover-ink); }
+.start { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; background: var(--sky); color: var(--cover-ink); font-weight: 800; text-decoration: none; border-radius: var(--leaf); transition: transform 0.15s; }
+.start:hover { transform: translateY(-2px); }
+.front .shapes { display: grid; gap: 0.75rem; justify-items: start; }
+.front .inside { width: 100%; background: var(--sky); color: var(--cover-ink); border-radius: var(--leaf-front); padding: 1rem 1.5rem 1.125rem; }
+.front .inside h3 { font-size: var(--t-meta); font-weight: 600; margin-bottom: 0.5rem; }
+/* Chapters stand side by side in the leaf; a course of one chapter runs its lessons in two columns. */
+.front .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.25rem 1.5rem; }
+.front .chapters.one { display: block; columns: 2 10rem; column-gap: 1.5rem; }
+.front .inside .chapter { font-size: var(--t-meta); font-weight: 400; }
+.front .inside li { display: flex; gap: 0.75rem; padding: 0.0625rem 0; font-weight: 600; break-inside: avoid; min-width: 0; }
+.front .inside li bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.front .inside li span { flex: none; width: 1.25rem; font-variant-numeric: tabular-nums; font-weight: 400; }
+.front .inside .more { margin-top: 0.5rem; font-size: var(--t-meta); }
+.front .block { background: #fff; color: var(--cover-ink); border-radius: 8px 20px 20px 20px; padding: 0.875rem 1.25rem; font-size: var(--t-meta); max-width: 100%; }
+.front .block b { display: block; font-weight: 600; margin-bottom: 0.125rem; }
+.front .block a { font-size: var(--t-ui); font-weight: 600; text-underline-offset: 3px; display: inline-block; padding: 0.125rem 0; }
+.front .block .steps { display: flex; gap: 3px; margin-top: 0.5rem; }
+.front .block .steps i { width: 1.75rem; height: 4px; border-radius: 2px; background: #cdd3e1; }
+.front .block .steps i.done { background: var(--indigo); }
+
+/* The bar: topics as words, then level, order and how to show. It stays with you while the shelves scroll. */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem calc(var(--pad) * -1) 0; padding: 0.5rem var(--pad); background: var(--page); border-bottom: 1px solid var(--line); }
+/* The topics never shrink out of sight: when the row is too narrow, level and order go to a second row. */
+.tabs { display: flex; flex: none; max-width: 100%; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.tabs a { display: flex; align-items: baseline; gap: 0.375rem; padding: 0.5rem 0.75rem; text-decoration: none; font-weight: 600; color: var(--grey); white-space: nowrap; border-radius: var(--r); }
+.tabs a small { font-size: var(--t-meta); font-weight: 400; font-variant-numeric: tabular-nums; }
+.tabs a:hover { color: var(--ink); background: var(--soft); }
+.tabs a[aria-current="true"] { color: var(--on-tint); background: var(--tint); border-radius: var(--leaf); }
+.picks { display: flex; align-items: center; gap: 0.75rem; flex: none; margin-left: auto; }
+.picks select { height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--edge); border-radius: var(--r); background: var(--page); font-size: var(--t-ui); color: var(--ink); }
+.views { display: flex; border: 1px solid var(--edge); border-radius: var(--r); overflow: hidden; }
+.views button { display: grid; place-items: center; width: 2.25rem; height: 2.125rem; border: 0; background: none; cursor: pointer; color: var(--grey); }
+.views button[aria-pressed="true"] { background: var(--tint); color: var(--on-tint); }
+
+/* Shelves: one per topic. */
+/* Shelves sit side by side when they are short, so a row of the window is never half empty. */
+.pack { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 0 1.5rem; }
+.shelf { grid-column: span var(--span, 1); padding-top: 1.5rem; min-width: 0; }
+.shelf > header, .found { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 1rem; }
+.found { padding-top: 2rem; margin-bottom: 0; }
+.found + #shelves .shelf { padding-top: 1rem; }
+.shelf h2, .found h2 { font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.shelf header span { color: var(--grey); font-size: var(--t-meta); }
+.shelf header a, .found a { margin-left: auto; font-weight: 600; color: var(--primary); text-underline-offset: 3px; padding: 0.125rem 0; }
+.invite { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; min-height: 9.5rem; padding: 1.25rem; border-radius: var(--leaf-cover); background: var(--soft); color: var(--grey); }
+.button { display: inline-flex; align-items: center; padding: 0.5rem 1rem; border: 1px solid var(--edge); border-radius: var(--leaf); background: none; font-weight: 600; text-decoration: none; color: var(--ink); cursor: pointer; }
+.button:hover { background: var(--soft); }
+.grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 2rem 1.5rem; }
+
+/* A course: its cover and its words, with no box around them. */
+.course { position: relative; display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.cover { position: relative; height: 9.5rem; border-radius: var(--r); overflow: hidden; margin-bottom: 0.5rem; background: var(--indigo); transition: transform 0.2s; }
+.course:hover .cover { transform: translateY(-3px); }
+/* The writer's own picture. Where it sits (object-position, zoom) is set on the picture itself. */
+.cover.photo img, .mark.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover.photo { background: var(--cover-soft); }
+/* Without a picture: the logo's two shapes, in one of the four pairs an author can choose. */
+.cover .leaf { position: absolute; top: 1rem; left: 1.25rem; right: 3rem; height: 6rem; border-radius: var(--leaf-cover); background: var(--sky); transition: transform 0.2s; transform-origin: 0 100%; }
+.course:hover .leaf { transform: rotate(-1.5deg); }
+.cover .count { position: absolute; left: 1.25rem; top: 7.375rem; background: #fff; color: var(--cover-ink); border-radius: 4px 10px 10px 10px; padding: 0.1875rem 0.625rem; font-size: var(--t-meta); font-weight: 600; white-space: nowrap; }
+.cover.photo .count { left: 0.75rem; top: auto; bottom: 0.75rem; }
+.cover.sky { background: var(--sky); }
+.cover.sky .leaf { background: var(--indigo); left: 3rem; right: 1.25rem; }
+.cover.sky .count { left: 3rem; }
+.cover.soft { background: var(--cover-soft); }
+.cover.soft .leaf { background: var(--indigo); }
+.cover.soft .count { background: var(--sky); }
+.cover.close .leaf { background: #fff; left: 3rem; right: 1.25rem; }
+.cover.close .count { background: var(--sky); left: 3rem; }
+/* Three leaf widths, by course, so two covers of one pair still differ. */
+.cover.v1 .leaf { right: 38%; }
+.cover.sky.v1 .leaf, .cover.close.v1 .leaf { right: 1.25rem; left: 38%; }
+.cover.sky.v1 .count, .cover.close.v1 .count { left: 38%; }
+.cover.v2 .leaf { right: 1.25rem; left: 1.25rem; }
+.cover.v2 .count { left: 1.25rem; }
+.hit { font-size: var(--t-meta); color: var(--grey); }
+.hit mark { background: var(--tint); color: var(--on-tint); border-radius: 3px; padding: 0 2px; }
+.course h3 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0.125rem; }
+.course h3 a { text-decoration: none; }
+.course h3 a::after { content: ""; position: absolute; inset: 0; }
+.course:hover h3 a { text-decoration: underline; text-underline-offset: 4px; }
+.course .about { color: var(--grey); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.course .meta { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.375rem; font-size: var(--t-meta); color: var(--grey); min-width: 0; }
+.course .meta .name { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A member's name sits above the card's own link, so it can be pressed by itself: it opens everything they wrote. */
+.member { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; text-decoration: none; border-radius: var(--r); }
+.member:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.front .member, .row p.small .member { display: inline-block; padding: 0.25rem 0; text-decoration: underline; text-underline-offset: 3px; }
+.found:has(.avatar) { align-items: center; }
+.found .avatar { width: 3.5rem; height: 3.5rem; font-size: var(--t-card); border-radius: var(--leaf); }
+.found p { color: var(--grey); }
+.course .meta .tags { margin-left: auto; white-space: nowrap; }
+.avatar { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tint); color: var(--on-tint); font-size: var(--t-meta); font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+
+/* The same courses as a list: a row each. */
+.rows { display: grid; }
+.row { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1.2fr) minmax(0, 1.6fr) 9rem 6rem minmax(0, 10rem); gap: 1rem; align-items: center; padding: 0.625rem 0.5rem; margin: 0 -0.5rem; border-radius: var(--r); }
+.row:hover { background: var(--soft); }
+.row .mark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--leaf); background: var(--indigo); color: #fff; font-weight: 800; font-size: var(--t-card); line-height: 1; }
+.row .mark.photo { overflow: hidden; background: var(--cover-soft); }
+.row .mark.close { background: var(--indigo); }
+.row .mark.sky { background: var(--sky); color: var(--cover-ink); }
+.row .mark.soft { background: var(--cover-soft); color: var(--ink); }
+.row h3 { font-size: var(--t-read); font-weight: 600; line-height: 1.45; }
+.row h3 a { text-decoration: none; display: block; }
+.row h3 a::after { content: ""; position: absolute; inset: 0; }
+.row .about, .row .cell { color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .cell { font-size: var(--t-meta); }
+.row .who { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: var(--t-meta); }
+.row .who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row p.small { display: none; }
+
+.nothing { padding: 3rem 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; font-size: var(--t-read); }
+.nothing[hidden] { display: none; }
+.nothing .ways { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: var(--t-ui); }
+
+/* The cover step of writing a course: the frame is the card's header, large. */
+.site-nav + .end { margin-left: auto; }
+.avatar.me { width: 2.25rem; height: 2.25rem; margin-left: 0.5rem; }
+.cover-step { padding-top: 0.5rem; }
+.crumbs { color: var(--grey); font-size: var(--t-meta); }
+.crumbs a { display: inline-block; padding: 0.25rem 0; text-underline-offset: 3px; }
+.cover-step h1 { font-size: var(--t-title); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 1rem; }
+.cover-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr); gap: 2rem 3rem; align-items: start; }
+.frame { position: relative; aspect-ratio: 2 / 1; max-height: 62vh; border-radius: var(--r); overflow: hidden; background: var(--cover-soft); cursor: pointer; }
+.frame:focus-visible { outline-offset: 3px; border-radius: var(--r); }
+.frame.has { cursor: grab; touch-action: none; }
+.frame.dragging { cursor: grabbing; }
+.frame.over { outline: 3px dashed var(--ring); outline-offset: 3px; }
+.frame > img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; pointer-events: none; }
+/* Without a picture the frame shows the default cover, the card's own, made as large as the frame. */
+#default { position: absolute; left: 0; top: 0; width: 19rem; transform-origin: 0 0; transform: scale(var(--k, 1)); }
+#default .cover { margin: 0; border-radius: 0; }
+.frame .drop { position: absolute; right: 1rem; bottom: 1rem; padding: 0.5rem 0.875rem; background: var(--page); color: var(--ink); border-radius: var(--leaf); font-weight: 600; }
+.hint { margin-top: 0.75rem; color: var(--grey); }
+.problem { margin-top: 0.5rem; font-weight: 600; color: #b3261e; }
+html[data-mode="dark"] .problem { color: #ffb4ab; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 1rem; }
+.zoom { display: flex; align-items: center; gap: 0.625rem; margin-right: 0.5rem; }
+.zoom input { width: 12rem; max-width: 40vw; height: 1.5rem; accent-color: var(--primary); }
+.limit { color: var(--grey); font-size: var(--t-meta); }
+.pairs { border: 0; padding: 0; margin: 1.5rem 0 0; min-width: 0; }
+.pairs legend { padding: 0; margin-bottom: 0.5rem; color: var(--grey); }
+.pairs div { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.pairs label { position: relative; display: block; width: 7rem; cursor: pointer; }
+.pairs input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pairs .cover { display: block; height: 3.5rem; margin: 0; }
+.pairs .cover .leaf { top: 0.5rem; left: 0.625rem; right: 1.75rem; height: 2rem; border-radius: 10px 10px 10px 3px; }
+.pairs .cover.sky .leaf, .pairs .cover.close .leaf { left: 1.75rem; right: 0.625rem; }
+.pairs input:checked + .cover { outline: 3px solid var(--ring); outline-offset: 2px; }
+.pairs input:focus-visible + .cover { outline: 3px solid var(--ring); outline-offset: 5px; }
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.5rem; }
+button.start { border: 0; cursor: pointer; font: inherit; font-weight: 800; }
+button.start:disabled { cursor: default; background: var(--soft); color: var(--grey); transform: none; }
+.save a { color: var(--primary); font-weight: 600; text-underline-offset: 3px; display: inline-block; padding: 0.25rem 0; }
+.previews h2 { font-size: var(--t-meta); font-weight: 600; color: var(--grey); margin-bottom: 0.5rem; }
+.previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 2.5rem; }
+.previews #as-card { max-width: 19rem; }
+.previews #as-row { max-width: 24rem; margin-left: -0.5rem; }
+@media (max-width: 52rem) { .cover-grid { grid-template-columns: 1fr; } }
+
+.site-footer { display: flex; justify-content: space-between; padding: 1rem var(--pad); color: var(--grey); font-size: var(--t-meta); border-top: 1px solid var(--line); }
+.site-footer a { padding: 0.25rem 0; text-underline-offset: 3px; }
+
+/* Up to 1440 px the topics stand closer, so level and order still fit beside them. */
+@media (max-width: 90rem) { .tabs a { padding: 0.5rem 0.5rem; } }
+@media (max-width: 56rem) {
+  .front { grid-template-columns: 1fr !important; }
+  .front .shapes { max-width: 30rem; }
+}
+@media (max-width: 68rem) {
+  .front { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 1rem 1.5rem; padding: 1.5rem; }
+  .row { grid-template-columns: 2.75rem minmax(0, 1fr) 8rem 6rem minmax(0, 9rem); }
+  .row > .about { display: none; }
+}
+@media (max-width: 52rem) {
+  .site-header { flex-wrap: wrap; }
+  .site-nav { display: none; }
+  .search { order: 3; flex: 1 0 100%; margin: 0; }
+  .search kbd { display: none; }
+  .end { margin-left: auto; }
+  .bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; margin-top: 1rem; }
+  .tabs { flex: initial; max-width: none; min-width: 0; margin-right: calc(var(--pad) * -1); padding-right: 2rem; mask-image: linear-gradient(to left, transparent, #000 2.5rem); }
+  .picks { margin-left: 0; }
+  .picks select { flex: 1; min-width: 0; }
+  .views { display: none; }
+}
+@media (max-width: 40rem) {
+  /* A phone gets the low front table: the course and its button. The lessons are one press away. */
+  .front { grid-template-columns: 1fr; padding: 1.25rem; border-radius: 24px 24px 24px 6px; }
+  .front .inside { display: none; }
+  .front .shapes:not(:has(.block)) { display: none; }
+  .front .by .count { display: inline; }
+  .front .by .avatar { display: none; }
+  .front .about { font-size: var(--t-ui); }
+  .shelf { padding-top: 1.5rem; }
+  /* A phone always gets rows: more courses on a screen. */
+  .row { grid-template-columns: 2.75rem minmax(0, 1fr); align-items: start; gap: 0.75rem; }
+  .row > .cell, .row > .who { display: none; }
+  .row p.small { display: block; font-size: var(--t-meta); color: var(--grey); margin-top: 0.125rem; }
+  .row .about2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--grey); white-space: normal; }
+}
+@media (min-width: 40.01rem) { .row .about2 { display: none; } }
+
+::view-transition-group(*) { animation-duration: 0.2s; }
+
+/* ---------- Shared by every page ---------- */
+:root { --danger: #b3261e; --danger-soft: #fdecea; --ok: #0b6b43; --note: #7a4a00; --note-soft: #fdf1d8; }
+html[data-mode="dark"] { --danger: #ffb4ab; --danger-soft: #3a1a17; --ok: #8fe0b8; --note: #f3d18a; --note-soft: #33270d; }
+
+/* Movement between pages: the old page fades into the new one, and what both pages share (the header, a course's
+   cover and title) moves to its new place. Only for people who have not turned movement off. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+}
+/* The header stands above the page, so its account menu is never under something the page names for movement. */
+.site-header { view-transition-name: site-header; position: relative; z-index: 30; }
+.site-footer { view-transition-name: site-footer; }
+
+/* The header, as the shell draws it. */
+.site-nav + .search { margin-left: auto; }
+.site-header .button { white-space: nowrap; }
+.account { position: relative; margin-left: 0.25rem; }
+.account summary { list-style: none; cursor: pointer; border-radius: 50%; display: grid; }
+.account summary::-webkit-details-marker { display: none; }
+.account summary .avatar { width: 2.25rem; height: 2.25rem; }
+.account .menu { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 30; min-width: 14rem; padding: 0.5rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--leaf); box-shadow: 0 12px 32px rgb(16 20 42 / 0.16); display: grid; }
+.account .menu .who { padding: 0.5rem 0.75rem 0.625rem; font-weight: 800; border-bottom: 1px solid var(--line); margin-bottom: 0.25rem; overflow-wrap: anywhere; }
+.account .menu a, .account .menu button { display: block; width: 100%; padding: 0.5rem 0.75rem; border: 0; background: none; border-radius: var(--r); text-align: left; text-decoration: none; cursor: pointer; font-weight: 600; }
+.account .menu a:hover, .account .menu button:hover { background: var(--soft); }
+.site-footer { align-items: center; gap: 1rem; flex-wrap: wrap; }
+.site-footer .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-left: auto; }
+.site-footer .tools button { border: 0; background: none; padding: 0.25rem 0; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.site-footer .tools button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+
+/* A page: where you are, its title, and what you can do, on one line. */
+.page { padding-top: 0.5rem; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; color: var(--grey); font-size: var(--t-meta); }
+.crumbs a { display: inline-block; padding: 0.25rem 0; text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--ink); }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 1.5rem; }
+.page-head .title { margin-right: auto; }
+.title { font-size: var(--t-title); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; padding-bottom: 0.125rem; }
+.h2 { font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.h3 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.grey { color: var(--grey); }
+.meta { font-size: var(--t-meta); color: var(--grey); }
+
+/* Buttons. One primary per page: the thing the page is for. */
+.button { min-height: 2.5rem; gap: 0.5rem; font: inherit; font-weight: 600; }
+.button.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.button.primary:not(:disabled):hover { background: var(--primary); filter: brightness(1.08); }
+.button.danger { color: var(--danger); border-color: currentColor; }
+.button.danger:hover { background: var(--danger-soft); }
+.button.quiet { border-color: transparent; }
+.button.small { min-height: 2rem; padding: 0.25rem 0.75rem; font-size: var(--t-meta); }
+.button:disabled, .button[aria-disabled="true"] { color: var(--grey); background: var(--soft); border-color: transparent; cursor: default; filter: none; }
+/* While something is being sent: the button says so and three dots walk. */
+.busy::after { content: ""; width: 1.25rem; height: 0.25rem; margin-left: 0.25rem; background: radial-gradient(circle, currentColor 45%, transparent 50%) 0 0 / 33.4% 100%; animation: walk 0.9s steps(4) infinite; }
+@keyframes walk { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -34% 0 0); } }
+
+/* Fields. The label is above, help is under it in grey, a problem is under the field in red. */
+.field { display: grid; gap: 0.375rem; min-width: 0; }
+.field > label, .field > .label, .choices legend { font-weight: 600; }
+.input { width: 100%; min-height: 2.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--edge); border-radius: var(--r); background: var(--page); color: var(--ink); font: inherit; }
+textarea.input { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
+select.input { padding-right: 0.5rem; }
+.input::placeholder { color: var(--grey); opacity: 1; }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.help { font-size: var(--t-meta); color: var(--grey); }
+.problem { color: var(--danger); font-weight: 600; }
+.choices { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 0.25rem; }
+.choices legend { padding: 0; margin-bottom: 0.375rem; }
+.choices label { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.25rem 0; cursor: pointer; }
+.choices input { width: 1.125rem; height: 1.125rem; margin: 0.1875rem 0 0; accent-color: var(--primary); flex: none; }
+.choices small { display: block; color: var(--grey); font-size: var(--t-meta); }
+
+/* The state of a course: a small leaf and a word. */
+.state { display: inline-flex; align-items: center; gap: 0.375rem; font-size: var(--t-meta); font-weight: 600; white-space: nowrap; }
+.state::before { content: ""; width: 0.625rem; height: 0.625rem; border-radius: 4px 4px 4px 1px; background: var(--edge); }
+.state.published::before { background: var(--sky); }
+.state.draft::before { background: none; box-shadow: inset 0 0 0 2px var(--edge); }
+.state.taken-off { color: var(--danger); }
+.state.taken-off::before { background: var(--danger); }
+
+/* A plain list of things with a line between them and what you can do at the end of each. */
+.lines { display: grid; }
+.lines > li, .lines > .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.875rem 0; border-top: 1px solid var(--line); min-width: 0; }
+.lines > :first-child { border-top: 0; }
+.lines .main { flex: 1 1 16rem; min-width: 0; }
+.lines .main a { font-weight: 600; font-size: var(--t-read); text-underline-offset: 3px; }
+.lines .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* What the page answers after you did something, and what it says when there is nothing. */
+.answer { display: flex; align-items: baseline; gap: 0.5rem; color: var(--ok); font-weight: 600; }
+.answer.bad { color: var(--danger); }
+.answer:empty { display: none; }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: 2.5rem 0; font-size: var(--t-read); max-width: 40rem; }
+.saving { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--grey); font-size: var(--t-meta); min-height: 1.5rem; }
+.saving.bad { color: var(--danger); font-weight: 600; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1rem; border-radius: var(--leaf); background: var(--tint); color: var(--on-tint); }
+.banner.bad { background: var(--danger-soft); color: var(--danger); }
+
+/* A question before something that can't be undone. */
+dialog.ask { border: 0; padding: 1.5rem; max-width: min(28rem, calc(100vw - 2rem)); border-radius: var(--leaf-cover); background: var(--page); color: var(--ink); box-shadow: 0 24px 64px rgb(16 20 42 / 0.3); }
+dialog.ask::backdrop { background: rgb(16 20 42 / 0.5); }
+dialog.ask h2 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 0.5rem; }
+dialog.ask p { color: var(--grey); }
+dialog.ask .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ask[open] { animation: rise 0.18s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* A note for the owner of the site, not part of the design: where the real site needs a server change.
+   "Notes" in the footer switches them all off. */
+.note { display: block; margin: 0.75rem 0; padding: 0.5rem 0.75rem; border: 1px dashed var(--note); border-radius: var(--r); background: var(--note-soft); color: var(--note); font-size: var(--t-meta); max-width: 44rem; }
+.note::before { content: "Note for you: "; font-weight: 800; }
+html[data-notes="off"] .note { display: none; }
+
+/* ---------- After the review ---------- */
+/* The focus ring has to show on every ground: white on indigo, indigo on white and on sky. */
+.front :focus-visible { outline-color: #fff; }
+.front .block :focus-visible, .front .inside :focus-visible, .front .start:focus-visible { outline-color: var(--cover-ink); }
+html[data-mode="dark"] { color-scheme: dark; }
+/* A dark picture on the dark page keeps an edge. */
+html[data-mode="dark"] .cover.photo, html[data-mode="dark"] .mark.photo { outline: 1px solid var(--line); outline-offset: -1px; }
+/* On a phone "Write a course" is in the account menu, so the header is two rows, not three. */
+.account .menu .only-phone { display: none; }
+@media (max-width: 40rem) {
+  .site-header .end > a.button { display: none; }
+  .account .menu .only-phone { display: block; }
+}
+/* The practice step stands where Google's own page would be: a plain sheet over the page. */
+dialog.practice { width: 26rem; }
+dialog.practice .note { margin: 0 0 1rem; }
+dialog.practice .people { display: grid; gap: 0.5rem; margin: 1rem 0 1.25rem; }
+dialog.practice .person { justify-content: flex-start; gap: 0.75rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: var(--r); text-align: left; }
+dialog.practice .person small { display: block; font-size: var(--t-meta); font-weight: 400; color: var(--grey); }
+dialog.practice .person.busy small { display: none; }
+dialog.practice form { display: grid; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+dialog.practice form .button { justify-self: start; }
+dialog.practice .acts { margin-top: 1rem; }
+
+/* ---------- Sign in, under the header ---------- */
+.account.sign { margin-left: 0; }
+.account.sign summary { display: block; border-radius: var(--r); }
+.account.sign[open] summary { background: var(--soft); }
+.account.sign .menu { width: min(21rem, calc(100vw - 2rem)); padding: 1rem; gap: 0.75rem; border-radius: var(--leaf); }
+.account.sign .menu .button { display: inline-flex; justify-content: center; gap: 0.625rem; width: 100%; padding: 0.625rem 1rem; border: 1px solid transparent; border-radius: var(--r); background: var(--primary); color: var(--on-primary); text-align: center; font-weight: 700; }
+.account.sign .menu .button:hover { background: var(--primary); filter: brightness(1.08); }
+.account.sign .menu .button .icon { width: 1.125rem; height: 1.125rem; stroke-width: 3; }
+.account.sign .said { color: var(--danger); font-size: var(--t-meta); font-weight: 600; }
+.account.sign .said:empty { display: none; }
+.account.sign .keeps-title { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: var(--t-meta); color: var(--grey); }
+.account.sign .keeps { display: grid; gap: 0.5rem; font-size: var(--t-ui); font-weight: 600; }
+.account.sign .keeps span { display: block; font-size: var(--t-meta); font-weight: 400; color: var(--grey); }

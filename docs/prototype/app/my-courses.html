@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My courses · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="write.css">
+<!-- The page is drawn by its scripts: the browser waits for them before it shows, or moves to, this page. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header" id="site-header" data-current="my-courses"></header>
+
+<main id="content" class="page mine">
+  <div class="page-head mine-head">
+    <h1 class="title">My courses</h1>
+    <a class="button primary" id="write" href="write.html">Write a course</a>
+  </div>
+  <p class="answer" id="answer" role="status"></p>
+
+  <div class="bar" id="bar" hidden>
+    <nav class="tabs" id="tabs" aria-label="State"></nav>
+    <div class="picks">
+      <select id="order" aria-label="Order"><option value="changed">Last changed first</option><option value="title">Title, A to Z</option></select>
+    </div>
+  </div>
+
+  <h2 class="sr meta">Courses</h2>
+  <div class="rows" id="rows"></div>
+  <div class="empty none-here" id="none-here" hidden></div>
+  <section class="first" id="first" hidden></section>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="my-courses.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

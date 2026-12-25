@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The rules of the new look · Patria Learn</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="app/app.css" id="look">
+<style>
+  /* This page shows the prototype's own stylesheet, app/app.css: every value below is read from it when the page opens. */
+  body { display: block; }
+  .rules-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--pad); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--page); z-index: 5; }
+  .rules-top b { font-weight: 800; letter-spacing: -0.02em; }
+  .rules-top nav { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: var(--t-meta); margin-right: auto; }
+  .rules-top nav a { padding: 0.25rem 0; text-underline-offset: 3px; }
+  main.rules { padding: 1.5rem var(--pad) 4rem; }
+  .rules h2 { font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3rem 0 0.5rem; scroll-margin-top: 4.5rem; }
+  .rules h3 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: 1.5rem 0 0.5rem; }
+  .rules p, .rules ul { max-width: 46rem; margin-bottom: 0.75rem; }
+  .rules ul { list-style: disc; padding-left: 1.25rem; }
+  .rules li { margin-bottom: 0.25rem; }
+  .rules table { border-collapse: collapse; width: 100%; margin: 0.75rem 0; }
+  .rules th, .rules td { text-align: left; vertical-align: top; padding: 0.5rem 1.25rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+  .rules th { font-size: var(--t-meta); font-weight: 600; color: var(--grey); }
+  .rules code { font: 0.875em ui-monospace, Consolas, monospace; background: var(--soft); padding: 0.1em 0.35em; border-radius: 4px; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .pair > section { min-width: 0; }
+  @media (min-width: 100rem) { .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 4rem; align-items: start; } }
+  .chip { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: 4px; border: 1px solid var(--edge); vertical-align: middle; margin-right: 0.5rem; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 1rem 3rem; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 1.5rem 3rem; }
+  .parts > div { border-top: 1px solid var(--line); padding-top: 0.75rem; min-width: 0; }
+  .parts .show { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0.5rem 0 0.75rem; }
+  .parts p { font-size: var(--t-meta); color: var(--grey); margin: 0; }
+  .parts h3 { margin: 0; font-size: var(--t-read); font-weight: 800; }
+  .shape { display: inline-grid; place-items: center; width: 5.5rem; height: 3.5rem; background: var(--tint); color: var(--on-tint); font-size: var(--t-meta); font-weight: 600; }
+  .step { display: inline-block; height: 1rem; background: var(--primary); border-radius: 2px; vertical-align: middle; margin-right: 0.5rem; }
+  .sample { padding-bottom: 0.125rem; white-space: nowrap; }
+  #colors td:nth-child(-n+3), #sizes td:nth-child(-n+2), #contrast td:nth-child(n+2), #steps td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="rules-top">
+  <b>The rules of the new look</b>
+  <nav aria-label="On this page"><a href="#color">Color</a><a href="#type">Type</a><a href="#space">Spacing</a><a href="#corner">Corners</a><a href="#shadow">Shadows</a><a href="#move">Movement</a><a href="#layout">Layout</a><a href="#parts">Parts</a><a href="#words">Words</a><a href="#pages">Pages</a><a href="index.html">The prototype</a></nav>
+  <button class="button small" type="button" id="mode"></button>
+</header>
+<main class="rules">
+  <h1 class="title">The rules of the new look</h1>
+  <p class="grey">For whoever builds it into the site. Every value on this page is read from <code>app/app.css</code>, the prototype's stylesheet, when the page opens: change it there and this page follows.</p>
+
+  <div class="pair"><section>
+  <h2 id="color">Color</h2>
+  <p>The brand's indigo and sky never change with the mode. Everything else has a light and a dark value. A page is white (light) or deep blue (dark): nothing sits on a grey page, and nothing is boxed to stand out from one.</p>
+  <div class="scroll"><table id="colors"><thead><tr><th>Name</th><th>Light</th><th>Dark</th><th>Use it for</th></tr></thead><tbody></tbody></table></div>
+  </section><section>
+  <h2 id="contrast-head">Contrast, measured on this page</h2>
+  <p>Text needs 4.5 to 1 (WCAG AA), the edge of a field 3 to 1. These are the pairs the look uses.</p>
+  <div class="scroll"><table id="contrast"><thead><tr><th>Pair</th><th>Light</th><th>Dark</th><th>Needs</th></tr></thead><tbody></tbody></table></div>
+
+  </section></div>
+  <div class="pair"><section>
+  <h2 id="type">Type</h2>
+  <p>One family, Plus Jakarta Sans, in three weights: 400 for text, 600 for anything pressable and for emphasis, 800 for headings. Six sizes in the interface. A line height is never under 1.15, and a title that is cut after two lines gets 2 px under it, so no tail of a letter is cut off.</p>
+  <div class="scroll"><table id="sizes"><thead><tr><th>Name</th><th>Size</th><th>Looks like</th><th>Weight, line height, spacing</th><th>Use it for</th></tr></thead><tbody></tbody></table></div>
+  <ul>
+    <li>A page has one title in the largest size. A catalog's title is the newest course's, not the word “Catalog”.</li>
+    <li>Lesson text is the one place with a size of its own, so a line holds about 70 letters and never over 75: see “Reading” under Layout.</li>
+    <li>Anything an author wrote gets <code>dir="auto"</code> or <code>&lt;bdi&gt;</code>: courses are written in any language.</li>
+  </ul>
+
+  </section><section>
+  <h2 id="space">Spacing</h2>
+  <p>Steps of 4 px. These seven cover almost everything; a value outside them needs a reason.</p>
+  <div class="scroll"><table id="steps"><thead><tr><th>Step</th><th></th><th>Use it for</th></tr></thead><tbody></tbody></table></div>
+  <p>The side of a page is <code id="pad"></code>: 16 px on a phone, 48 px on a wide screen. Content runs from one side to the other. There is no narrow middle column with empty sides, except the lesson text.</p>
+
+  </section></div>
+  <div class="pair"><section>
+  <h2 id="corner">Corners</h2>
+  <div class="scroll"><table id="corners"><thead><tr><th>Shape</th><th>Value</th><th>Use it for</th></tr></thead><tbody></tbody></table></div>
+  <p>The leaf (three round corners and one small one, bottom left) is the logo's shape. It marks what belongs to the brand or what acts: the front table, default covers, the primary button, the chosen topic, a dialog. Plain controls and pictures get 8 px. Don't round everything into pills.</p>
+
+  <h2 id="shadow">Shadows</h2>
+  <p>Two things float over the page and have a shadow: the account menu (<code>0 12px 32px rgb(16 20 42 / 0.16)</code>) and a dialog (<code>0 24px 64px rgb(16 20 42 / 0.3)</code>, over a dimmed page). Nothing else has one. A course is its cover and its words, with no border and no shadow; rows are parted by a line.</p>
+
+  </section><section>
+  <h2 id="move">Movement</h2>
+  <p>Movement shows what changed and where it went. It is quick, and it is off for people who turned movement off (<code>prefers-reduced-motion</code>): then everything changes at once.</p>
+  <div class="scroll"><table><thead><tr><th>When</th><th>What moves</th><th>How long</th></tr></thead><tbody>
+    <tr><td>Going to another page</td><td>The old page fades into the new one. What both share stays or moves to its place: the header, a course from its card to its page (<code>c-&lt;id&gt;</code>), a member's course from its row to its editor (<code>m-&lt;id&gt;</code>).</td><td>0.18 s</td></tr>
+    <tr><td>A list changes: a filter, a search, an order, a row going to another list</td><td>What stays slides to its new place, what leaves fades.</td><td>0.2 s</td></tr>
+    <tr><td>The pointer is over a course</td><td>Its cover lifts 3 px; a default cover's leaf tilts 1.5 degrees.</td><td>0.2 s</td></tr>
+    <tr><td>A question opens</td><td>The dialog rises 8 px and fades in.</td><td>0.18 s</td></tr>
+    <tr><td>Something is being sent</td><td>The button says what it does (“Publishing”) and three dots walk after the word. The button can't be pressed twice, and gets the focus back when it is done.</td><td>while it lasts</td></tr>
+  </tbody></table></div>
+  <p>On the real site the page-to-page movement is the browser's own (<code>@view-transition</code>), so reading still works without scripts.</p>
+
+  </section></div>
+  <h2 id="layout">Layout</h2>
+  <div class="two">
+    <ul>
+      <li><b>No left bar.</b> Filters are a row under the header that stays in view while the list scrolls: topics as words with counts, then level, order and covers or rows.</li>
+      <li><b>A list always shows its filter and its order.</b> What is asked for is in the address, so Back and Forward work.</li>
+      <li><b>Wide screens are used.</b> More columns, short shelves side by side, the outline beside the text, previews beside forms. Check every page at 2048 px.</li>
+      <li><b>A phone gets rows,</b> not covers: more courses on a screen.</li>
+    </ul>
+    <ul>
+      <li><b>One primary button on a page:</b> the thing the page is for. A panel or a dialog on top has its own.</li>
+      <li><b>Every press gets an answer you can see,</b> and then a next step. No page ends in a dead end: an empty list invites, an error offers a way on.</li>
+      <li><b>Reading:</b> lesson text is 17 px on a phone and 19 px on wide screens, about 70 letters a line. On a wide screen the course's outline stands at the left edge, what comes next at the right edge, and the text in the middle between them. A long outline scrolls by itself and fades at both ends.</li>
+      <li><b>Pressable things are at least 24 px</b> high and wide, with a focus ring you can see on its ground: indigo on white, white on indigo, dark on sky.</li>
+      <li><b>Signing in is a panel</b> under “Sign in” in the header: one button and what the site keeps. The reader stays on their page. The sign-in page is only for a visitor who opened a page that needs a member.</li>
+      <li><b>A course starts with its outline.</b> A new course opens on its own page with nothing made for the author and the cursor in “Chapter title”. Enter adds and moves on. An empty lesson has a “Write” button; while nothing is written, the first one is the page's main button.</li>
+      <li><b>A phone's header is two rows:</b> the logo, the dark switch and the account, then the search. “Write a course” is in the account menu.</li>
+    </ul>
+  </div>
+
+  <h2 id="parts">Parts</h2>
+  <p>The shared parts, as they are in the prototype. Each says when to use it.</p>
+  <div class="parts">
+    <div><h3>Buttons</h3><div class="show"><button class="button primary" type="button">Publish</button><button class="button" type="button">Back to the course</button><button class="button danger" type="button">Delete course</button><button class="button quiet" type="button">Cancel</button><button class="button primary busy" type="button" disabled>Publishing</button></div><p>Primary: once a page. Outline: everything else. Red: what removes. While sending: its own words and walking dots. The words say what happens (“Publish”, not “Submit”), and the answer uses the same word (“Published”).</p></div>
+    <div><h3>Start reading</h3><div class="show" style="background: var(--indigo); padding: 1rem; border-radius: var(--leaf)"><a class="start" href="#parts">Start reading</a></div><p>Sky with dark text, only on indigo: the front table.</p></div>
+    <div><h3>Field</h3><div class="field"><label for="f1">Short description</label><input class="input" id="f1" value="Save your work and undo mistakes."><span class="help">Readers see it in the catalog.</span></div><p style="margin-top:0.5rem">Label above, help under it in grey, a problem under the field in red. The edge is 3 to 1 against the page.</p></div>
+    <div><h3>State of a course</h3><div class="show"><span class="state draft">Draft</span><span class="state published">Published</span><span class="state unpublished">Unpublished</span><span class="state taken-off">Taken off by an admin</span></div><p>A small leaf and a word, not a pill.</p></div>
+    <div><h3>Filter row</h3><div class="show"><nav class="tabs" aria-label="Sample"><a href="#parts" aria-current="true">All topics<small>31</small></a><a href="#parts">Frontend<small>4</small></a><a href="#parts">Backend<small>5</small></a></nav></div><p>Words with counts. The chosen one gets the tint and the leaf.</p></div>
+    <div><h3>Answers</h3><div class="show"><p class="answer">Published. It is on the catalog now.</p><p class="answer bad">That did not go through. Check your connection and try again.</p><span class="saving">Saved</span></div><p>What happened, in the words of the button, then what to do next. A failure says what to do, and never loses what was typed.</p></div>
+    <div><h3>Banner</h3><div class="banner bad" style="margin: 0.5rem 0 0.75rem">An admin took this course off.</div><p>For something true about the whole page. Tint for news, red for a block.</p></div>
+    <div><h3>Covers</h3><div class="show" id="cover-samples"></div><p>The author's own picture, placed with three numbers (x, y, zoom), or the logo's two shapes in one of four pairs. The white block says how many lessons.</p></div>
+    <div><h3>Member</h3><div class="show"><span class="avatar" aria-hidden="true">R</span><span class="avatar" aria-hidden="true">PD</span></div><p>A round mark with initials. A name is a link to that member's courses.</p></div>
+    <div><h3>Note for the owner</h3><p class="note" style="margin: 0.5rem 0 0.75rem">A cover picture needs a server change.</p><p>Only in the prototype: where the site needs a server change. The footer hides them.</p></div>
+  </div>
+
+  <h2 id="words">Words</h2>
+  <div class="two">
+    <ul>
+      <li>One name for each thing, from <code>docs/product.md</code>: Course, Chapter, Lesson, Topic, Level, Catalog, Draft, Published, Unpublished, Author, Reader, Member.</li>
+      <li>An author <b>unpublishes</b> their own course. An admin <b>takes a course off</b>.</li>
+      <li>No sentence that tells people what they don't need. No slogan.</li>
+    </ul>
+    <ul>
+      <li>An empty page says what is missing and offers the way to fill it: “Nobody has written a Mobile course yet. Write the first one.”</li>
+      <li>An error says what happened and what to do, without an apology and without code words.</li>
+      <li>Numbers are said with their thing: “5 lessons”, “1 lesson”, “lesson 2 of 5”.</li>
+    </ul>
+  </div>
+
+  <h2 id="pages">Pages</h2>
+  <p>The prototype's pages and the site's addresses they stand for. The site's addresses don't change.</p>
+  <div class="scroll"><table><thead><tr><th>In the prototype</th><th>On the site</th><th>What is new</th></tr></thead><tbody id="page-list"></tbody></table></div>
+</main>
+<script src="data/site-data.js"></script>
+<script src="data/photos.js"></script>
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  const esc = proto.esc;
+  // The two sets of variables, read from the stylesheet itself.
+  const sheet = [...document.styleSheets].find((each) => each.ownerNode?.id === "look");
+  const light = {}, dark = {};
+  for (const rule of sheet.cssRules) {
+    if (!rule.style) continue;
+    const into = rule.selectorText === ":root" ? light : rule.selectorText === 'html[data-mode="dark"]' ? dark : null;
+    if (into) for (const name of rule.style) if (name.startsWith("--")) into[name] = rule.style.getPropertyValue(name).trim();
+  }
+  const uses = {
+    "--page": "The page.", "--ink": "Text.", "--grey": "Second-rank text: descriptions, counts, help. Never the only sign that something can be pressed.",
+    "--line": "The line between rows and sections.", "--edge": "The edge of a field and of an outline button.", "--primary": "The primary button, links that act.", "--on-primary": "Text on the primary color.",
+    "--tint": "The chosen thing: the current topic, the chosen view, an avatar.", "--on-tint": "Text on the tint.", "--soft": "The ground under the pointer, quiet fills.", "--ring": "The focus ring.",
+    "--indigo": "Brand. The front table, covers. Same in both modes.", "--sky": "Brand. The leaf, “Start reading”. Same in both modes.", "--cover-ink": "Text on sky, and on white inside brand shapes.", "--cover-soft": "The soft default cover.",
+    "--danger": "What removes, and what failed.", "--danger-soft": "The ground of a red banner.", "--ok": "The answer that it worked.", "--note": "Notes for the owner. Not on the real site.", "--note-soft": "Their ground.",
+  };
+  const hexOf = (value) => { const probe = document.createElement("span"); probe.style.color = value; document.body.append(probe); const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); probe.remove(); return [r, g, b]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(hexOf(a)), lum(hexOf(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const chip = (value) => `<span class="chip" style="background:${value}"></span><code>${esc(value)}</code>`;
+  $("#colors tbody").innerHTML = Object.keys(uses).filter((name) => light[name]).map((name) => `<tr><td><code>${name}</code></td><td>${chip(light[name])}</td><td>${dark[name] ? chip(dark[name]) : '<span class="grey">the same</span>'}</td><td>${uses[name]}</td></tr>`).join("");
+  const pairs = [["--ink", "--page", "Text on the page", 4.5], ["--grey", "--page", "Grey text on the page", 4.5], ["--grey", "--soft", "Grey text on the soft ground", 4.5], ["--on-primary", "--primary", "Text on the primary button", 4.5], ["--primary", "--page", "A link on the page", 4.5], ["--on-tint", "--tint", "The chosen topic", 4.5], ["--cover-ink", "--sky", "Text on sky", 4.5], ["#ffffff", "--indigo", "White on indigo", 4.5], ["--danger", "--page", "Red text on the page", 4.5], ["--danger", "--danger-soft", "Red text on a red banner", 4.5], ["--ok", "--page", "The answer that it worked", 4.5], ["--edge", "--page", "The edge of a field", 3]];
+  const pick = (set, name) => (name.startsWith("#") ? name : set[name] ?? light[name]);
+  $("#contrast tbody").innerHTML = pairs.map(([front, back, name, needs]) => { const l = ratio(pick(light, front), pick(light, back)), d = ratio(pick(dark, front), pick(dark, back)); const say = (n) => `<span${n < needs ? ' class="problem"' : ""}>${n.toFixed(2)} to 1</span>`; return `<tr><td>${name}</td><td>${say(l)}</td><td>${say(d)}</td><td>${needs} to 1</td></tr>`; }).join("");
+  const sizes = [["--t-meta", "400 or 600, 1.5", "Counts, help, the state of a course, small print."], ["--t-ui", "400 or 600, 1.5", "The interface: buttons, fields, descriptions on cards."], ["--t-read", "400 or 600, 1.45 to 1.55", "A row's title, a description that leads, empty and error sentences."], ["--t-card", "800, 1.25, -0.02em", "A course's title on a card, a dialog's title."], ["--t-h2", "800, 1.2, -0.02em", "A section of a page, a shelf's name."], ["--t-title", "800, 1.15, -0.025em", "The one title of a page. 28 px on a phone."]];
+  $("#sizes tbody").innerHTML = sizes.map(([name, how, use]) => `<tr><td><code>${name}</code></td><td>${light[name]}, ${parseFloat(light[name]) * 16} px</td><td><span class="sample" style="font-size: var(${name}); font-weight: ${how.startsWith("800") ? 800 : 400}; letter-spacing: ${how.includes("-0.025") ? "-0.025em" : how.includes("-0.02") ? "-0.02em" : "0"}; line-height: 1.2; display: block">Intro to Git</span></td><td>${how}</td><td>${use}</td></tr>`).join("");
+  const steps = [[4, "Between a mark and its word."], [8, "Inside a button, between a field and its label."], [12, "Between small things in a row."], [16, "Between a heading and what it heads; the side of a phone page."], [24, "Between cards across; between parts of a form."], [32, "Between rows of cards; above a shelf."], [48, "Between the big parts of a page; the side of a wide page."]];
+  $("#steps tbody").innerHTML = steps.map(([px, use]) => `<tr><td>${px} px, ${px / 16}rem</td><td><span class="step" style="width:${px}px"></span></td><td>${use}</td></tr>`).join("");
+  $("#pad").textContent = light["--pad"];
+  const corners = [["--r", "Fields, outline buttons, covers, pictures, the ground under the pointer."], ["--leaf", "Buttons that act, the chosen topic, the mark of a row, banners."], ["--leaf-cover", "The leaf of a default cover, a dialog."], ["--leaf-front", "The front table and its leaf."]];
+  $("#corners tbody").innerHTML = corners.map(([name, use]) => `<tr><td><span class="shape" style="border-radius: var(${name})">${name.slice(2)}</span></td><td><code>${light[name]}</code></td><td>${use}</td></tr>`).join("") + `<tr><td><span class="shape" style="border-radius: 50%; width: 3.5rem">round</span></td><td><code>50%</code></td><td>A member's avatar, and nothing else.</td></tr>`;
+  $("#cover-samples").innerHTML = ["indigo", "sky", "soft", "close"].map((pair) => `<span class="cover ${pair}" style="width: 9rem; height: 4.5rem; margin: 0; display: block"><span class="leaf" style="top: 0.5rem; height: 2.75rem; left: ${pair === "sky" || pair === "close" ? "2rem" : "0.75rem"}; right: ${pair === "sky" || pair === "close" ? "0.75rem" : "2rem"}"></span></span>`).join("") + `<span class="cover photo" style="width: 9rem; height: 4.5rem; margin: 0; display: block"><img src="${PHOTOS[17].src}" alt="" style="object-position: ${PHOTOS[17].x}% ${PHOTOS[17].y}%; transform: scale(${PHOTOS[17].z}); transform-origin: ${PHOTOS[17].x}% ${PHOTOS[17].y}%"></span>`;
+  const pages = [
+    ["app/catalog.html", "/", "The front table, the topic row, shelves by topic, covers or rows, a member's courses, the lesson a search matched."],
+    ["app/course.html?c=39", "/courses/[course]", ""], ["app/lesson.html?c=39&l=91", "/courses/[course]/[lesson]", ""],
+    ["app/sign-in.html", "/sign-in", ""], ["app/my-courses.html", "/my-courses", ""], ["app/write.html", "/my-courses/new", ""],
+    ["app/write.html?c=4002", "/my-courses/[course]", ""], ["app/cover.html?c=4002", "/my-courses/[course] (the cover, today a choice of four inside the form)", ""],
+    ["app/write-lesson.html?c=4002&l=40021", "/my-courses/[course]/[lesson]", ""], ["app/admin.html", "/admin", ""], ["app/privacy.html", "/privacy", ""], ["app/not-found.html", "the not-found, error and refused pages", ""],
+  ];
+  $("#page-list").innerHTML = pages.map(([file, address, what]) => `<tr><td><a href="${file}">${file.replace("app/", "").replace(/\?.*/, "")}</a></td><td><code style="white-space: normal">${address}</code></td><td>${what}</td></tr>`).join("");
+  const mode = $("#mode");
+  const name = () => { mode.textContent = proto.mode === "dark" ? "Show light" : "Show dark"; };
+  mode.addEventListener("click", () => { proto.toggleMode(); name(); });
+  name();
+</script>
+</body>
+</html>

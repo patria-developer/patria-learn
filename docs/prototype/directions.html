@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three directions for Patria Learn</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --page: #fff; --ink: #12162b; --grey: #5a6178; --line: #e2e5ee; --soft: #f3f5fa; --link: #4254a6; --pick: #0b5b3a; --pick-bg: #e2f5ec; }
+  html[data-mode="dark"] { --page: #10131f; --ink: #eceef7; --grey: #a3abc6; --line: #2a3050; --soft: #171b2c; --link: #a9b6ff; --pick: #9be0bd; --pick-bg: #0f3324; }
+  body { background: var(--page); color: var(--ink); font: 400 1rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  header.top { display: flex; align-items: center; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 3rem); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--page); z-index: 5; }
+  header.top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+  header.top b { font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  header.top button { margin-left: auto; font: inherit; font-size: 0.875rem; font-weight: 600; padding: 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
+  main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 124rem; margin: 0 auto; }
+  h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3.5rem 0 0.5rem; scroll-margin-top: 4.5rem; }
+  h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 0.375rem; }
+  p { margin: 0 0 0.75rem; max-width: 44rem; }
+  ul { margin: 0 0 0.75rem; padding-left: 1.2rem; max-width: 44rem; }
+  li { margin-bottom: 0.25rem; }
+  .lead { font-size: 1.125rem; max-width: 52rem; }
+  .grey, small { color: var(--grey); }
+  small { font-size: 0.875rem; }
+  code { font: 0.875em ui-monospace, Consolas, monospace; background: var(--soft); padding: 0.1em 0.35em; border-radius: 4px; }
+  .principles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1.25rem 2.5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; max-width: none; }
+  .principles li { margin: 0; font-size: 0.9375rem; color: var(--grey); }
+  .principles b { display: block; color: var(--ink); font-size: 1rem; }
+  .row { display: grid; grid-template-columns: 13rem 1.778fr 1.778fr 0.462fr 0.462fr; gap: 1rem; align-items: start; padding: 1.25rem 0; border-top: 1px solid var(--line); }
+  .row > div:first-child p { font-size: 0.9375rem; color: var(--grey); margin: 0 0 0.5rem; }
+  .row > div:first-child a { font-size: 0.9375rem; font-weight: 600; display: block; padding: 0.125rem 0; }
+  figure { margin: 0; min-width: 0; }
+  figure a { display: block; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--soft); }
+  figure img { display: block; width: 100%; aspect-ratio: 2048 / 1152; object-fit: cover; object-position: top left; }
+  figure.phone img { aspect-ratio: 390 / 844; }
+  figcaption { font-size: 0.8125rem; color: var(--grey); margin-top: 0.25rem; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem 3rem; margin-top: 1rem; }
+  .three ul { font-size: 0.9375rem; }
+  .direction { border-top: 1px solid var(--line); padding: 2rem 0 1rem; }
+  .direction h2 { margin-top: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-weight: 600; margin: 0.75rem 0 0; }
+  .pick { background: var(--pick-bg); border-radius: 8px; padding: 1.5rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
+  .pick h2 { margin: 0 0 0.5rem; color: var(--pick); }
+  .pick p, .pick ul { max-width: 52rem; }
+  table { border-collapse: collapse; font-size: 0.9375rem; margin: 1rem 0; }
+  th, td { text-align: left; vertical-align: top; padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--grey); font-size: 0.8125rem; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 60rem) {
+    .row { grid-template-columns: 1fr 1fr; }
+    .row > div:first-child, .row > figure:not(.phone) { grid-column: 1 / -1; }
+    header.top nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Patria Learn, three directions</b>
+  <nav aria-label="On this page">
+    <a href="#feel">The feel</a><a href="#beside">Side by side</a><a href="#numbers">Numbers</a><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#pick">My pick</a><a href="plan.html">A, with a front table</a><a href="audit.html">The audit</a>
+  </nav>
+  <button type="button" id="mode">Show dark</button>
+</header>
+<main>
+  <h1>Three directions</h1>
+  <p class="lead">Each is a real page you can press: the catalog and a lesson, with the same 30 courses from the site and one Arabic course added. Each has its own light and dark switch. Pick one, or mix them.</p>
+  <p class="lead">Added after your reply: <a href="plan.html">Classroom with a front table</a>, a bolder catalog for A, with what is hard to see in A and a plan of twenty decisions.</p>
+
+  <h2 id="feel">What Patria Learn should feel like</h2>
+  <p class="lead">Like a colleague from the community who sits down next to you and shows you how they do it. Calm and sure, never a wall of posters. Reading is the main act, and the lesson is the best page of the site. Every press gets an answer you can see. Writing a lesson feels like writing it, not like filling in a form.</p>
+  <ul class="principles">
+    <li><b>The course is the picture</b>Its title, who wrote it and how long it is. No decoration standing in for content. From finding 1.</li>
+    <li><b>Reading first</b>Bigger text, 60 to 70 letters a line, and nothing between the reader and the lesson. From finding 2.</li>
+    <li><b>Width earns a second useful thing</b>A list, notes, the code. Never empty sides, never longer lines. From finding 3.</li>
+    <li><b>Every press answers</b>What changed moves to its new place, and a big moment gets a real ending. From finding 4.</li>
+    <li><b>One scale</b>Six text sizes at most, three corners, spacing in steps of 4. From finding 5.</li>
+    <li><b>Space before boxes</b>Group by nearness and type first. A box only when something must stand apart. From finding 6.</li>
+    <li><b>One name, one part</b>An act has one word everywhere, and a job has one part in the kit. From findings 10 and 15.</li>
+  </ul>
+
+  <h2 id="beside">Side by side</h2>
+  <p class="grey">Pictures taken at 2048 px and at 390 px. Press a picture of A, B or C to open that page; today's open the full picture. The button at the top right swaps every picture to dark.</p>
+  <div id="rows"></div>
+
+  <h2 id="numbers">The same measures on all four</h2>
+  <p class="grey">One script, <code>tools/measure-directions.ts</code>, on the catalog and on the lesson “Your first commit”. The check of every page (no sideways scroll, AA contrast, no cut letters, nothing to press under 24 px, no errors) passed on all 36 page states of the three directions.</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>Today</th><th>A</th><th>B</th><th>C</th></tr>
+    <tr><td>Phone: the first course starts at</td><td>468 px</td><td>267 px</td><td>237 px</td><td>283 px</td></tr>
+    <tr><td>Phone: course titles on the first screen</td><td>1</td><td>2</td><td>5</td><td>7</td></tr>
+    <tr><td>Courses on the catalog's first page</td><td>12 of 30</td><td>31 of 31</td><td>31 of 31</td><td>27 of 31</td></tr>
+    <tr><td>Phone: length of the catalog for each course it shows</td><td>367 px</td><td>285 px</td><td>124 px</td><td>100 px</td></tr>
+    <tr><td>Lesson text size at 1280 and at 2048 px</td><td>16, 16 px</td><td>17, 19 px</td><td>18, 20 px</td><td>18, 20 px</td></tr>
+    <tr><td>Letters in a full line of a lesson at 2048 px: typical, most</td><td>95, 97</td><td>70, 74</td><td>60, 69</td><td>53, 65</td></tr>
+    <tr><td>Lesson at 2048 px: share of the width that holds something</td><td>47%</td><td>51%</td><td>57%</td><td>63%</td></tr>
+    <tr><td>Lesson at 2048 px: empty at the left and right, biggest gap inside</td><td>20, 538, 551 px</td><td>304, 473, 176 px</td><td>340, 380, 80 px</td><td>336, 336, 84 px</td></tr>
+    <tr><td>Catalog at 2048 px: share of the width that holds something</td><td>95%</td><td>93%</td><td>88%</td><td>98%</td></tr>
+    <tr><td>Different text sizes on a lesson</td><td>9 to 11</td><td>4 to 5</td><td>5 to 6</td><td>5</td></tr>
+    <tr><td>Server change, new package</td><td></td><td>none, none</td><td>none, none</td><td>one, none</td></tr>
+  </table></div>
+  <p class="grey"><small>The share of the width counts text, pictures and filled boxes in the first screen, so it differs from the audit's figure, which measured the main column only. No direction fills a lesson to the edges, on purpose: longer lines read worse. Width goes to a second thing beside the text.</small></p>
+
+  <section class="direction" id="a">
+    <h2>A. Classroom, in order</h2>
+    <p>Today's look, with most of the audit's findings fixed. Same colors, same card grid, same leaf corner. A member who knows the site sees it got calmer and sharper, and nothing has to be learned again.</p>
+    <p class="links"><a href="directions/a/catalog.html">Catalog</a><a href="directions/a/lesson.html">Lesson</a><a href="directions/a/lesson.html?l=94">Last lesson</a><a href="directions/a/lesson.html?long=1">A course of 100 lessons</a><a href="directions/a/catalog.html?q=zzzz">Nothing found</a></p>
+    <div class="three"><div><h3>What it solves</h3><ul><li>One scale: 6 text sizes on the catalog, 4 to 5 on a lesson (today 9 to 11 on a lesson).</li><li>Lesson lines drop from 95 letters to 70, and the text grows from 16 to 17 px (19 px on a wide screen).</li><li>A cover now tells courses apart by the first letter of the title, and is 88 px high instead of 132.</li><li>No pills on cards: topic, level and length are one grey line.</li><li>On a phone the first course starts at 267 px instead of 468.</li><li>The last lesson ends with two ways on, and a thin line shows how far along you are.</li></ul></div><div><h3>What it costs you</h3><ul><li><b>Kit parts:</b> the tokens, <code>course-card</code>, <code>course-cover</code>, <code>filter-layout</code>, <code>filter-list</code>, <code>quick-filter</code>, <code>search-box</code>, <code>lesson-list</code>, <code>lesson-nav</code>, <code>lesson-body</code>, <code>breadcrumb</code>, <code>code-block</code>, <code>callout</code>, <code>page-header</code>, <code>sidebar-layout</code>.</li><li><b>Pages:</b> the catalog and the lesson; the course page follows.</li><li><b>Server:</b> nothing. “On this page” needs each heading in a lesson to get an address of its own when the lesson is drawn.</li><li><b>Packages:</b> none.</li><li>The smallest job of the three.</li></ul></div><div><h3>What could go wrong</h3><ul><li>It is still a wall of colored blocks. A letter on a leaf is a nicer decoration, but it is decoration: finding 1 is softened, not solved.</li><li>At 2048 px a lesson still leaves 304 px empty at the left and 473 px at the right, and the right column holds one link unless the lesson has headings.</li><li>Indigo still means five things (finding 11), and the cards are still boxes (finding 6).</li><li>People may not notice the change. If you wanted the site to feel new, this won't do it.</li><li>The topic row on a phone swipes without showing that it does.</li></ul></div></div>
+  </section>
+
+  <section class="direction" id="b">
+    <h2>B. The members' list</h2>
+    <p>Goes clearly further. No covers and no cards: a course is a row that starts with its author, because here the author is someone you may know. The page is white and quiet, structure comes from space and type, and the sky leaf from the logo marks one thing only: where you are.</p>
+    <p class="links"><a href="directions/b/catalog.html">Catalog</a><a href="directions/b/lesson.html">Lesson</a><a href="directions/b/lesson.html?l=94">Last lesson</a><a href="directions/b/lesson.html?long=1">A course of 100 lessons</a><a href="directions/b/catalog.html?q=zzzz">Nothing found</a></p>
+    <div class="three"><div><h3>What it solves</h3><ul><li>Nothing stands between a reader and the courses: 5 course titles fit on the first phone screen, against 1 today.</li><li>The lesson is the calmest page to read: 18 px text (20 px on a wide screen), 60 letters in a typical line.</li><li>On a wide screen a note leaves the text and sits in the margin beside the paragraph it belongs to.</li><li>The logo's sky has one job: showing where you are. The small leaf marks the picked topic, the picked level and the current lesson, and a thin line shows how far down a lesson you are. (A pale tint of it also fills notes and some author circles.)</li><li>No boxes at all on the catalog; 4 text sizes.</li><li>The end of a lesson is one large block with the next lesson's title.</li></ul></div><div><h3>What it costs you</h3><ul><li><b>Kit parts:</b> <code>course-card</code> and <code>course-grid</code> become a row and a list; <code>filter-layout</code>, <code>filter-list</code>, <code>quick-filter</code>, <code>lesson-list</code>, <code>lesson-nav</code>, <code>lesson-body</code>, <code>callout</code>, <code>code-block</code>, <code>sidebar-layout</code>, <code>site-header</code>, <code>avatar</code> change; <code>course-cover</code> and <code>cover-picker</code> are no longer needed.</li><li><b>Pages:</b> the catalog, the course and the lesson; writing a course loses its cover choice.</li><li><b>Server:</b> nothing for the look. The cover stays in the database, unused.</li><li><b>A decision of yours:</b> the row starts with the author. With initials, nothing changes. With their Google picture, the privacy page must change: today it says only you see your picture.</li><li><b>Packages:</b> none.</li></ul></div><div><h3>What could go wrong</h3><ul><li>At 2048 px the catalog is close to a table. Orderly, and maybe dry.</li><li>The author's circle starts the row, but their name is at the far right of it. In the prototype I would bring the two together.</li><li>It is the least colorful of the three. Patria's indigo and sky show only in the logo, the links and the marker.</li><li>On a lesson with one note, the margin at the right is empty for most of the page: at 2048 px a lesson leaves 340 px at the left and 380 px at the right.</li><li>Margin notes are placed by a small script in this page. The real site must place them without one, or a reader without scripts gets them in the text, as today.</li></ul></div></div>
+  </section>
+
+  <section class="direction" id="c">
+    <h2>C. The board</h2>
+    <p>The bold one. The catalog becomes a board like the timetable on a classroom wall: a topic is a row, a level is a column, and a course stands where the two meet. The layout is the filter. You see at a glance where the community has written a lot, and where nobody has written yet. A lesson carries its level's color as a band, with the course drawn as a track of marks.</p>
+    <p class="links"><a href="directions/c/catalog.html">Catalog</a><a href="directions/c/catalog.html?level=beginner">One level picked</a><a href="directions/c/lesson.html">Lesson</a><a href="directions/c/lesson.html?l=94">Last lesson</a><a href="directions/c/lesson.html?long=1">A course of 100 lessons</a><a href="directions/c/catalog.html?q=zzzz">Nothing found</a></p>
+    <div class="three"><div><h3>What it solves</h3><ul><li>The filter and the list become one thing. Where a course stands says its topic and level, so no course needs two labels.</li><li>You see the shape of the whole community at once: 7 course titles on the first phone screen, and at 2048 px the board is 1,267 px long, barely more than one screen, for 27 of the 31 courses (A needs 2,396 px and B 2,226 px for all 31). The other four are behind “All 10 Beginner courses in Other”.</li><li>An empty topic turns into an invitation: “Nobody has written a Mobile course yet. Write the first one.”</li><li>On a wide screen the code sits beside the text that explains it, so a lesson fills 63% of the window's width (today 47%).</li><li>The course is drawn as a track of marks in the band: you see chapters, where you are and what is left.</li><li>The logo's colors do real work: one color per level, from the board to the lesson.</li></ul></div><div><h3>What it costs you</h3><ul><li><b>Kit parts:</b> a new board part; <code>course-card</code>, <code>course-grid</code>, <code>filter-layout</code>, <code>filter-list</code>, <code>quick-filter</code>, <code>search-box</code>, <code>course-header</code>, <code>breadcrumb</code>, <code>lesson-list</code>, <code>lesson-nav</code>, <code>lesson-body</code>, <code>code-block</code>, <code>sidebar-layout</code> change; <code>course-cover</code>, <code>cover-picker</code> and <code>pagination</code> leave the catalog.</li><li><b>Pages:</b> the catalog and the lesson are built anew; the course page follows.</li><li><b>Server:</b> one change. The board asks the database for the newest six courses and the count of every topic and level at once.</li><li><b>Packages:</b> none.</li><li>The largest job of the three.</li></ul></div><div><h3>What could go wrong</h3><ul><li>It bets that people choose by level. That is my guess, not something we know.</li><li>The board is honest about what exists: 21 of 31 courses are Beginner and 3 are Advanced, so one column is nearly empty.</li><li>A cell holds six courses. With hundreds of courses the board becomes a table of contents, and search and “All 10 Beginner courses in Other” do the real work.</li><li>A phone can't show a board. It gets sections, which are good but ordinary.</li><li>A paragraph followed by two pieces of code leaves a gap under it.</li><li>Without scripts the code must fall back under its paragraph, and a press on a level or a topic must be a plain link.</li><li>At 2048 px the Beginner column is wide and mostly blank beside its two courses a row. The 98% in the table counts the colored heads.</li><li>A full band of sky is loud. Some will love it, some won't.</li></ul></div></div>
+  </section>
+
+  <section class="pick" id="pick">
+    <h2>What I'd pick: B, with one thing from C</h2>
+    <p><b>B, because it answers the two biggest findings most directly.</b> Nothing decorative stands between a reader and the courses (5 titles on the first phone screen, against 1 today), and its lesson is the calmest page to read (60 letters a line, against 95). It needs no server change and no new package. And because it is quiet, the brand colors can mean something: full sky is “you are here”.</p>
+    <p><b>From C I would take the bench:</b> on a wide screen, the code sits beside the text that explains it. That is what gives a 2048 px window a second useful thing instead of two empty sides. I'd also take its sentence for an empty topic.</p>
+    <p><b>What I'd leave.</b> C's board as the catalog: it rests on a guess about how people choose, it stops working once a cell has more than a handful of courses, and it is the only one that needs a server change. A's letter covers: they are still pictures that say nothing about the course.</p>
+    <p><b>What I'm not sure of.</b> Whether B has enough of Patria in it. It is the least colorful, and its wide catalog is close to a table. In the prototype I would bring the author's name next to their circle, try the row with less in it, and try one strong moment of color, such as C's band on the lesson. That mix is not built yet, so you would first see it in the prototype.</p>
+  </section>
+
+  <h2>The same in all three</h2>
+  <ul>
+    <li>The logo, the name, indigo <code>#4254a6</code> and sky <code>#24b9fd</code>.</li>
+    <li>Plus Jakarta Sans, the font the site already has. No new package.</li>
+    <li>Light first, a switch that remembers dark. English. The same words for things as <code>docs/product.md</code>.</li>
+    <li>The same addresses. Filters, order and search stay in the address.</li>
+    <li>A header with the logo, the mode switch and Sign in; a footer of one quiet line.</li>
+    <li>One scale: at most six text sizes on a page, and two to four corner shapes (today a page has five to eight). A has three, B four with the small marker, C four on a lesson.</li>
+  </ul>
+  <h2>What these pages are not</h2>
+  <ul>
+    <li>They are two pages of each direction, not the prototype. Sign-in, My courses, writing and admin come in the next step, for the direction you pick.</li>
+    <li><b>Every course opens the same lesson</b>, “Your first commit” from Intro to Git. Only that course has its five lessons here. “A course of 100 lessons” shows the same text inside a long course.</li>
+    <li>Sign in, Privacy and C's “Write the first one” lead nowhere yet. There is no course page: “Back to the course” goes to its first lesson or to the catalog.</li>
+    <li>They need JavaScript, as the brief allows. On the real site reading must work without it: filters and orders stay plain links, as today, and where a direction leans on a script, “What could go wrong” says so.</li>
+    <li>Checked in Chromium only.</li>
+  </ul>
+</main>
+<script>
+  const views = [["catalog", "wide", "Catalog, 2048 px"], ["lesson", "wide", "Lesson, 2048 px"], ["catalog", "phone", "Catalog, phone"], ["lesson", "phone", "Lesson, phone"]];
+  const rows = [
+    { key: "now", name: "Today", say: "The site as it is, for comparison.", links: [["The audit", "audit.html"]] },
+    { key: "a", name: "A. Classroom, in order", say: "Keeps the look, fixes most findings.", links: [["Open the catalog", "directions/a/catalog.html"], ["Open the lesson", "directions/a/lesson.html"]] },
+    { key: "b", name: "B. The members' list", say: "No covers, no cards. The author leads, reading rules.", links: [["Open the catalog", "directions/b/catalog.html"], ["Open the lesson", "directions/b/lesson.html"]] },
+    { key: "c", name: "C. The board", say: "Topics by levels. The layout is the filter.", links: [["Open the catalog", "directions/c/catalog.html"], ["Open the lesson", "directions/c/lesson.html"]] },
+  ];
+  const shot = (key, page, width, mode) => (key === "now" ? `shots/now/${page}-${width}-${mode}.jpg` : `shots/directions/${key}-${page}-${width}-${mode}-top.jpg`);
+  const draw = () => {
+    const mode = proto.mode;
+    document.getElementById("mode").textContent = mode === "dark" ? "Show light" : "Show dark";
+    document.getElementById("rows").innerHTML = rows.map((row) => `<div class="row"><div><h3>${row.name}</h3><p>${row.say}</p>${row.links.map(([text, href]) => `<a href="${href}">${text}</a>`).join("")}</div>${views.map(([page, width, label]) => `<figure class="${width === "phone" ? "phone" : ""}"><a href="${row.key === "now" ? shot("now", page, width, mode) : `directions/${row.key}/${page}.html`}"><img src="${shot(row.key, page, width, mode)}" alt="${row.name}: ${label}, ${mode}" loading="lazy"></a><figcaption>${label}</figcaption></figure>`).join("")}</div>`).join("");
+  };
+  document.getElementById("mode").addEventListener("click", () => { proto.toggleMode(); draw(); });
+  draw();
+</script>
+</body>
+</html>

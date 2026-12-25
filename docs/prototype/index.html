@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The prototype · Patria Learn</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="app/app.css">
+<style>
+  body { display: block; }
+  .start-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--pad); border-bottom: 1px solid var(--line); }
+  .start-top b { font-weight: 800; letter-spacing: -0.02em; margin-right: auto; }
+  .start-top nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: var(--t-meta); }
+  .start-top nav a { padding: 0.25rem 0; text-underline-offset: 3px; }
+  main.start-page { padding: 1.5rem var(--pad) 4rem; }
+  .open { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin: 0.5rem 0 2.5rem; }
+  .open p { max-width: 44rem; color: var(--grey); }
+  .walks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 2rem 3rem; }
+  .walks section { border-top: 3px solid var(--indigo); padding-top: 1rem; min-width: 0; }
+  .walks ol { list-style: decimal; padding-left: 1.25rem; margin: 0.75rem 0 1rem; display: grid; gap: 0.375rem; }
+  .walks ol b { font-weight: 600; }
+  .start-page h2 { font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3.5rem 0 0.75rem; }
+  .start-page h3 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 0 3rem; }
+  .looks a { display: block; padding: 0.75rem 0; border-top: 1px solid var(--line); text-decoration: none; }
+  .looks a b { display: block; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .looks a span { color: var(--grey); font-size: var(--t-meta); }
+  .switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 0.75rem 3rem; max-width: 90rem; }
+  .switches b { font-weight: 600; }
+  .switches p { color: var(--grey); }
+  .choose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2rem; position: sticky; top: 0; z-index: 5; background: var(--page); padding: 0.625rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+  .choose .set { display: flex; gap: 0.25rem; align-items: center; }
+  .choose .set > span { color: var(--grey); font-size: var(--t-meta); margin-right: 0.375rem; }
+  .choose button { min-height: 2.25rem; padding: 0.25rem 0.875rem; border: 0; background: none; border-radius: var(--leaf); font: inherit; font-weight: 600; color: var(--grey); cursor: pointer; }
+  .choose button[aria-pressed="true"] { background: var(--tint); color: var(--on-tint); }
+  .pairs-list { display: grid; gap: 3rem; }
+  .pair-of { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 2rem; align-items: start; }
+  .pair-of h3 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+  .pair-of h3 a { font-size: var(--t-ui); font-weight: 600; text-underline-offset: 3px; }
+  .pair-of .what { grid-column: 1 / -1; color: var(--grey); max-width: 60rem; margin-bottom: 0.5rem; }
+  .pair-of figure { margin: 0; min-width: 0; }
+  .pair-of figcaption { font-size: var(--t-meta); font-weight: 600; color: var(--grey); margin-bottom: 0.375rem; }
+  .pair-of .new figcaption { color: var(--primary); }
+  .pair-of .shot { display: block; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; max-height: 46rem; overflow-y: auto; background: var(--soft); }
+  .pair-of img { display: block; width: 100%; height: auto; }
+  .pairs-list.phone .pair-of { grid-template-columns: repeat(2, minmax(0, 20rem)); }
+  .needs { display: grid; gap: 0; max-width: 70rem; }
+  .needs li { padding: 0.75rem 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 0.25rem 2rem; }
+  .needs li b { font-weight: 600; }
+  .needs li span { color: var(--grey); }
+  @media (max-width: 40rem) { .needs li { grid-template-columns: 1fr; } .pairs-list:not(.phone) .pair-of { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="start-top">
+  <b>Patria Learn, the prototype of the new look</b>
+  <nav aria-label="Other pages"><a href="rules.html">The rules of the look</a><a href="build-plan.html">The build plan</a><a href="plan.html">The plan it follows</a><a href="directions.html">The three directions</a><a href="audit.html">The audit of today's site</a></nav>
+  <button class="button small" type="button" id="mode"></button>
+</header>
+<main class="start-page">
+  <h1 class="title">The prototype</h1>
+  <div class="open">
+    <a class="button primary" href="app/catalog.html">Open the catalog</a>
+    <p>Everything in it works in this browser only. Nothing is sent to the site, and “Start over” in the footer of any page forgets what you did.</p>
+  </div>
+
+  <div class="walks">
+    <section>
+      <h3>Read</h3>
+      <ol>
+        <li>On the catalog, press a topic, then a level.</li>
+        <li>Open a course from its cover.</li>
+        <li>Press <b>Start reading</b>, then <b>Next</b> twice.</li>
+        <li>Go back to the catalog: the front table offers to go on.</li>
+      </ol>
+      <a class="button" href="app/catalog.html">Start at the catalog</a>
+    </section>
+    <section>
+      <h3>Write and publish</h3>
+      <ol>
+        <li>Press <b>Sign in</b>: it opens under the header. Choose Rina (she has courses in every state), or type a new name to start with nothing.</li>
+        <li>See <b>My courses</b>, then press <b>Write a course</b> and give it a title.</li>
+        <li>Lay out the course: type a chapter title, Enter, then lesson titles, Enter after each.</li>
+        <li>Press <b>Write</b> on a lesson. Type <b>/</b> for a heading, code, a picture, a video or a callout.</li>
+        <li>Give the course a description, a topic and a cover, then press <b>Publish</b>.</li>
+      </ol>
+      <a class="button" href="app/catalog.html#sign-in">Start at sign-in</a>
+    </section>
+    <section>
+      <h3>Take a course off, as an admin</h3>
+      <ol>
+        <li>Sign in as Admin Sari.</li>
+        <li>On <b>Admin</b>, find a course with the search and press <b>Take off</b>.</li>
+        <li>Look at the catalog: it is gone. Its author sees why on My courses.</li>
+        <li>Press <b>Allow again</b>, and rename or hide a topic.</li>
+      </ol>
+      <a class="button" href="app/sign-in.html?next=admin.html">Start at sign-in</a>
+    </section>
+  </div>
+
+  <h2>Hard cases, one press away</h2>
+  <div class="looks" id="looks"></div>
+
+  <h2>Switches</h2>
+  <div class="switches">
+    <div><b>Light and dark</b><p>The moon in the header of every page. It is remembered.</p></div>
+    <div><b>Notes for you</b><p>Yellow notes mark what needs a change on the server. “Hide the notes” in the footer switches them off.</p></div>
+    <div><b>A failing save</b><p>“Make the next save fail” in the footer: the next thing you save, publish or take off does not go through, once.</p></div>
+    <div><b>Movement</b><p>Pages and lists move for 0.2 seconds. With movement turned off in your system, everything changes at once.</p></div>
+  </div>
+
+  <h2 id="compare">Today's site next to the new look</h2>
+  <div class="choose" id="choose">
+    <div class="set" data-set="width"><span>Screen</span><button type="button" data-value="wide">2048</button><button type="button" data-value="desk">1280</button><button type="button" data-value="phone">390</button></div>
+    <div class="set" data-set="mode"><span>Mode</span><button type="button" data-value="light">Light</button><button type="button" data-value="dark">Dark</button></div>
+  </div>
+  <div class="pairs-list" id="pairs"></div>
+
+  <h2 id="needs">What the site would need for this</h2>
+  <p class="grey" style="max-width: 46rem; margin-bottom: 1rem">Everything else in the prototype is the look and the order of things: the site's pages, addresses and rules stay as they are. No new package is needed.</p>
+  <ul class="needs" id="needs-list"></ul>
+
+  <h2 id="gaps">Known gaps in the prototype</h2>
+  <ul class="needs" id="gaps-list"></ul>
+</main>
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  const looks = [
+    ["app/course.html?c=21", "A very long title and 100 lessons", "The course page and its outline."],
+    ["app/lesson.html?c=21&l=281", "Lesson 50 of 100", "The outline beside the text."],
+    ["app/catalog.html?topic=Mobile", "An empty topic", "Nobody has written a Mobile course yet."],
+    ["app/sign-in.html?next=write.html", "Sign in, as a page", "Only when a visitor opens a page that needs a member."],
+    ["app/catalog.html?q=zzzz", "A search that finds nothing", ""],
+    ["app/catalog.html?q=commit", "A search that matches a lesson", "The card says which lesson."],
+    ["app/course.html?c=9001", "A course in Arabic", "Right to left, on a page that reads left to right."],
+    ["app/course.html?c=23", "A course in Japanese", ""],
+    ["app/course.html?c=26", "A course without lessons", ""],
+    ["app/not-found.html", "An address that is not there", ""],
+    ["app/not-found.html?kind=error", "An error on our side", ""],
+    ["app/not-found.html?kind=refused", "A page you may not open", ""],
+    ["app/cover.html?c=4002", "The cover step", "Sign in as Rina first: drag a picture into place."],
+  ];
+  $("#looks").innerHTML = looks.map(([href, name, what]) => `<a href="${href}"><b>${name}</b><span>${what}</span></a>`).join("");
+
+  // Pictures: today's site from shots/now, the prototype from shots/new, same state, width and mode.
+  const pairs = [
+    ["Catalog", "catalog", "catalog", "app/catalog.html", "No left bar. The newest course is on the front table with its lessons; topics are a row that stays in view; shelves by topic fill the width."],
+    ["Catalog, a search", "catalog-search", "catalog-search", "app/catalog.html?q=commit", "A match inside a lesson says which lesson."],
+    ["Course", "course", "course", "app/course.html?c=39", ""],
+    ["Course with 100 lessons and a long title", "course-long", "course-long", "app/course.html?c=21", ""],
+    ["Lesson", "lesson", "lesson", "app/lesson.html?c=39&l=91", ""],
+    ["The last lesson", "lesson-last", "lesson-last", "app/lesson.html?c=39&l=94", ""],
+    ["Sign in", "sign-in", "sign-in-panel", "app/catalog.html#sign-in", "A panel under the header. The page stays for a visitor who opened a page that needs a member."],
+    ["My courses", "my-courses", "my-courses", "app/my-courses.html", ""],
+    ["My courses, nothing yet", "my-courses-empty", "my-courses-empty", "app/my-courses.html", ""],
+    ["Writing a course", "write-course-2", "write-course", "app/write.html?c=4002", ""],
+    ["Writing a lesson", "write-lesson-2", "write-lesson", "app/write-lesson.html?c=4002&l=40021", ""],
+    ["Admin", "admin", "admin", "app/admin.html", ""],
+    ["Not found", "not-found", "not-found", "app/not-found.html", ""],
+  ];
+  const state = { width: "wide", mode: proto.mode === "dark" ? "dark" : "light" };
+  const drawPairs = () => {
+    $("#pairs").className = `pairs-list ${state.width}`;
+    $("#pairs").innerHTML = pairs.map(([name, now, next, href, what]) => `
+      <div class="pair-of">
+        <h3>${name} <a href="${href}">Open it</a></h3>
+        ${what ? `<p class="what">${what}</p>` : ""}
+        <figure><figcaption>Today</figcaption><span class="shot" tabindex="0"><img loading="lazy" src="shots/now/${now}-${state.width}-${state.mode}.jpg" alt="Today's ${name.toLowerCase()} page"></span></figure>
+        <figure class="new"><figcaption>New</figcaption><span class="shot" tabindex="0"><img loading="lazy" src="shots/new/${next}-${state.width}-${state.mode}.jpg" alt="The new ${name.toLowerCase()} page"></span></figure>
+      </div>`).join("");
+    for (const button of document.querySelectorAll("#choose button")) button.setAttribute("aria-pressed", String(state[button.parentElement.dataset.set] === button.dataset.value));
+  };
+  $("#choose").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    state[button.parentElement.dataset.set] = button.dataset.value;
+    drawPairs();
+  });
+  drawPairs();
+
+  const needs = [
+    ["A course's own cover picture", "A course has no picture yet, and no place to keep where it sits (across, down, zoom). The upload itself exists, for lessons."],
+    ["Shelves on the catalog", "Today the catalog comes 20 courses at a time, newest first. Shelves need the newest courses of each topic at once."],
+    ["A member's courses behind their name", "The catalog has no filter by author yet."],
+    ["The lesson a search matched", "The search already finds a course by a lesson's title. Saying which lesson needs that lesson sent along."],
+    ["More courses under a course and after the last lesson", "One more query, nothing new to store."],
+    ["The admin page's search and order", "Today it searches only published courses, in pages of 20, without the topic or the cover. The order by title or author and “Show more” are new."],
+    ["A caption under a lesson's picture", "A picture has only the words for people who can't see it: a change to how lessons are stored."],
+    ["Left out on purpose: a reason when a course is taken off", "The site has no place for an admin to say why. The prototype shows no reason and marks the spot."],
+    ["The privacy page", "Two new lines: the browser remembers the last lesson you read, and whether you chose covers or rows. Nothing goes to the server."],
+  ];
+  const gaps = [
+    ["Checked in one browser", "Chromium only. No Firefox, no Safari, no real phone, no real screen reader."],
+    ["The lesson editor with the keyboard", "It works, but after the text Tab goes to the footer: “Back to the course” and “Next lesson” come before the text."],
+    ["Cover pictures", "The nine sample covers are drawings. No real photo has been through the cover step."],
+    ["A cover on a published course", "It shows at once. Every other change to a published course waits for “Save changes”."],
+    ["Empty and refused pages", "Not found, error and the admin's refused page share one look. “This course is not here” and the three empty lists each have their own."],
+    ["Sign-in at 2048 px", "The panel takes the top half; the lower half of the page is empty."],
+    ["Small labels above headings", "“Newest course”, “Also new”, “Next lesson” and “On this page” are still there. They name what a block is; say if they should go."],
+    ["Titles over 120 letters", "The field stops at 120 without saying so."],
+    ["An unknown topic in the address", "It shows the whole catalog. The site answers with its not-found page."],
+  ];
+  $("#gaps-list").innerHTML = gaps.map(([what, why]) => `<li><b>${what}</b><span>${why}</span></li>`).join("");
+  $("#needs-list").innerHTML = needs.map(([what, why]) => `<li><b>${what}</b><span>${why}</span></li>`).join("");
+
+  const mode = $("#mode");
+  const name = () => { mode.textContent = proto.mode === "dark" ? "Show light" : "Show dark"; };
+  mode.addEventListener("click", () => { proto.toggleMode(); name(); });
+  name();
+</script>
+</body>
+</html>

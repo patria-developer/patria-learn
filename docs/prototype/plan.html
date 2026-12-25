@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom, with a front table: the plan</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --page: #fff; --ink: #12162b; --grey: #5a6178; --line: #e2e5ee; --soft: #f3f5fa; --link: #4254a6; --pick: #0b5b3a; --pick-bg: #e2f5ec; --warn: #7a4a00; --warn-bg: #fdf1d8; }
+  html[data-mode="dark"] { --page: #10131f; --ink: #eceef7; --grey: #a3abc6; --line: #2a3050; --soft: #171b2c; --link: #a9b6ff; --pick: #9be0bd; --pick-bg: #0f3324; --warn: #f3d18a; --warn-bg: #33270d; }
+  body { background: var(--page); color: var(--ink); font: 400 1rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  header.top { display: flex; align-items: center; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 3rem); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--page); z-index: 5; }
+  header.top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+  header.top b { font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  header.top button { margin-left: auto; font: inherit; font-size: 0.875rem; font-weight: 600; padding: 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
+  main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 124rem; margin: 0 auto; }
+  h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3.5rem 0 0.5rem; scroll-margin-top: 4.5rem; }
+  h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 0.375rem; }
+  p { margin: 0 0 0.75rem; max-width: 44rem; }
+  ul, ol { margin: 0 0 0.75rem; padding-left: 1.4rem; max-width: 44rem; }
+  li { margin-bottom: 0.25rem; }
+  .lead { font-size: 1.125rem; max-width: 52rem; }
+  .grey, small { color: var(--grey); }
+  small { font-size: 0.875rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-weight: 600; margin: 0.75rem 0 0; }
+  figure { margin: 0; min-width: 0; }
+  figure a { display: block; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--soft); }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 0.8125rem; color: var(--grey); margin-top: 0.25rem; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin: 1rem 0; }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 1rem 0; }
+  .quad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin: 1rem 0; }
+  .trio img, .quad img { aspect-ratio: 2048 / 1152; object-fit: cover; object-position: top left; }
+  .pair img { aspect-ratio: 1280 / 800; object-fit: cover; object-position: top left; }
+  .pair img.free { aspect-ratio: 16 / 9; }
+  .wide-phone { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.433fr); gap: 1.5rem; margin: 1rem 0; align-items: start; }
+  /* What is hard to see: a list of findings, each with its number. */
+  .unseen { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 1.5rem 3rem; margin: 1.25rem 0 0; padding: 0; list-style: none; max-width: none; counter-reset: n; }
+  .unseen li { counter-increment: n; margin: 0; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .unseen h3::before { content: counter(n) ". "; }
+  .unseen p { font-size: 0.9375rem; margin-bottom: 0.5rem; }
+  .unseen figure { margin-top: 0.5rem; }
+  .unseen figure.bar { float: right; margin: 0 0 0.5rem 1rem; }
+  .unseen figure.bar img { height: 13rem; width: auto; }
+  .unseen figure.small { max-width: 17rem; }
+  .fix { color: var(--pick); font-weight: 600; }
+  .plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 1rem 3rem; margin-top: 1rem; }
+  .plan section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .plan ol { font-size: 0.9375rem; max-width: none; }
+  .plan li { margin-bottom: 0.625rem; }
+  .plan li b { display: block; font-size: 1rem; }
+  .plan li i { font-style: normal; color: var(--grey); }
+  .box { background: var(--pick-bg); border-radius: 8px; padding: 1.5rem clamp(1rem, 2vw, 2rem); margin-top: 1rem; }
+  .box h2 { margin: 0 0 0.5rem; color: var(--pick); }
+  .box p, .box ul { max-width: 52rem; }
+  .costs { background: var(--warn-bg); }
+  .costs h2 { color: var(--warn); }
+  table { border-collapse: collapse; font-size: 0.9375rem; margin: 1rem 0; }
+  th, td { text-align: left; vertical-align: top; padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--grey); font-size: 0.8125rem; }
+  td.better { font-weight: 700; color: var(--pick); }
+  td.worse { font-weight: 700; color: var(--warn); }
+  .scroll { overflow-x: auto; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1rem 3rem; margin-top: 1rem; }
+  .cols ul { font-size: 0.9375rem; }
+  @media (max-width: 60rem) {
+    .pair, .trio, .quad, .wide-phone { grid-template-columns: 1fr; }
+    .wide-phone figure:last-child { max-width: 16rem; }
+    header.top nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Classroom, with a front table</b>
+  <nav aria-label="On this page">
+    <a href="#unseen">What is hard to see</a><a href="#idea">The idea</a><a href="#beside">Side by side</a><a href="#numbers">Numbers</a><a href="#plan">The plan</a><a href="#wilder">Wilder</a><a href="#costs">Costs</a><a href="directions.html">The three directions</a>
+  </nav>
+  <button type="button" id="mode">Show dark</button>
+</header>
+<main>
+  <h1>Classroom, with a front table</h1>
+  <p class="lead">Classroom keeps its colors, its type and its leaf corner. The catalog loses the left bar and gets a first thing to look at. It is a real page you can press, with the same 31 courses.</p>
+  <p class="links"><a href="directions/d/catalog.html">Open the new catalog</a><a href="directions/d/cover.html">Open the cover step</a><a href="directions/d/lesson.html">Open its lesson</a><a href="directions/a/catalog.html">Open Classroom as it was (A)</a></p>
+
+  <h2 id="unseen">What is hard to see in Classroom</h2>
+  <p>Eight things, each measured on the Classroom page (A) in a 2048 px window unless it says otherwise.</p>
+  <ol class="unseen">
+    <li>
+      <h3>The left bar is twelve links in a column as tall as the page</h3>
+      <figure class="bar"><a href="shots/directions/a-bar-wide-light.jpg"><img src="shots/directions/a-bar-wide-light.jpg" alt="The left bar of Classroom from top to bottom: links at the top, then empty." loading="lazy"></a><figcaption>The whole bar.</figcaption></figure>
+      <p>It is 260 px wide: 13% of a 2048 px window and 20% of a 1280 px one. Its links end 568 px down. The page goes on to 2,396 px (3,541 px at 1280), and the column stays empty all the way.</p>
+      <p>Your first moodboard had no left bar in its Classroom: the topics were a row of tabs.</p>
+      <p class="fix">New: topics are a row that stays at the top while you scroll.</p>
+    </li>
+    <li>
+      <h3>A cover says one letter</h3>
+      <p>Each cover is 333 by 88 px and shows the first letter of the title that stands right under it. Thirty-one covers, four color pairs. On a phone that is 31 times 88 px, 2,728 px of letters.</p>
+      <figure class="small"><a href="shots/directions/a-card-wide-light.jpg"><img src="shots/directions/a-card-wide-light.jpg" alt="A Classroom card: a band with the letter I, then the title Intro to Git." loading="lazy"></a></figure>
+      <p class="fix">New: the cover is the writer's own picture, placed by hand. Without one it is the logo's two shapes.</p>
+    </li>
+    <li>
+      <h3>Nothing is first</h3>
+      <p>Thirty-one cards of one size. The biggest words on the page are “Catalog”, at 36 px: the one thing a reader already knows.</p>
+      <p class="fix">New: the biggest words are the title of the newest course.</p>
+    </li>
+    <li>
+      <h3>Everything is in a box</h3>
+      <p>31 of 31 cards have a border and a shadow, on a grey-blue page. “A card around everything” is on your list of things to avoid.</p>
+      <p class="fix">New: a white page, and 0 boxes. A course is its cover and its words.</p>
+    </li>
+    <li>
+      <h3>Publishing changes nothing you can see</h3>
+      <p>A member's new course becomes card one of 31, the same size as the rest. The audit called this “the big moments get almost no answer”.</p>
+      <p class="fix">New: the newest course gets the front table until the next one is published.</p>
+    </li>
+    <li>
+      <h3>The page forgets you</h3>
+      <p>Read two lessons, come back, and the catalog is the page a stranger gets. Reading needs no account, so the server cannot remember. The browser can.</p>
+      <p class="fix">New: “Go on with lesson 2 of 5”, kept in the browser, sent nowhere.</p>
+    </li>
+    <li>
+      <h3>A flat list hides the shape of the community</h3>
+      <p>Nobody has written a Mobile course: in Classroom that is a grey 0 in the bar. 13 of the 31 courses are in “Other” (practice data, some of it test courses): if the real site looks like that, the topic list needs more topics, which is yours to decide and no design fixes it. Thirteen members wrote these courses, and none of their names can be pressed.</p>
+      <p class="fix">New: a shelf per topic, an invitation on the empty one, and every author's name opens all their courses.</p>
+    </li>
+    <li>
+      <h3>A search result does not say why</h3>
+      <p>Today's site already finds Intro to Git for “commit” and for “branches” (counted on the site: 1 course each), words that are only in its lessons. The card it shows gives no hint of that. My A, B and C pages did worse and found nothing: that was a fault in those pages, not in the site.</p>
+      <p class="fix">New: the card names the lesson that matched, with the word marked.</p>
+    </li>
+  </ol>
+
+  <h2 id="idea">The idea</h2>
+  <p class="lead">The front table is the logo, large: the indigo field holds the newest course, the sky leaf lists what is inside it, and the small white block under the leaf is where you left off. A course's cover is a picture its writer uploads and drags into place, or the logo's shapes when there is none.</p>
+  <div class="wide-phone">
+    <figure><a data-shot="shots/directions/d-catalog-wide-{mode}.jpg" href="#"><img data-shot="shots/directions/d-catalog-wide-{mode}-top.jpg" alt="The new catalog at 2048 px: the front table with Intro to Git, three more new courses beside it, the topic row, then shelves." loading="lazy"></a><figcaption>2048 px. Press for the whole page.</figcaption></figure>
+    <figure><a data-shot="shots/directions/d-catalog-phone-{mode}.jpg" href="#"><img data-shot="shots/directions/d-catalog-phone-{mode}-top.jpg" alt="The new catalog on a phone." loading="lazy"></a><figcaption>Phone, 390 px.</figcaption></figure>
+  </div>
+  <div class="quad">
+    <figure><a href="shots/directions/d-goon-wide-light-top.jpg"><img src="shots/directions/d-goon-wide-light-top.jpg" alt="The front table after reading: a white block says You were reading Intro to Git, go on with lesson 2 of 5." loading="lazy"></a><figcaption>After reading: the white block offers to go on.</figcaption></figure>
+    <figure><a href="shots/directions/d-search-wide-light-top.jpg"><img src="shots/directions/d-search-wide-light-top.jpg" alt="A search for commit: one course, and under its title the line Lesson 2: Your first commit with the word marked." loading="lazy"></a><figcaption>A search for “commit”: the card names the lesson that matched.</figcaption></figure>
+    <figure><a href="shots/directions/d-list-wide-light-top.jpg"><img src="shots/directions/d-list-wide-light-top.jpg" alt="The same catalog as rows." loading="lazy"></a><figcaption>The same shelves as rows, for people who scan.</figcaption></figure>
+    <figure><a href="shots/directions/d-member-wide-light-top.jpg"><img src="shots/directions/d-member-wide-light-top.jpg" alt="After pressing the name Bayu on a card: Bayu, 4 courses in Backend and Other, and those four courses." loading="lazy"></a><figcaption>Press an author's name: their courses, under their name.</figcaption></figure>
+  </div>
+
+  <h3 style="margin-top:2rem">The cover step, for a writer</h3>
+  <p>Choose or drop a picture, drag it, zoom, and see the card change while you do. Try it with a photo of your own: it stays in your browser.</p>
+  <div class="pair">
+    <figure><a data-shot="shots/directions/d-cover-picture-wide-{mode}.jpg" href="#"><img class="free" data-shot="shots/directions/d-cover-picture-wide-{mode}.jpg" alt="The cover step with a picture: a large frame to drag in, a zoom slider, and beside it the card and the row as they will look." loading="lazy"></a><figcaption>With a picture: drag in the frame, the card and the row beside it follow.</figcaption></figure>
+    <figure><a href="shots/directions/d-cover-default-desk-light.jpg"><img class="free" src="shots/directions/d-cover-default-desk-light.jpg" alt="The cover step without a picture: the default cover and the four to choose from." loading="lazy"></a><figcaption>Without a picture: the default cover, in one of four pairs.</figcaption></figure>
+  </div>
+
+  <h2 id="beside">Side by side</h2>
+  <div class="trio">
+    <figure><a href="shots/own/moodboard-catalog.jpg"><img src="shots/own/moodboard-catalog.jpg" alt="The catalog on the first moodboard: tabs for topics, large covers, no left bar." loading="lazy"></a><figcaption>Your first moodboard, Classroom. Topic tabs, a grid and list switch, covers from the two logo shapes. It warned: “It can end up looking like every other course site.”</figcaption></figure>
+    <figure><a data-shot="shots/directions/a-catalog-wide-{mode}.jpg" href="#"><img data-shot="shots/directions/a-catalog-wide-{mode}-top.jpg" alt="Classroom as it was: a left bar and a grid of equal cards." loading="lazy"></a><figcaption>Classroom as I showed it (A).</figcaption></figure>
+    <figure><a data-shot="shots/directions/d-catalog-wide-{mode}.jpg" href="#"><img data-shot="shots/directions/d-catalog-wide-{mode}-top.jpg" alt="The new catalog." loading="lazy"></a><figcaption>With the front table.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><a data-shot="shots/directions/a-catalog-desk-{mode}.jpg" href="#"><img data-shot="shots/directions/a-catalog-desk-{mode}-top.jpg" alt="Classroom at 1280 px." loading="lazy"></a><figcaption>A at 1280 px.</figcaption></figure>
+    <figure><a data-shot="shots/directions/d-catalog-desk-{mode}.jpg" href="#"><img data-shot="shots/directions/d-catalog-desk-{mode}-top.jpg" alt="The new catalog at 1280 px." loading="lazy"></a><figcaption>New at 1280 px.</figcaption></figure>
+  </div>
+
+  <h2 id="numbers">The same measures on both</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Measure</th><th>Today</th><th>Classroom (A)</th><th>With the front table</th></tr></thead>
+    <tbody>
+      <tr><td>Width taken by a filter bar, 2048 and 1280 px</td><td class="grey">not measured</td><td>13%, 20%</td><td class="better">0</td></tr>
+      <tr><td>What a cover tells you</td><td>one of four pictures</td><td>one letter</td><td class="better">the writer's own picture, or one of 12 default looks</td></tr>
+      <tr><td>Cards in a box</td><td class="grey">not counted here</td><td>31 of 31</td><td class="better">0 of 31</td></tr>
+      <tr><td>Biggest words on the page</td><td class="grey">not measured</td><td>“Catalog”</td><td class="better">the newest course's title</td></tr>
+      <tr><td>Courses for “commit”, a word in a lesson title</td><td>1</td><td>0</td><td class="better">1, and the card names the lesson</td></tr>
+      <tr><td>Phone: length of the catalog</td><td>4,405 px for 12 courses</td><td>8,822 px for 31</td><td class="better">4,795 px for 31</td></tr>
+      <tr><td>Phone: px per course</td><td>367</td><td>285</td><td class="better">155</td></tr>
+      <tr><td>Page length at 2048 px, at 1280 px</td><td class="grey">not measured</td><td>2,396, 3,541 px</td><td class="better">1,863, 2,555 px</td></tr>
+      <tr><td>Window width that holds something, 2048 px</td><td>95%</td><td>93%</td><td>95%</td></tr>
+      <tr><td>Whole courses on the first screen, 2048 px</td><td class="grey">not measured</td><td>15</td><td>14, and the front table</td></tr>
+      <tr><td>Whole courses on the first screen, 1280 by 800 px</td><td class="grey">not measured</td><td>6</td><td class="worse">4, and the front table</td></tr>
+      <tr><td>Phone: where the list under the front table starts</td><td>468 px</td><td>267 px</td><td class="worse">579 px (the front table's course starts at 172 px)</td></tr>
+      <tr><td>Courses on the page before any press, 2048 px</td><td>12 of 30</td><td>31 of 31</td><td class="worse">23 of 31: “Other” shows 6 of its 14, with a link to all</td></tr>
+      <tr><td>Text sizes on the page</td><td>9 to 11</td><td>5</td><td>6</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><small>Today's numbers are from the audit and the first comparison. “Other” counts 14 in the new page and 13 in A, because the new page also puts a course there whose topic is not in the list.</small></p>
+
+  <h2 id="plan">The plan</h2>
+  <p>Twenty decisions. Each has what I would do and why. All of them are in the page above, so you can press them before you agree. Tell me the numbers you want different.</p>
+  <div class="plan">
+    <section>
+      <h3>The frame</h3>
+      <ol>
+        <li><b>The left bar goes. Topics become a row with counts.</b>As on your moodboard. <i>Why: 13 to 20% of the width for twelve links.</i></li>
+        <li><b>Level and order are two plain menus beside the topics.</b>“All levels”, “Newest first”. <i>Why: they are picked far less than a topic, and a menu costs 130 px, not a column. Without scripts they need a small “Show” button, or stay links as today.</i></li>
+        <li><b>The row stays at the top while you scroll.</b><i>Why: on a long list the filter is always one press away.</i></li>
+        <li><b>Covers or rows: a switch, remembered.</b>A phone always gets rows. <i>Why: the moodboard had it, and rows fit 155 px a course on a phone. Kept the way the dark switch is kept, so the page arrives right.</i></li>
+        <li><b>White page, no boxes around courses.</b><i>Why: the color then belongs to the covers and the front table.</i></li>
+      </ol>
+    </section>
+    <section>
+      <h3>The front table</h3>
+      <ol start="6">
+        <li><b>The newest published course is on the front table.</b>It needs a description and at least three lessons to get there. <i>Why: no new work for an admin, and publishing gets an answer everyone sees. The rule keeps a half-made course off the best place. The other way: an admin pins one.</i></li>
+        <li><b>Its leaf lists the lessons.</b>Up to six, chapters side by side, so the table stays low: 228 px at 2048. A phone gets the course, its button and the count of lessons, without the list. <i>Why: the reader sees what they would learn before they press, and the shelves still start high on the screen.</i></li>
+        <li><b>The small block offers to go on reading.</b>Only when there is something to go on with. <i>Why: finding 6. It is one more thing kept in the browser, so the privacy page gets a sentence.</i></li>
+        <li><b>Three more new courses stand beside it on a wide window.</b>As short rows, from 1600 px. <i>Why: your 2048 px screen has the room; below that the table takes the full width.</i></li>
+        <li><b>The front table steps aside when you filter or search.</b><i>Why: then you are looking for something, and results should be first.</i></li>
+      </ol>
+    </section>
+    <section>
+      <h3>Covers and shelves</h3>
+      <ol start="11">
+        <li><b>A cover is the writer's own picture.</b>They choose or drop one, drag it to the part that should show, and zoom. The card, the row and the phone all use that same placing. Without a picture the cover is the logo's two shapes in the author's color pair, all four kept. <i>Why: finding 2, and your idea. The site already takes pictures for lessons (up to 10 MB, made 1600 px wide, 100 MB a member), so a cover needs that upload again plus three numbers kept with the course.</i></li>
+        <li><b>One shelf per topic, one row each, in the topics' order.</b>“All 14” opens the topic. <i>Why: the page stays seven rows long whether there are 31 courses or 300.</i></li>
+        <li><b>Short shelves share a row.</b><i>Why: your screen. Four Frontend courses leave two columns free, and Bahasa Indonesia fits there.</i></li>
+        <li><b>An empty topic keeps its shelf, with an invitation.</b>“Nobody has written a Mobile course yet. Write the first one.” <i>Why: finding 7, and the moodboard's empty state.</i></li>
+        <li><b>An author's name is a link to all their courses.</b>On every card, every row and the front table. They open under the member's name. There is no list of members on the page. <i>Why: the name is already on every course, so it needs no strip of its own; a strip at the bottom was tried and dropped. Filtering by member is a server change.</i></li>
+      </ol>
+    </section>
+    <section>
+      <h3>Search, movement, the rest</h3>
+      <ol start="16">
+        <li><b>A search result shows the lesson that matched.</b>A line under the title, the word marked. <i>Why: finding 8. The search itself is already on the site.</i></li>
+        <li><b>The search box is in the header, and “/” jumps to it.</b><i>Why: the page below is then all courses. The moodboard's Ctrl K menu is in the wilder list.</i></li>
+        <li><b>Courses slide to their new place when you filter.</b>0.2 s, and a cover lifts under the pointer. Off for people who turned movement off. <i>Why: you see what stayed and what left.</i></li>
+        <li><b>Any other order, a search or a member gives one flat list.</b><i>Why: “shortest first” inside seven shelves is seven answers.</i></li>
+        <li><b>The lesson page stays as in Classroom (A).</b>Its outline at the side stays too. <i>Why: there the bar is the map of the course and is used on every page; at 100 lessons you need it.</i></li>
+      </ol>
+    </section>
+  </div>
+
+  <h2 id="wilder">Wilder, not built</h2>
+  <p>Say a letter and I add it to the prototype.</p>
+  <div class="cols">
+    <ul>
+      <li><b>a. Peek.</b> Press a cover's leaf and it grows to the full outline in place. Press any lesson to start there. Server: the whole outline per course, or one small question on press.</li>
+      <li><b>b. The Ctrl K menu from your moodboard.</b> Type to jump to a course, a lesson, a member or “Write a course”. Needs scripts; search stays the plain way in.</li>
+      <li><b>c. New since your last visit.</b> A small sky mark on courses published after you were last here. Kept in the browser.</li>
+    </ul>
+    <ul>
+      <li><b>d. Reading time on the cover.</b> “About 25 minutes” beside “5 lessons”. Server: count the words when a lesson is saved.</li>
+      <li><b>e. The author card from your moodboard.</b> Rest on a name: their courses and when they joined.</li>
+      <li><b>f. A picture on the front table too.</b> The newest course's picture fills the leaf, with the lessons beside it.</li>
+    </ul>
+  </div>
+
+  <section class="box costs" id="costs">
+    <h2>What it costs, and what could go wrong</h2>
+    <ul>
+      <li><b>The top of the first screen belongs to one course.</b> At 2048 px you see 14 whole courses beside and under it, where A showed 15. At 1280 by 800 you see 4 whole cards, where A showed 6. On a phone the list starts at 579 px; A started at 267 and today's site at 468.</li>
+      <li><b>The newest course gets the best place.</b> It must have a description and three lessons, but a weak course that has those still sits there until the next one. An admin can already take a course off; pinning (decision 6) is the other answer.</li>
+      <li><b>A cover is as good as its picture.</b> A screenshot full of text turns into grey lines at card size, and my nine stand-in pictures show it. Courses without a picture share 12 default looks (four pairs, three leaf widths). A card's cover is not the same shape at every width, so the edges of a picture can fall off: the cover step shows 2 to 1.</li>
+      <li><b>Pictures need watching.</b> A cover is the most public picture on the site. An admin can already take a course off; there is no way yet to remove only its cover.</li>
+      <li><b>The indigo field is wide:</b> 1496 by 228 px at 2048. The brand color is louder than anywhere on today's site.</li>
+      <li><b>Server changes</b> (my estimate, not built): a cover picture with its placing on a course (the upload itself exists), the newest courses per topic, a filter by member. No new package. The addresses in this page are the prototype's own; the real site's stay.</li>
+      <li><b>Without scripts:</b> tabs, shelves, covers and the front table are plain page. “Go on reading” and the sliding need scripts and are simply absent without them.</li>
+    </ul>
+  </section>
+
+  <h2>Not checked</h2>
+  <ul>
+    <li>Nobody but me has reviewed this page. The three directions had a second reviewer; this one has scripts only.</li>
+    <li>Chromium only. No walk with a keyboard alone or a screen reader on the new catalog.</li>
+    <li>Every course still opens the same lesson, and Sign in and “Write the first one” lead nowhere yet. “Write a course” opens the cover step only.</li>
+    <li>The nine cover pictures are drawings I made as stand-ins, not photos. Real photos are untested until you drop one in.</li>
+    <li>Whether today's search also looks inside the lesson text, beyond its title.</li>
+  </ul>
+</main>
+<script>
+  const draw = () => {
+    const mode = proto.mode;
+    document.getElementById("mode").textContent = mode === "dark" ? "Show light" : "Show dark";
+    for (const el of document.querySelectorAll("[data-shot]")) el.setAttribute(el.tagName === "A" ? "href" : "src", el.dataset.shot.replace("{mode}", mode));
+  };
+  document.getElementById("mode").addEventListener("click", () => { proto.toggleMode(); draw(); });
+  draw();
+</script>
+</body>
+</html>

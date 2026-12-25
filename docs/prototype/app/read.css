@@ -1,0 +1,264 @@
+/* Reading: the course page and the lesson. Everything else comes from app.css.
+   Lesson text is 17 px, and 19 px on very wide screens, in lines of about 70 letters. The outline stands beside it.
+   A lesson page uses five text sizes, six on very wide screens. */
+:root {
+  --code: #161b33;
+  --on-code: #e8ebf7;
+  --mono: ui-monospace, Consolas, monospace;
+  /* The size of lesson text and how wide its lines are. */
+  --t-body: var(--t-read);
+  --measure: 34.5rem;
+}
+html[data-mode="dark"] { --code: #0d1122; }
+@media (min-width: 112.5rem) {
+  :root { --t-body: 1.1875rem; --measure: 38.5rem; }
+}
+
+.page > .banner, .lesson > .banner { margin: 0.5rem 0 0.75rem; width: fit-content; max-width: 100%; }
+.arrow { transition: transform 0.15s; }
+a:hover > .arrow.right { transform: translateX(2px); }
+a:hover > .arrow.left { transform: translateX(-2px); }
+
+/* ---------- The course page ---------- */
+.course-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-top: 0.5rem; }
+.course-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; align-content: start; }
+/* The cover, as large as the column: the card's own cover, picture or shapes. */
+.head-cover { position: relative; aspect-ratio: 2 / 1; overflow: hidden; border-radius: var(--leaf-cover); background: var(--cover-soft); }
+.head-cover .cover { margin: 0; border-radius: 0; transition: none; }
+.head-cover .cover.photo { height: 100%; }
+.head-cover .cover.photo .count { display: none; }
+.head-cover .cover:not(.photo) { position: absolute; left: 0; top: 0; width: 19rem; transform-origin: 0 0; transform: scale(var(--k, 1)); }
+.head-cover .cover:not(.photo) .count { min-width: 4.5rem; min-height: 1.5rem; }
+.head-words { display: grid; gap: 0.75rem; justify-items: start; min-width: 0; }
+.head-words .title { overflow-wrap: anywhere; max-width: 100%; }
+/* A title and a description written right to left stand at the right, both of them. */
+.head-words .title, .head-words .about { justify-self: stretch; }
+/* A title of more than a line or two steps down a size, so the page still starts with the course and not only its name. */
+.head-words .title.long { font-size: var(--t-h2); letter-spacing: -0.02em; line-height: 1.25; }
+.head-words .about { font-size: var(--t-read); line-height: 1.55; max-width: 40rem; overflow-wrap: anywhere; }
+.head-words .by { display: flex; align-items: flex-start; gap: 0.375rem; min-width: 0; max-width: 100%; }
+.head-words .by .member { align-items: flex-start; text-decoration: none; }
+.head-words .by > .grey { padding-top: 0.1875rem; }
+.head-words .by .name { font-weight: 600; overflow-wrap: anywhere; padding-top: 0.1875rem; }
+.facts { color: var(--grey); }
+.facts a { display: inline-block; padding: 0.125rem 0; text-underline-offset: 3px; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 0.5rem; max-width: 100%; }
+.go .primary { padding: 0.75rem 1.25rem; font-weight: 800; }
+.go .left-off { flex: 1 1 100%; color: var(--grey); overflow-wrap: anywhere; }
+
+.course-outline { min-width: 0; }
+.outline-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.outline-head .grey { margin-right: auto; }
+/* A box to find one lesson among many. */
+.find { position: relative; display: flex; align-items: center; flex: 0 1 18rem; min-width: 0; }
+.find .icon { position: absolute; left: 0.75rem; color: var(--grey); pointer-events: none; }
+.find .input { padding-left: 2.5rem; }
+.none-found { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.5rem 0; }
+
+/* Chapters stand side by side. A long chapter, or the only one, takes the whole row and runs its lessons in columns. */
+.chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 2rem 3rem; align-items: start; }
+.chapter { min-width: 0; }
+.chapter.long { grid-column: 1 / -1; }
+.chapter > header { display: flex; align-items: baseline; gap: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+.chapter h3 { min-width: 0; font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.chapter > header span { flex: none; margin-inline-start: auto; color: var(--grey); font-size: var(--t-meta); }
+.chapter ol { padding-top: 0.25rem; }
+.chapter.long ol { columns: 14rem; column-gap: 2.5rem; }
+.chapter li { break-inside: avoid; }
+.chapter li a { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.25rem; padding: 0.5rem; margin: 0 -0.5rem; border-radius: var(--r); font-size: var(--t-read); font-weight: 500; line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; }
+.chapter li a:hover { background: var(--soft); }
+.chapter li .n, .outline li .n { color: var(--grey); font-size: var(--t-meta); font-weight: 400; font-variant-numeric: tabular-nums; }
+.chapter li small { padding-inline-start: 0.5rem; font-size: var(--t-meta); font-weight: 600; white-space: nowrap; }
+/* A lesson's row runs the way its title is written: the number stands where that language starts. */
+.chapter li a > span:not(.n), .outline li a > span:not(.n) { min-width: 0; }
+/* Where the reader stopped the last time. */
+.chapter li a.last { background: var(--tint); border-radius: var(--leaf); color: var(--on-tint); font-weight: 600; }
+.chapter li a.last .n { color: inherit; }
+
+.more { margin-top: 3.5rem; min-width: 0; }
+.more .note { margin-top: 1.5rem; }
+.more > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 1rem; }
+.more > header a { margin-left: auto; padding: 0.125rem 0; color: var(--primary); font-weight: 600; text-underline-offset: 3px; }
+.cards { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 2rem 1.5rem; }
+.more .rows .row h3 a { overflow-wrap: anywhere; }
+.empty .ways, .ending .ways { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: var(--t-ui); }
+.empty .title { overflow-wrap: anywhere; }
+.page > .empty { padding-top: 1.5rem; }
+.course-outline > .empty { padding-top: 0; }
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .course-head { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+}
+/* On a desk the course stands at the left and stays there while its lessons scroll. */
+@media (min-width: 64rem) {
+  .course-layout { grid-template-columns: minmax(22rem, 30%) minmax(0, 1fr); gap: 2rem 4rem; align-items: start; }
+  .head-cover { border-radius: var(--leaf-front); }
+  .head-words { gap: 0.875rem; }
+}
+@media (min-width: 64rem) and (min-height: 46rem) {
+  .course-head { position: sticky; top: 1.5rem; }
+}
+
+/* ---------- The lesson ---------- */
+.lesson-layout { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 0.5rem; }
+.lesson-layout > .outline, .beside { display: none; }
+.lesson { min-width: 0; }
+.lesson:focus { outline: none; }
+
+/* The course's outline: beside the text on a desk, behind one button on a phone. */
+.outline { min-width: 0; }
+.outline-course { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 0.25rem 0.5rem 0.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; flex: none; }
+.outline-course:hover { text-decoration: underline; text-underline-offset: 3px; }
+.outline .find { flex: none; margin: 0.5rem 0.5rem 0; }
+/* A long list fades out at both ends, so no row is cut in half. */
+.outline-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; padding-block: 0.75rem; -webkit-mask-image: linear-gradient(transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent); }
+.outline .chapter-name { padding: 0.75rem 0.5rem 0.25rem; color: var(--grey); font-size: var(--t-meta); font-weight: 600; overflow-wrap: anywhere; }
+.outline li a { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: baseline; gap: 0.25rem; min-height: 2.25rem; padding: 0.5rem; border-radius: var(--r); text-decoration: none; overflow-wrap: anywhere; }
+.outline li a:hover { background: var(--soft); }
+.outline li a:focus-visible { outline-offset: -2px; }
+.outline li a[aria-current] { background: var(--tint); border-radius: var(--leaf); color: var(--on-tint); font-weight: 600; }
+.outline li a[aria-current] .n { color: inherit; }
+.outline .none-found { padding: 0.75rem 0.5rem; }
+
+.lesson .crumbs { flex-wrap: nowrap; align-items: center; max-width: calc(var(--measure) + 8rem); }
+.lesson .crumbs > * { flex: none; }
+/* A long course name stays on the line and ends in "…". */
+.lesson .crumbs .course-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson .crumbs .change { margin-left: auto; padding-left: 1rem; color: var(--primary); font-weight: 600; }
+.lesson .title { margin-top: 0.25rem; overflow-wrap: anywhere; }
+.lesson .title, .lesson .where, .progress, .lesson-nav { max-width: var(--measure); }
+.lesson .where { margin-top: 0.5rem; color: var(--grey); overflow-wrap: anywhere; }
+.open-outline { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; margin-top: 0.75rem; padding: 0.375rem 0.75rem; border: 1px solid var(--edge); border-radius: var(--r); background: none; font-weight: 600; text-align: start; cursor: pointer; }
+.open-outline:hover { background: var(--soft); }
+.open-outline .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open-outline .words span { color: var(--grey); font-weight: 400; }
+/* Where the reader is in the course: read, this one, still to come. */
+.progress { display: flex; align-items: center; gap: 4px; height: 8px; margin-top: 0.75rem; }
+.progress i { flex: 1; height: 4px; background: var(--line); }
+.progress i.done, .progress i.now { background: var(--primary); }
+.progress i.now { height: 8px; }
+.progress.many { gap: 0; }
+
+.lesson-body { margin-top: 2rem; font-size: var(--t-body); line-height: 1.7; }
+.lesson-body > * { max-width: var(--measure); margin: 0 0 1rem; }
+.lesson-body h2 { margin-top: 2rem; margin-bottom: 0.75rem; font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; scroll-margin-top: 1.5rem; }
+.lesson-body h3 { margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: var(--t-body); font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+.lesson-body ul, .lesson-body ol { padding-inline-start: 1.5rem; }
+.lesson-body ul { list-style: disc; }
+.lesson-body ol { list-style: decimal; }
+.lesson-body li { margin: 0.25rem 0; }
+.lesson-body li > p { margin: 0; }
+.lesson-body a { color: var(--primary); font-weight: 600; text-underline-offset: 3px; }
+.lesson-body code { padding: 0.125rem 0.25rem; border-radius: 4px; background: var(--soft); font: 400 var(--t-ui) / 1.4 var(--mono); }
+/* Code keeps its own lines, in a box that scrolls sideways, and may be wider than the text. */
+.lesson-body > .code { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; width: fit-content; max-width: 100%; min-width: min(100%, var(--measure)); background: var(--code); border-radius: var(--r); color: var(--on-code); direction: ltr; }
+.lesson-body pre { margin: 0; padding: 1rem; overflow-x: auto; text-align: left; tab-size: 4; }
+html[data-mode="dark"] .lesson-body > .code { box-shadow: inset 0 0 0 1px var(--line); }
+.lesson-body pre:focus-visible { outline-offset: 2px; border-radius: var(--r); }
+.lesson-body pre code { padding: 0; border-radius: 0; background: none; font: 400 var(--t-meta) / 1.7 var(--mono); }
+.copy { margin: 0.625rem 0.625rem 0.625rem 0; min-width: 3.5rem; min-height: 1.75rem; padding: 0.125rem 0.625rem; border: 1px solid #5a6185; border-radius: var(--r); background: var(--code); color: var(--on-code); font-size: var(--t-meta); font-weight: 600; cursor: pointer; }
+.copy:hover { background: #2a3154; }
+.copy.done { border-color: var(--sky); }
+.callout { padding: 0.75rem 1rem; background: var(--tint); border-radius: var(--leaf); color: var(--on-tint); }
+.callout > p { margin: 0; }
+.callout > p + p { margin-top: 0.5rem; }
+.callout code { background: color-mix(in srgb, var(--on-tint) 14%, transparent); }
+/* What the lesson editor adds: a picture with its words, and a video, drawn as a box. */
+.lesson-body > figure, .lesson-body > .video { max-width: min(100%, calc(var(--measure) + 8rem)); }
+.lesson-body figure { width: fit-content; }
+.lesson-body figure img, .lesson-body > img { display: block; max-width: 100%; height: auto; border-radius: var(--r); }
+.lesson-body figcaption { margin-top: 0.5rem; color: var(--grey); font-size: var(--t-meta); line-height: 1.5; }
+.video { display: grid; place-content: center; justify-items: center; gap: 0.75rem; aspect-ratio: 16 / 9; padding: 1rem; background: var(--code); border-radius: var(--r); color: var(--on-code); font-size: var(--t-ui); font-weight: 600; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+html[data-mode="dark"] .video { box-shadow: inset 0 0 0 1px var(--line); }
+.video::before { content: ""; width: 4rem; height: 2.75rem; border-radius: var(--leaf); background: var(--sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%23161b33'/%3E%3C/svg%3E") center / 1.5rem no-repeat; }
+.video a { display: inline-block; padding: 0.25rem 0; color: inherit; text-underline-offset: 3px; }
+.no-picture { display: block; padding: 1rem; border-radius: var(--r); background: var(--soft); color: var(--grey); font-size: var(--t-ui); }
+
+/* The end of a lesson: back, and on to the next one. */
+.lesson-nav { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.75rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.lesson-nav .next { flex: 0 1 auto; min-width: 0; margin-left: auto; padding: 0.625rem 1.25rem; text-align: start; }
+.lesson-nav .next span { display: grid; min-width: 0; }
+.lesson-nav .next small { font-size: var(--t-meta); font-weight: 400; }
+.lesson-nav .next bdi { font-weight: 800; overflow-wrap: anywhere; }
+/* The end of a course. */
+.ending { margin-top: 2.5rem; max-width: var(--measure); }
+.finished { display: grid; gap: 1rem; padding: 1.5rem 1.75rem 1.75rem; background: var(--tint); border-radius: var(--leaf-front); color: var(--on-tint); }
+.finished .h2 { overflow-wrap: anywhere; }
+.finished .button:not(.primary) { color: inherit; border-color: currentColor; }
+.finished .button:not(.primary):hover { background: color-mix(in srgb, var(--on-tint) 10%, transparent); }
+.ending .more { margin-top: 2.5rem; }
+.ending .course h3 { font-size: var(--t-body); letter-spacing: -0.01em; line-height: 1.45; }
+/* The link is the whole title line, so it is tall enough to press. */
+.ending .course h3 a { display: block; }
+.lesson > .empty { max-width: var(--measure); }
+
+.beside h2 { color: var(--grey); font-size: var(--t-meta); font-weight: 600; }
+.beside ul { margin-top: 0.375rem; }
+.beside li a { display: flex; align-items: center; min-height: 2rem; padding: 0.25rem 0 0.25rem 0.75rem; border-left: 2px solid var(--line); color: var(--grey); text-decoration: none; overflow-wrap: anywhere; }
+.beside li a:hover { color: var(--ink); }
+.beside li a[aria-current] { border-color: var(--primary); color: var(--ink); font-weight: 600; }
+.beside .next-up { display: block; margin-top: 0.25rem; padding: 0.125rem 0; color: var(--primary); font-weight: 600; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.beside section + section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+
+/* The outline on a phone: a sheet that comes up from the bottom. */
+dialog.sheet { width: 100%; max-width: 34rem; max-height: min(80dvh, 44rem); margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: var(--page); color: var(--ink); box-shadow: 0 -12px 48px rgb(16 20 42 / 0.3); }
+dialog.sheet[open] { display: flex; flex-direction: column; }
+dialog.sheet::backdrop { background: rgb(16 20 42 / 0.5); }
+.sheet-head { display: flex; align-items: center; gap: 1rem; flex: none; padding: 0.75rem 0.75rem 0.5rem 1.25rem; }
+.sheet-head h2 { margin-right: auto; font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.sheet .outline { display: flex; flex-direction: column; min-height: 0; padding: 0 0.75rem 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] { animation: sheet-up 0.2s ease-out; }
+  dialog.sheet[open]::backdrop { animation: sheet-shade 0.2s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-shade { from { opacity: 0; } }
+}
+
+/* The outline and the text stand together, centred as one block. */
+@media (min-width: 64rem) {
+  .open-outline, dialog.sheet { display: none !important; }
+  .lesson-layout { grid-template-columns: 17.5rem minmax(0, calc(var(--measure) + 8rem)); justify-content: center; gap: 3rem; padding-top: 1rem; }
+  .lesson-layout > .outline { display: flex; flex-direction: column; position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); view-transition-name: outline; }
+}
+@media (max-width: 63.99rem) {
+  .lesson .where { display: none; }
+}
+/* With more room, what is on this page and what comes next stand at the right. */
+@media (min-width: 78rem) {
+  .lesson-layout { grid-template-columns: minmax(15rem, 17.5rem) minmax(0, calc(var(--measure) + 2rem)) minmax(11rem, 13rem); gap: 2.5rem; }
+  .beside { display: block; position: sticky; top: 1.5rem; align-self: start; max-height: calc(100dvh - 3rem); overflow-y: auto; scrollbar-width: thin; padding-top: 1.75rem; }
+}
+@media (min-width: 93.75rem) {
+  .lesson-layout { grid-template-columns: 19rem minmax(0, calc(var(--measure) + 8rem)) 16rem; gap: 3.5rem; }
+}
+@media (min-width: 112.5rem) {
+  /* On a wide screen the page runs from side to side like every other page: the outline under the logo, what comes
+     next under the account, and the text in the middle of what is left. */
+  .lesson-layout { grid-template-columns: 22rem minmax(0, 1fr) 18rem; justify-content: stretch; gap: 4.5rem; }
+  .lesson-layout > .lesson { justify-self: center; width: 100%; max-width: calc(var(--measure) + 8rem); }
+  .lesson-body code { font-size: var(--t-read); }
+  .lesson-body pre code { font-size: var(--t-ui); }
+}
+
+/* From one lesson to the next the page turns: the text leaves to one side and the new text comes from the other,
+   while the header and the outline stay where they are. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  html[data-turn]::view-transition-old(root), html[data-turn]::view-transition-new(root) { mix-blend-mode: normal; }
+  html[data-turn="next"]::view-transition-old(root) { animation: 0.14s ease-in both leave-left; }
+  html[data-turn="next"]::view-transition-new(root) { animation: 0.2s 0.06s ease-out both come-right; }
+  html[data-turn="previous"]::view-transition-old(root) { animation: 0.14s ease-in both leave-right; }
+  html[data-turn="previous"]::view-transition-new(root) { animation: 0.2s 0.06s ease-out both come-left; }
+  @keyframes leave-left { to { opacity: 0; transform: translateX(-1.5rem); } }
+  @keyframes come-right { from { opacity: 0; transform: translateX(1.5rem); } }
+  @keyframes leave-right { to { opacity: 0; transform: translateX(1.5rem); } }
+  @keyframes come-left { from { opacity: 0; transform: translateX(-1.5rem); } }
+}
+
+/* ---------- After the review ---------- */
+/* A lesson written right to left runs that way as a whole: a paragraph that starts with "Git" does not turn round. */
+.lesson-body[dir="rtl"] :where(p, h2, h3, li) { unicode-bidi: isolate; }
+/* Its right edge is the title's right edge. */
+.lesson-body[dir="rtl"] { max-width: var(--measure); }
+.outline .chapter-name { unicode-bidi: plaintext; text-align: start; }
+.copy:focus-visible { outline-color: #fff; }

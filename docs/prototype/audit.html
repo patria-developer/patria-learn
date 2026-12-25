@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit of today's Patria Learn</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --page: #fff; --ink: #12162b; --grey: #5a6178; --line: #e2e5ee; --soft: #f3f5fa; --link: #4254a6; --big: #b3261e; --big-bg: #fdecea; --mid: #7a4d00; --mid-bg: #fff3d6; --small: #24306b; --small-bg: #e9ecf7; --good: #0b5b3a; --good-bg: #e2f5ec; }
+  html[data-mode="dark"] { --page: #10131f; --ink: #eceef7; --grey: #a3abc6; --line: #2a3050; --soft: #171b2c; --link: #a9b6ff; --big: #ffb4ab; --big-bg: #4a1512; --mid: #ffd98a; --mid-bg: #3d2c00; --small: #c9d1f5; --small-bg: #232a48; --good: #9be0bd; --good-bg: #0f3324; }
+  body { background: var(--page); color: var(--ink); font: 400 1rem/1.6 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  a { color: var(--link); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  header.top { display: flex; align-items: center; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 3rem); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--page); z-index: 5; }
+  header.top nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+  header.top b { font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  header.top button { margin-left: auto; font: inherit; font-size: 0.875rem; font-weight: 600; padding: 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; white-space: nowrap; }
+  main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; max-width: 124rem; margin: 0 auto; }
+  h1 { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3.5rem 0 0.25rem; scroll-margin-top: 4.5rem; }
+  h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 0.5rem; }
+  p { margin: 0 0 0.75rem; max-width: 44rem; }
+  .lead { color: var(--grey); font-size: 1.125rem; max-width: 52rem; }
+  .sub { color: var(--grey); margin-bottom: 1.5rem; }
+  small, .small { font-size: 0.875rem; color: var(--grey); }
+  code { font: 0.875em ui-monospace, Consolas, monospace; background: var(--soft); padding: 0.1em 0.35em; border-radius: 4px; }
+  ul { margin: 0 0 0.75rem; padding-left: 1.2rem; max-width: 44rem; }
+  li { margin-bottom: 0.25rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem 1.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; max-width: none; }
+  .facts b { display: block; font-size: 2.25rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .facts span { color: var(--grey); font-size: 0.875rem; }
+  .weight { display: inline-block; font-size: 0.8125rem; font-weight: 700; padding: 0.125rem 0.5rem; border-radius: 4px; margin-right: 0.5rem; vertical-align: 0.15em; }
+  .weight.big { color: var(--big); background: var(--big-bg); }
+  .weight.medium { color: var(--mid); background: var(--mid-bg); }
+  .weight.small { color: var(--small); background: var(--small-bg); }
+  .weight.good { color: var(--good); background: var(--good-bg); }
+  .finding { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: 1.5rem 3rem; padding: 2rem 0; border-top: 1px solid var(--line); }
+  .finding > div > dl { margin: 0.75rem 0 0; display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.375rem 1rem; font-size: 0.9375rem; }
+  .finding dt { color: var(--grey); }
+  .finding dd { margin: 0; }
+  .shots { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+  figure { margin: 0; flex: 1 1 20rem; min-width: 0; max-width: 46rem; }
+  figure.phone { flex: 0 0 11.5rem; }
+  figure a { display: block; height: var(--h, 17rem); overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+  figure img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, top left); }
+  figcaption { font-size: 0.8125rem; color: var(--grey); margin-top: 0.375rem; }
+  .rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: 0 3rem; }
+  .rest article { padding: 1.5rem 0; border-top: 1px solid var(--line); }
+  .rest article p { font-size: 0.9375rem; }
+  .rest figure { margin-top: 0.75rem; max-width: none; }
+  table { border-collapse: collapse; font-size: 0.9375rem; margin: 1rem 0; }
+  th, td { text-align: left; vertical-align: top; padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--grey); font-size: 0.8125rem; }
+  td.n { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .map { display: grid; gap: 0.75rem; margin: 1.25rem 0; }
+  .lane { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; align-items: center; padding: 0.75rem 1rem; background: var(--soft); border-radius: 8px; }
+  .lane > b { font-size: 0.875rem; }
+  .lane > b small { display: block; font-weight: 400; }
+  .steps { display: flex; flex-wrap: wrap; gap: 0.5rem 0; align-items: center; margin: 0; padding: 0; list-style: none; max-width: none; }
+  .steps li { margin: 0; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 600; }
+  .steps li small { display: block; font-weight: 400; font-size: 0.75rem; }
+  .steps li + li { margin-left: 1.75rem; position: relative; }
+  .steps li + li::before { content: "→"; position: absolute; left: -1.375rem; top: 50%; translate: 0 -50%; color: var(--grey); font-weight: 400; }
+  .steps.apart { gap: 0.5rem; }
+  .steps.apart li + li { margin-left: 0; }
+  .steps.apart li + li::before { content: none; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem 3rem; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 1.5rem; padding: 0; list-style: none; max-width: none; font-size: 0.875rem; }
+  .parts li { display: flex; gap: 0.5rem; align-items: baseline; margin: 0; padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
+  .parts a { font-weight: 600; white-space: nowrap; }
+  .parts span { color: var(--grey); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem; align-items: flex-end; }
+  .swatches span { display: grid; place-items: center; min-width: 3.5rem; height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--line); font-size: 0.75rem; font-variant-numeric: tabular-nums; background: var(--soft); }
+  .sizes span { display: block; line-height: 1.3; white-space: nowrap; }
+  @media (max-width: 60rem) { .finding { grid-template-columns: 1fr; } .lane { grid-template-columns: 1fr; } header.top nav { display: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <b>Patria Learn audit</b>
+  <nav aria-label="On this page">
+    <a href="#map">Map</a><a href="#top5">The five that matter most</a><a href="#rest">The rest</a><a href="#good">What should survive</a><a href="#journeys">Journeys</a><a href="#values">Counted values</a><a href="#coverage">What was looked at</a><a href="directions.html">Three directions</a>
+  </nav>
+  <button type="button" onclick="proto.toggleMode()">Light / dark</button>
+</header>
+<main>
+  <h1>Audit of today's Patria Learn</h1>
+  <p class="lead">The site is sound: every page fits, every text has enough contrast, no journey hits a dead end. What it lacks is a point of view. It treats a course, a form and an error with the same boxes, the same sizes and the same weight, so nothing leads, and a press rarely gets an answer you can see.</p>
+  <ul class="facts">
+    <li><b>33</b><span>page states and the <code>/kit</code> page looked at, each at 2048, 1280 and 390 px, light and dark (204 pictures)</span></li>
+    <li><b>62</b><span>parts of the kit looked at, all on <code>/kit</code></span></li>
+    <li><b>153</b><span>journey steps walked (51 steps at three widths), none failed</span></li>
+    <li><b>0</b><span>texts under WCAG AA contrast, on every page in both modes</span></li>
+    <li><b>14</b><span>different text sizes on the site's pages, seven of them between 12.5 and 15 px</span></li>
+    <li><b>35%</b><span>of a 2048 px window used by a lesson</span></li>
+  </ul>
+
+  <h2 id="map">The map</h2>
+  <p class="sub">What the site is, as I understood it from using it.</p>
+  <div class="map">
+    <div class="lane"><b>Reader<small>no account</small></b>
+      <ol class="steps"><li>Catalog<small>/ with topic, level, search, order</small></li><li>Course<small>/courses/39-intro-to-git</small></li><li>Lesson<small>…/91-your-first-commit</small></li><li>Next lesson<small>until “Finish course”</small></li><li>Catalog again</li></ol></div>
+    <div class="lane"><b>Shared link<small>lands in the middle</small></b>
+      <ol class="steps"><li>Lesson</li><li>Course<small>by the breadcrumb</small></li><li>Catalog<small>by the breadcrumb or the logo</small></li></ol></div>
+    <div class="lane"><b>Author<small>signs in with Google</small></b>
+      <ol class="steps"><li>Sign in<small>from the header</small></li><li>Catalog<small>where a new member lands</small></li><li>New course<small>“Write a course” in the header</small></li><li>Course, for its author<small>details, chapters, lessons, publish</small></li><li>Lesson, for its author<small>the editor</small></li><li>Back to the course<small>Publish, later Save changes</small></li></ol></div>
+    <div class="lane"><b>Author, later<small>account menu</small></b>
+      <ol class="steps"><li>My courses<small>all, drafts, published, unpublished, taken off</small></li><li>Course, for its author</li><li>See it as readers do</li></ol></div>
+    <div class="lane"><b>Admin<small>named in the settings</small></b>
+      <ol class="steps"><li>Admin<small>account menu</small></li><li>Newest courses<small>search, Unpublish</small></li><li>Taken off by an admin<small>Allow again</small></li><li>Topics<small>add, rename, hide</small></li></ol></div>
+    <div class="lane"><b>Everyone<small>when it goes wrong</small></b>
+      <ul class="steps apart"><li>This page doesn't exist<small>404</small></li><li>Only admins can open this page<small>403</small></li><li>This page didn't load<small>error</small></li><li>Privacy<small>from the footer</small></li></ul></div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>How the kit and the pages work together</h3>
+      <p>The kit (<code>packages/platform-kit</code>) holds every color, size and part. The pages only pick parts and give them words and data. This holds: the pages contain 0 class names and 0 inline styles (counted with grep in <code>packages/web/src/app</code>, the <code>/kit</code> preview left out), and the site's code uses 56 of the kit's 62 parts (the files in <code>src/app</code> name 50 of them, the rest come in through helpers beside the pages).</p>
+      <p>So a new look is a change of the kit, plus the few pages whose layout changes. That is the good news for everything below.</p>
+    </div>
+    <div>
+      <h3>Who uses it, and what they come for</h3>
+      <p class="small">Who can do what is in <code>docs/product.md</code>. What they come for is my reading, not something anyone told me.</p>
+      <ul>
+        <li><b>Readers</b> come to learn one thing from someone in their community, often from a link a friend shared.</li>
+        <li><b>Authors</b> come to pass on something they know, and want it to look good without designing it.</li>
+        <li><b>Admins</b> come rarely, to take something off or tidy the topics.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What I assumed</h3>
+      <p class="small">Nobody was interviewed. These are guesses that the findings lean on.</p>
+      <ul class="small">
+        <li>Most readers arrive on a phone from a chat link, and land on a lesson or a course, not on the catalog.</li>
+        <li>Most authors write on a laptop or a wide screen, in one or two sittings.</li>
+        <li>An author has never written a course before, here or elsewhere.</li>
+        <li>Readers pick a course by its title and who wrote it, more than by a picture.</li>
+        <li>Members know each other, so an author's name means something to a reader.</li>
+        <li>Admins come rarely, and for one small job at a time.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="top5">The five findings that matter most</h2>
+  <p class="sub">Each names the page, shows it, says who it hurts and has a weight. Press a picture for the full page.</p>
+
+  <section class="finding">
+    <div>
+      <h3><span class="weight big">Big</span>1. Thirty courses share four pictures</h3>
+      <p>A course has one of four ready-made covers, all made of the logo's two shapes. On a card the cover takes 132 of 307 px (43%) and says nothing about the course. The eye lands on blocks of indigo and sky, then has to hunt for the small title under them. On a phone a reader scrolls past 12 covers to read 12 titles.</p>
+      <dl>
+        <dt>Page</dt><dd>Catalog; also the course page and the cover picker</dd>
+        <dt>Who it hurts</dt><dd>Readers choosing a course: the largest thing on each card can't help them choose. Authors: a choice of four near-equal pictures that isn't really a choice.</dd>
+        <dt>Measured</dt><dd>4 covers for 30 courses. Cover 132 px, card 307 px, at 2048 and on a phone. The phone catalog is 4,405 px long for 12 courses.</dd>
+      </dl>
+    </div>
+    <div class="shots">
+      <figure style="--h: 22rem"><a href="shots/now/catalog-wide-light.jpg"><img src="shots/now/catalog-wide-light.jpg" alt="Catalog at 2048 px: twelve cards with four repeating covers" loading="lazy"></a><figcaption>Catalog, 2048 px</figcaption></figure>
+      <figure class="phone" style="--h: 22rem"><a href="shots/now/catalog-phone-light.jpg"><img src="shots/now/catalog-phone-light.jpg" alt="Catalog on a phone" loading="lazy"></a><figcaption>Phone: the first course starts 468 px down</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="finding">
+    <div>
+      <h3><span class="weight big">Big</span>2. Reading, the reason people come, gets no special care</h3>
+      <p>The lesson text is the same 16 px as the buttons, in a column that holds about 95 letters a line (a script counted the three full lines of the first lesson text; the kit sets the width in units as wide as a zero, and most letters are narrower). The usual rule of thumb is 45 to 75 letters; that range is from memory of Bringhurst's book, not looked up here. Code blocks are near-black slabs, and a lesson with eight of them reads as stripes. The course title appears three times (list, breadcrumb, tab) while nothing shows how far along I am except the words “Lesson 2 of 5”. The last lesson ends with “Finish course”, which drops the reader on the catalog without a word.</p>
+      <dl>
+        <dt>Page</dt><dd>Lesson; the privacy page has the same long lines (up to 92 letters)</dd>
+        <dt>Who it hurts</dt><dd>Every reader, on every lesson. Long lines make people lose their place; an ending without an answer makes finishing feel like nothing.</dd>
+        <dt>Measured</dt><dd>16 px text, 712 px column, 95 to 97 letters in a full line. On a phone the title starts 206 px down, after the header, an “All lessons” bar, a breadcrumb and a line of small print.</dd>
+      </dl>
+    </div>
+    <div class="shots">
+      <figure style="--h: 24rem"><a href="shots/now/lesson-desk-light.jpg"><img src="shots/now/lesson-desk-light.jpg" alt="Lesson at 1280 px" loading="lazy"></a><figcaption>Lesson, 1280 px</figcaption></figure>
+      <figure class="phone" style="--h: 24rem"><a href="shots/now/lesson-phone-light.jpg"><img src="shots/now/lesson-phone-light.jpg" alt="Lesson on a phone" loading="lazy"></a><figcaption>Phone</figcaption></figure>
+      <figure style="--h: 24rem; --at: bottom left"><a href="shots/walk/desk-light/09-last-lesson.jpg"><img src="shots/now/lesson-last-desk-light.jpg" alt="The end of the last lesson" loading="lazy"></a><figcaption>The end of a course: “Finish course” leads to the catalog</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="finding">
+    <div>
+      <h3><span class="weight big">Big</span>3. On a wide screen, only the catalog uses the width</h3>
+      <p>The catalog fills the window. Every other page sits in a narrow column in the middle, with two empty sides. On the lesson page the list of lessons is pinned to the far left edge and the text floats 540 px away from it, so the two don't look like they belong together.</p>
+      <dl>
+        <dt>Page</dt><dd>Lesson, course, My courses, the two writing pages, admin, sign-in, privacy, every error page</dd>
+        <dt>Who it hurts</dt><dd>Anyone on a large screen, you included: authors most, because writing happens there.</dd>
+        <dt>Measured</dt><dd>Share of a 2048 px window in use: catalog 85%, course 53%, My courses 53%, writing a course 54%, admin 54%, lesson 35%, writing a lesson 35%, sign-in 35%.</dd>
+      </dl>
+    </div>
+    <div class="shots">
+      <figure style="--h: 20rem"><a href="shots/now/lesson-wide-light.jpg"><img src="shots/now/lesson-wide-light.jpg" alt="Lesson at 2048 px" loading="lazy"></a><figcaption>Lesson, 2048 px</figcaption></figure>
+      <figure style="--h: 20rem"><a href="shots/now/course-wide-light.jpg"><img src="shots/now/course-wide-light.jpg" alt="Course page at 2048 px" loading="lazy"></a><figcaption>Course, 2048 px: the lower half of the window is empty too</figcaption></figure>
+      <figure style="--h: 20rem"><a href="shots/now/write-lesson-2-wide-light.jpg"><img src="shots/now/write-lesson-2-wide-light.jpg" alt="Writing a lesson at 2048 px" loading="lazy"></a><figcaption>Writing a lesson, 2048 px</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="finding">
+    <div>
+      <h3><span class="weight big">Big</span>4. The moments that matter get almost no answer</h3>
+      <p>Publishing is the biggest moment an author has here. Today one press changes a small badge from “Draft” to “Published” and the button's word to “Save changes”. No link to share, no look at the result. The same is true elsewhere: a filter swaps the whole list with nothing showing what changed, a lesson replaces the last one with a hard cut, and the block menu in the editor opens on top of the lesson's title.</p>
+      <p>The site isn't slow or jumpy. It is abrupt: everything that moves at all takes 0.15 s, and it is only button colors, a 2 px lift of a card, and menus and dialogs appearing.</p>
+      <dl>
+        <dt>Page</dt><dd>Writing a course (publish), catalog (filters), lesson (next), the lesson editor</dd>
+        <dt>Who it hurts</dt><dd>Authors at the moment they should feel proud; readers who can't see what a press did.</dd>
+        <dt>Measured</dt><dd>Every transition and animation on the pages walked: 0.15 s, on buttons, fields, cards, menus, dialogs, toasts. None between pages. Not measured: a slow connection. On this PC a page change takes 40 to 60 ms, which says nothing about a server.</dd>
+      </dl>
+    </div>
+    <div class="shots">
+      <figure style="--h: 19rem"><a href="shots/walk/desk-light/34-published.jpg"><img src="shots/walk/desk-light/34-published.jpg" alt="Right after publishing" loading="lazy"></a><figcaption>One second after pressing Publish</figcaption></figure>
+      <figure style="--h: 19rem"><a href="shots/walk/desk-light/30-slash-menu.jpg"><img src="shots/walk/desk-light/30-slash-menu.jpg" alt="The block menu covers the title" loading="lazy"></a><figcaption>The block menu covers the header and the title</figcaption></figure>
+      <figure class="phone" style="--h: 19rem"><a href="shots/walk/phone-dark/30-slash-menu.jpg"><img src="shots/walk/phone-dark/30-slash-menu.jpg" alt="The block menu on a phone" loading="lazy"></a><figcaption>The same on a phone</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="finding">
+    <div>
+      <h3><span class="weight big">Big</span>5. Too many values that are almost the same</h3>
+      <p>The look has no scale. Sizes, corners and gaps were set part by part, so the pages carry many values a hair apart. Nobody sees 12.5 px next to 13 px as two sizes. They see something slightly off. And there is no step between the page title (32 px, weight 800) and everything else (13 to 18 px), so a page has one loud thing and a field of small ones.</p>
+      <dl>
+        <dt>Page</dt><dd>All; the kit sets a text size by hand in 54 places</dd>
+        <dt>Who it hurts</dt><dd>Everyone, as a feeling of “not quite finished”. And the next person who builds a part and has to pick one of seven small sizes.</dd>
+        <dt>Measured</dt><dd>On the site's pages, light, all widths: 14 text sizes (17 with <code>/kit</code>), 12 line heights, 5 weights, 12 corner shapes, 13 gaps, 21 paddings. A single lesson uses 9 to 11 sizes.</dd>
+      </dl>
+    </div>
+    <div>
+      <p class="small">The 14 text sizes, drawn at their size. The first seven are within 2.5 px.</p>
+      <div class="sizes">
+        <span style="font-size:0.7813rem">0.78 rem, filter labels, badges, small print (1,155 uses)</span>
+        <span style="font-size:0.8125rem">0.81 rem, header links, author line (823)</span>
+        <span style="font-size:0.8438rem">0.84 rem, code blocks (51)</span>
+        <span style="font-size:0.875rem">0.875 rem, descriptions, counts (1,112)</span>
+        <span style="font-size:0.9rem">0.9 rem, code inside a sentence (36)</span>
+        <span style="font-size:0.9063rem">0.91 rem, filter choices, lesson list (708)</span>
+        <span style="font-size:0.9375rem">0.94 rem, buttons (148)</span>
+        <span style="font-size:1rem">1 rem, lesson text, fields (664)</span>
+        <span style="font-size:1.125rem">1.125 rem, card titles (132)</span>
+        <span style="font-size:1.1875rem; font-weight: 800">1.19 rem, “Lessons” (15)</span>
+        <span style="font-size:1.25rem; font-weight: 800">1.25 rem, small heading in a lesson (6)</span>
+        <span style="font-size:1.5rem; font-weight: 800">1.5 rem, heading in a lesson (81)</span>
+        <span style="font-size:1.75rem; font-weight: 800">1.75 rem, course title (40)</span>
+        <span style="font-size:2rem; font-weight: 800">2 rem, page title (50)</span>
+      </div>
+      <p class="small" style="margin-top:1rem">Corners in use: 4, 6, 7, 10 px, the leaf (14 14 14 3), three more leaf-like shapes in the covers and the empty-state icon, the full round, 22%, 50%, and a tab with two round corners.</p>
+      <div class="swatches">
+        <span style="border-radius:4px">4</span><span style="border-radius:6px">6</span><span style="border-radius:7px">7</span><span style="border-radius:10px">10</span><span style="border-radius:14px 14px 14px 3px">leaf</span><span style="border-radius:16px 8px 15px 0">16 8 15 0</span><span style="border-radius:31px 16px 30px 0; height:3.5rem">31 16 30 0</span><span style="border-radius:15px 0 14px 14px">15 0 14 14</span><span style="border-radius:999px">round</span><span style="border-radius:22%">22%</span><span style="border-radius:50%; min-width:2.25rem; padding:0">50%</span><span style="border-radius:10px 10px 0 0">10 10 0 0</span>
+      </div>
+    </div>
+  </section>
+
+  <h2 id="rest">The rest</h2>
+  <p class="sub">In the order of the audit's questions. Weight first.</p>
+  <div class="rest">
+    <article>
+      <h3><span class="weight medium">Medium</span>6. A box around everything, and the boxes barely show</h3>
+      <p><b>Hierarchy and space.</b> The course page puts the course in one card and its lessons in a second, My courses and both admin lists sit in cards, every empty or refused state sits in a dashed box. But a card differs from the page by 1.07 to 1 and its edge by 1.18 to 1, so the structure is drawn with lines you can hardly see. It hurts scanning: nothing is near or far, everything is “in a box”.</p>
+      <p class="small">Course, My courses, admin, state messages. Hurts anyone scanning a page: nothing is near or far, everything is in a box. Measured: card on page 1.07:1 light, 1.12:1 dark; card edge 1.18:1.</p>
+      <figure style="--h: 13rem"><a href="shots/now/my-courses-wide-light.jpg"><img src="shots/now/my-courses-wide-light.jpg" alt="My courses" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>7. Before the first word of a first lesson: 10 presses and 3 fields</h3>
+      <p><b>Steps that could go.</b> Sign in (3 presses), Write a course, a title and a topic (2 presses), Create course, type a chapter title, Add chapter, type a lesson title, Add lesson, press the lesson: 10 presses and 3 fields that can't be skipped. The new-course page also shows a description, three levels and four covers before the author has written anything, and the next page shows all five again beside the outline. The sentence “Add a chapter, then its lessons. Press a lesson's title to write it.” is there because the page can't say it by itself.</p>
+      <p class="small">New course, course for its author. Hurts a member writing for the first time: the form comes before the writing. Counted from the walk: the shortest way from “Sign in” to “Published” is 12 presses.</p>
+      <figure style="--h: 13rem"><a href="shots/walk/wide-light/24-course-page-empty.jpg"><img src="shots/walk/desk-light/24-course-page-empty.jpg" alt="A new course, still empty" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>8. The editor doesn't look like the lesson</h3>
+      <p><b>Composition.</b> Writing happens in a box 240 px high with a toolbar, under a title that is shown twice (as the page's title and in a field). The author can't see what a reader will get without leaving. On a wide screen the box uses 35% of the window.</p>
+      <p class="small">Lesson, for its author. Hurts authors: they write into a form, not into their lesson.</p>
+      <figure style="--h: 13rem"><a href="shots/walk/wide-light/29-typing.jpg"><img src="shots/walk/desk-light/29-typing.jpg" alt="The lesson editor" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>9. On a phone the catalog's first course is below the middle of the screen</h3>
+      <p><b>Use of space.</b> Header, title, a sentence, the search box, then three rows to swipe that look the same but do two different jobs (two filter, one orders). The first course's cover starts at 468 of 844 px, its title at 647.</p>
+      <p class="small">Catalog, phone. Hurts readers on a phone, which I assume is most of them.</p>
+      <figure class="phone" style="--h: 15rem; flex: none; width: 11.5rem"><a href="shots/now/catalog-phone-dark.jpg"><img src="shots/now/catalog-phone-dark.jpg" alt="Catalog on a phone, dark" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>10. One job, two parts; one part, two jobs</h3>
+      <p><b>The same thing done twice.</b> Topics and levels are a list at the side on wide screens (<code>FilterList</code>) and a segmented row elsewhere (<code>QuickFilter</code>). The same segmented row is also the order, and the states on My courses. A press on “Newest” and a press on “Beginner” look alike and do different things.</p>
+      <p class="small">Catalog, My courses. Hurts a reader on a phone, who can't tell a filter from an order, and whoever keeps the kit. Also: <code>PageHeader</code> and <code>CourseHeader</code>; <code>Card</code>, <code>Section</code> and <code>ItemList</code> each draw a frame; <code>Alert</code>, <code>Callout</code>, <code>StateMessage</code> and <code>Toast</code> are four ways to say something.</p>
+      <div class="shots"><figure style="--h: 9rem"><a href="shots/kit/filter-list.jpg"><img src="shots/kit/filter-list.jpg" alt="The filter as a list" loading="lazy"></a></figure><figure style="--h: 9rem"><a href="shots/kit/quick-filter.jpg"><img src="shots/kit/quick-filter.jpg" alt="The same filter as a segmented row" loading="lazy"></a></figure></div>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>11. Indigo means five things</h3>
+      <p><b>Color and tone.</b> The main button, a topic's pill, the “Published” pill, a link and a cover are all the same indigo. Sky, the logo's second color, appears only in covers and as a pale tint. In dark mode the main color turns into a pale lavender (#9dabf2), so large buttons look washed out and the brand is gone outside the covers. A code block in dark (#0d1122) nearly melts into the page (#14182b).</p>
+      <p class="small">All pages. Hurts everyone a little (a status looks like a topic) and readers in dark mode most, where the brand washes out. Every pair passes AA; this is about meaning and tone, not legibility.</p>
+      <figure style="--h: 13rem"><a href="shots/now/catalog-desk-dark.jpg"><img src="shots/now/catalog-desk-dark.jpg" alt="Catalog in dark" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>12. A course taken off comes with no reason</h3>
+      <p><b>Refused states.</b> The author finds a red pill and a red box: “An admin took this course off the catalog.” Not why, not who to ask. The admin has no place to write a reason. It reads as a punishment even when it was a small thing.</p>
+      <p class="small">Course for its author, admin. Hurts the author whose course was taken off: they don't know what to fix or who to ask. A reason needs a new field on the server, so it belongs to a later job; the tone can change now.</p>
+      <figure style="--h: 13rem"><a href="shots/walk/desk-light/48-author-sees-taken-off.jpg"><img src="shots/walk/desk-light/48-author-sees-taken-off.jpg" alt="What the author sees after a course was taken off" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight medium">Medium</span>13. The page rarely says where I am</h3>
+      <p><b>Navigation.</b> The header is a logo, the mode switch and “Sign in”. My courses and Admin are two presses away, inside the account menu, and nothing in the header shows which of them I'm on. The breadcrumb changes its mind: “Catalog / Backend / Intro to Git” on the course, “Catalog / Intro to Git / Your first commit” on the lesson. The header is 52 px high for readers and 60 px when signed in, so the page shifts by 8 px after signing in.</p>
+      <p class="small">All pages. Hurts a signed-in member looking for their own courses, and a reader who lands from a link and gets a different trail on each page. Measured from the pictures: header 52 and 60 px.</p>
+      <figure style="--h: 13rem"><a href="shots/now/account-menu-desk-light.jpg"><img src="shots/now/account-menu-desk-light.jpg" alt="The account menu, where My courses and Admin live" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>14. Two pills and a letter on every card</h3>
+      <p><b>What could go.</b> A page of 12 cards carries 24 pills (topic, level) and 12 circles with one letter. When the list is already filtered to Backend, 12 pills still say “Backend”. Pills are worth keeping for a status, such as Draft.</p>
+      <p class="small">Catalog, course. Hurts a reader scanning for a title: repeated labels compete with it.</p>
+      <figure style="--h: 13rem"><a href="shots/now/catalog-topic-desk-light.jpg"><img src="shots/now/catalog-topic-desk-light.jpg" alt="The catalog filtered to one topic: every card still says the topic" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>15. One act, three names</h3>
+      <p><b>Wording.</b> An admin presses “Unpublish”, the message says “Unpublished”, and the course then lives under “Taken off by an admin”, where the button to undo it is “Allow again” (the kit's sample says “Put back”). My courses says “See what readers see”, the course page “See it as readers do”. The words themselves are good: plain, true, no exclamation marks.</p>
+      <p class="small">Admin, My courses, course for its author. Hurts admins and authors, who must learn that three words mean one act.</p>
+      <figure style="--h: 13rem"><a href="shots/walk/desk-light/47-taken-off.jpg"><img src="shots/walk/desk-light/47-taken-off.jpg" alt="Admin after taking a course off" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>16. Every state that isn't a list looks like a place to drop a file</h3>
+      <p><b>Empty, error, refused.</b> “No courses yet”, “This page doesn't exist”, “Only admins can open this page” and “Nothing matches” share one shape: a dashed box, a small icon, a centred sentence. Only the icon differs. On a wide screen it is a 712 px box at the top of an empty window.</p>
+      <p class="small">All. Hurts anyone who lands on one: an empty list, a wrong address and a refusal look alike at a glance. The words in them are right and each offers one way on.</p>
+      <figure style="--h: 11rem"><a href="shots/now/catalog-nothing-wide-light.jpg"><img src="shots/now/catalog-nothing-wide-light.jpg" alt="Nothing found" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>17. Small things to press</h3>
+      <p><b>Feel.</b> Breadcrumb links are 20 px high, “Clear filters” 18 px, “Privacy” 21 px. WCAG 2.2 asks for 24 px unless the link sits inside a sentence.</p>
+      <p class="small">Course, lesson, catalog, footer. Hurts people on a touch screen and anyone with an unsteady hand. Card titles are 23 px but the whole card is the link, so they are fine.</p>
+      <figure style="--h: 7rem"><a href="shots/kit/breadcrumb.jpg"><img src="shots/kit/breadcrumb.jpg" alt="The breadcrumb, whose links are 20 px high" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>18. Parts nobody uses</h3>
+      <p><b>What could go.</b> No page imports <code>Table</code>, <code>ModeScope</code> or <code>SharePicture</code> (grep over <code>packages/web/src</code>); they live only on <code>/kit</code>. <code>Stack</code>, <code>Row</code>, <code>Split</code>, <code>Section</code> and <code>Page</code> are five parts that only place things.</p>
+      <p class="small">Kit. Hurts whoever keeps the kit: more to read, test and restyle than the site uses.</p>
+      <figure style="--h: 9rem"><a href="shots/kit/table.jpg"><img src="shots/kit/table.jpg" alt="The table part, which no page uses" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3><span class="weight small">Small</span>19. Other alphabets fall back to whatever the device has</h3>
+      <p><b>Type.</b> Plus Jakarta Sans covers Latin letters. A Japanese or Arabic title is drawn in the device's own font at weight 800, which looks different on every device. Direction is handled well: an Arabic title starts at the right.</p>
+      <p class="small">Catalog, course. Hurts readers and authors who write in Japanese, Arabic or any script the font lacks. Seen on <code>/kit</code> and on the Japanese course. Not measured on other devices.</p>
+      <figure style="--h: 13rem"><a href="shots/now/course-japanese-desk-light.jpg"><img src="shots/now/course-japanese-desk-light.jpg" alt="The Japanese course" loading="lazy"></a></figure>
+    </article>
+    <article>
+      <h3>Not seen, so not judged</h3>
+      <p>A picture and a video inside a lesson: no sample course has one, so I only saw the kit's small samples. The error page (“This page didn't load”): seeing it live needs the database stopped, so I read its source and saw the same part on <code>/kit</code>. The thin bar that shows on a slow link, and any loading shape: nothing was slow enough here. The offer “You have changes that weren't saved”, which shows when an earlier visit left unsaved text (<code>found-offer.tsx</code>): read in the source, not seen live. Firefox and Safari.</p>
+    </article>
+  </div>
+
+  <h2 id="good">What is good and should survive</h2>
+  <div class="rest">
+    <article><h3><span class="weight good">Keep</span>Contrast and reach</h3><p>0 of the texts on 33 page states fall under AA, in both modes. Every page fits its window at all three widths. Keyboard focus is visible, a skip link is there, and reading works without scripts (your tests check that; I didn't run them again).</p></article>
+    <article><h3><span class="weight good">Keep</span>True words</h3><p>“Saved” shows only when it is. “Not published. The course still needs at least one lesson with something in it.” says what is missing. No “Oops”, no blame. The names (course, chapter, lesson, topic) are used the same way everywhere.</p></article>
+    <article><h3><span class="weight good">Keep</span>The leaf</h3><p>The corner taken from the logo (three round, one sharp) is the one idea in the look that belongs to Patria. It deserves a bigger role than the corner of a button.</p></article>
+    <article><h3><span class="weight good">Keep</span>The save bar and the leave question</h3><p>The bar at the bottom of a writing page always says the true state, and leaving with unsaved changes asks first, in words that explain what happens to them.</p></article>
+    <article><h3><span class="weight good">Keep</span>Filters with counts, and addresses that last</h3><p>A filter shows how many courses it would give before you press it, and each filter is an address you can share.</p></article>
+    <article><h3><span class="weight good">Keep</span>Long and foreign texts</h3><p>The 193-letter title, the 100 lessons and the Japanese course break nothing, and no letter is cut.</p></article>
+    <article><h3><span class="weight good">Keep</span>Plus Jakarta Sans</h3><p>It is friendly, reads well, and its licence in <code>node_modules</code> names Tokotype's repository. That Tokotype is an Indonesian foundry and that the face was made for Jakarta is from my memory, not checked here. The trouble is how it is used (weight 800 on every title, 14 sizes), not the face.</p></article>
+    <article><h3><span class="weight good">Keep</span>Pages without styling</h3><p>0 class names in the pages. A new look stays a change of the kit.</p></article>
+  </div>
+
+  <h2 id="journeys">The five journeys, counted</h2>
+  <p class="sub">Walked by a script as the person who takes them, at 1280 px light, 390 px dark and 2048 px light. A press is a click or a tap. “Needed” is the shortest way; the walk pressed more where it tried what happens when things go wrong. The pictures of every step are in <code>shots/walk/</code>.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Journey</th><th>Presses needed</th><th>Presses in the walk</th><th>What I met</th></tr>
+    <tr><td>A reader filters by topic and level, opens a course, reads it to the end, searches, switches mode</td><td class="n">10</td><td class="n">10</td><td>Smooth until the end. “Finish course” leads to the catalog and says nothing.</td></tr>
+    <tr><td>Someone opens a shared link to a lesson and finds the course and the catalog</td><td class="n">2</td><td class="n">2</td><td>The page doesn't say who wrote the lesson. On a phone the list of lessons is one more press.</td></tr>
+    <tr><td>A member signs in, writes one lesson and publishes a first course</td><td class="n">12</td><td class="n">16</td><td>10 presses and 3 fields before the first word of a lesson. The script also tried My courses while empty, sending the form empty and publishing too early (4 more presses). Publishing gets a badge, nothing more.</td></tr>
+    <tr><td>An author changes the title of a published course and saves</td><td class="n">2</td><td class="n">5</td><td>Clear. The script also tried to leave without saving (the page asks first) and opened the reader's view.</td></tr>
+    <tr><td>An admin finds a course and takes it off</td><td class="n">5</td><td class="n">5</td><td>Works, with a question first and a message after. No reason asked or given. The button says “Unpublish”, the result is called “Taken off”.</td></tr>
+  </table>
+  </div>
+
+  <h2 id="values">Counted values</h2>
+  <p class="sub">What the pages really draw, read from the browser on every page state at three widths in light mode, and the color pairs worked out from <code>tokens.css</code>. The scripts are in <code>tools/</code>; the full numbers are in <code>shots/summary.json</code>.</p>
+  <div class="cols">
+    <div class="scroll"><table>
+      <tr><th>What</th><th>Different values</th><th>A scale would need</th></tr>
+      <tr><td>Text sizes</td><td class="n">14</td><td>5 or 6</td></tr>
+      <tr><td>Line heights</td><td class="n">12</td><td>3</td></tr>
+      <tr><td>Weights</td><td class="n">5</td><td>3</td></tr>
+      <tr><td>Corner shapes</td><td class="n">12</td><td>3</td></tr>
+      <tr><td>Gaps between things</td><td class="n">13</td><td>6 or 7</td></tr>
+      <tr><td>Paddings</td><td class="n">21</td><td>6 or 7</td></tr>
+      <tr><td>Shadows</td><td class="n">3</td><td>2 and a ring for “picked”: fine as it is</td></tr>
+      <tr><td>Durations of movement</td><td class="n">1</td><td>2 or 3, and more things that move</td></tr>
+    </table></div>
+    <div class="scroll"><table>
+      <tr><th>Color pair</th><th>Light</th><th>Dark</th></tr>
+      <tr><td>Text on the page</td><td class="n">15.84</td><td class="n">14.90</td></tr>
+      <tr><td>Grey text on the page</td><td class="n">6.02</td><td class="n">8.26</td></tr>
+      <tr><td>Grey text on the filter column</td><td class="n">5.70</td><td class="n">6.53</td></tr>
+      <tr><td>Link on the page</td><td class="n">6.43</td><td class="n">7.98</td></tr>
+      <tr><td>Words on the main button</td><td class="n">6.88</td><td class="n">8.26</td></tr>
+      <tr><td>Error text</td><td class="n">5.10</td><td class="n">7.24</td></tr>
+      <tr><td>Field edge (needs 3)</td><td class="n">3.23</td><td class="n">3.34</td></tr>
+      <tr><td>Card against the page</td><td class="n">1.07</td><td class="n">1.12</td></tr>
+      <tr><td>Card edge against the page</td><td class="n">1.18</td><td class="n">1.58</td></tr>
+      <tr><td>White on sky (not used for text)</td><td class="n">2.23</td><td class="n">2.23</td></tr>
+      <tr><td>Ink on sky</td><td class="n">7.62</td><td class="n">1.89</td></tr>
+    </table></div>
+    <div class="scroll"><table>
+      <tr><th>Page at 2048 px</th><th>Window in use</th></tr>
+      <tr><td>Catalog</td><td class="n">85%</td></tr>
+      <tr><td>Course</td><td class="n">53%</td></tr>
+      <tr><td>My courses</td><td class="n">53%</td></tr>
+      <tr><td>Course, for its author</td><td class="n">54%</td></tr>
+      <tr><td>Admin</td><td class="n">54%</td></tr>
+      <tr><td>Lesson (the text; the list is at the edge)</td><td class="n">35%</td></tr>
+      <tr><td>Lesson, for its author</td><td class="n">35%</td></tr>
+      <tr><td>Sign in, privacy</td><td class="n">35%</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="coverage">What was looked at</h2>
+  <p class="sub">Every page in <code>packages/web/src/app</code> and every part in <code>packages/platform-kit/src/parts</code>. A name opens its picture.</p>
+  <h3>Pages</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>File</th><th>Address</th><th>Seen as</th></tr>
+    <tr><td><code>page.tsx</code></td><td>/</td><td><a href="shots/now/catalog-wide-light.jpg">catalog</a>, <a href="shots/now/catalog-topic-desk-light.jpg">filtered</a>, <a href="shots/now/catalog-search-desk-light.jpg">searched</a>, <a href="shots/now/catalog-nothing-desk-light.jpg">nothing found</a>, <a href="shots/now/catalog-page-2-desk-light.jpg">page 2</a>, <a href="shots/now/catalog-phone-dark.jpg">phone dark</a></td></tr>
+    <tr><td><code>courses/[course]/page.tsx</code></td><td>/courses/…</td><td><a href="shots/now/course-wide-light.jpg">Intro to Git</a>, <a href="shots/now/course-long-desk-light.jpg">193-letter title, 100 lessons</a>, <a href="shots/now/course-japanese-desk-light.jpg">Japanese</a>, <a href="shots/now/course-no-description-desk-light.jpg">no description</a>, <a href="shots/now/course-no-lessons-desk-light.jpg">no lessons</a></td></tr>
+    <tr><td><code>courses/[course]/[lesson]/page.tsx</code></td><td>/courses/…/…</td><td><a href="shots/now/lesson-wide-light.jpg">lesson</a>, <a href="shots/now/lesson-last-desk-light.jpg">last lesson</a>, <a href="shots/now/lesson-of-100-desk-light.jpg">one of 100</a>, <a href="shots/now/lesson-blocks-desk-light.jpg">every kind of block</a>, <a href="shots/now/lesson-phone-dark.jpg">phone dark</a></td></tr>
+    <tr><td><code>sign-in/page.tsx</code></td><td>/sign-in</td><td><a href="shots/now/sign-in-wide-light.jpg">sign in</a>, <a href="shots/now/sign-in-cancelled-desk-light.jpg">after cancelling</a></td></tr>
+    <tr><td><code>privacy/page.tsx</code></td><td>/privacy</td><td><a href="shots/now/privacy-desk-light.jpg">privacy</a></td></tr>
+    <tr><td><code>my-courses/page.tsx</code></td><td>/my-courses</td><td><a href="shots/now/my-courses-wide-light.jpg">Rina's seven</a>, <a href="shots/now/my-courses-drafts-desk-light.jpg">drafts only</a>, <a href="shots/now/my-courses-empty-desk-light.jpg">a new member's</a></td></tr>
+    <tr><td><code>my-courses/new/page.tsx</code></td><td>/my-courses/new</td><td><a href="shots/now/new-course-desk-light.jpg">empty</a>, <a href="shots/walk/desk-light/22-create-with-nothing-filled.jpg">sent empty</a>, <a href="shots/walk/desk-light/topic-list-open.jpg">topic list open</a></td></tr>
+    <tr><td><code>my-courses/[course]/page.tsx</code></td><td>/my-courses/3</td><td><a href="shots/now/write-course-1-desk-light.jpg">draft</a>, <a href="shots/now/write-course-3-desk-light.jpg">published</a>, <a href="shots/now/write-course-4-desk-light.jpg">taken off</a>, <a href="shots/walk/desk-light/24-course-page-empty.jpg">new and empty</a>, <a href="shots/walk/desk-light/25-try-publish-too-early.jpg">published too early</a>, <a href="shots/walk/desk-light/38-leave-without-saving.jpg">leaving unsaved</a>, <a href="shots/walk/desk-light/49-delete-asks.jpg">deleting</a>, <a href="shots/walk/phone-dark/27-add-lesson.jpg">phone dark</a></td></tr>
+    <tr><td><code>my-courses/found-offer.tsx</code></td><td>on both writing pages</td><td>Read in the source. Not seen live.</td></tr>
+    <tr><td><code>my-courses/[course]/[lesson]/page.tsx</code></td><td>/my-courses/34/84</td><td><a href="shots/now/write-lesson-2-wide-light.jpg">editor</a>, <a href="shots/walk/desk-light/29-typing.jpg">typing</a>, <a href="shots/walk/desk-light/30-slash-menu.jpg">block menu</a>, <a href="shots/walk/desk-light/31-saved.jpg">saved</a></td></tr>
+    <tr><td><code>admin/page.tsx</code></td><td>/admin</td><td><a href="shots/now/admin-wide-light.jpg">admin</a>, <a href="shots/now/admin-search-desk-light.jpg">searched</a>, <a href="shots/walk/desk-light/46-unpublish-asks.jpg">asking</a>, <a href="shots/walk/desk-light/47-taken-off.jpg">taken off</a></td></tr>
+    <tr><td><code>forbidden.tsx</code></td><td>/admin as a member</td><td><a href="shots/now/admin-refused-desk-light.jpg">refused, 403</a></td></tr>
+    <tr><td><code>not-found.tsx</code></td><td>any wrong address</td><td><a href="shots/now/not-found-desk-dark.jpg">a course that isn't there</a>, <a href="shots/now/not-found-page-desk-light.jpg">a page that isn't there</a>, <a href="shots/walk/desk-light/51-open-deleted-course.jpg">a deleted course, for its author</a></td></tr>
+    <tr><td><code>error.tsx</code>, <code>global-error.tsx</code></td><td>when a page fails</td><td>Read in the source; the same part is <a href="shots/kit/state-message.jpg">on /kit</a>. Not seen live.</td></tr>
+    <tr><td><code>kit/page.tsx</code></td><td>/kit</td><td><a href="shots/now/kit-desk-light.jpg">the whole page</a></td></tr>
+    <tr><td><code>layout.tsx</code>, <code>account-menu.tsx</code>, <code>signed-in-menu.tsx</code></td><td>every page</td><td><a href="shots/now/account-menu-desk-light.jpg">header with the menu open</a></td></tr>
+    <tr><td><code>api/…</code>, <code>images/…</code>, <code>robots.txt</code>, <code>sitemap.xml</code></td><td></td><td>Not pages: nothing to look at.</td></tr>
+  </table>
+  </div>
+  <h3 style="margin-top:2rem">Parts of the kit</h3>
+  <p class="small">All 62 have a section on <code>/kit</code> (checked by script). Fix = a finding above touches it. Merge = could become one part with another.</p>
+  <ul class="parts" id="parts"></ul>
+
+  <h2>How this was done</h2>
+  <ul>
+    <li><code>tools/shoot-now.ts</code>: every page state at 2048, 1280 and 390 px, light and dark, and what each draws.</li>
+    <li><code>tools/walk.ts</code>: the five journeys, as a reader, a new member “Audit Walker”, and Admin Sari. It made one course, took only that one off, and deleted it; the course's address answered 404 afterwards. Rina's courses and the topics were not touched.</li>
+    <li><code>tools/shoot-kit.ts</code>, <code>measure-space.ts</code>, <code>contrast.ts</code>, <code>sum-metrics.ts</code>: the kit's parts, how much of the window is used, the color pairs, the totals.</li>
+    <li>Contrast was worked out for text on a plain fill. Text on a picture is not covered; the site has none.</li>
+    <li>Pictures are in <code>docs/prototype/shots/</code>, which this folder's <code>.gitignore</code> leaves out of Git. Any script makes them again.</li>
+  </ul>
+</main>
+<script>
+  const parts = { alert: "Keep. A red alert colors its whole text red", avatar: "Keep. Shows letters until a picture is there", badge: "Fix: topic and Published look the same (11, 14)", breadcrumb: "Fix: 20 px targets, changes shape between pages (13, 17)", button: "Keep. Six kinds; “secondary” is rare", callout: "Keep", card: "Merge with Section and ItemList (6, 10)", "code-block": "Fix: a heavy slab in light, melts away in dark (2, 11)", "confirm-dialog": "Keep", "course-card": "Fix (1, 14)", "course-cover": "Fix (1)", "course-grid": "Keep", "course-header": "Fix: a card beside a card (6)", "cover-picker": "Follows the cover (1)", dialog: "Keep", field: "Keep", "filter-layout": "Merge (10)", "filter-list": "Merge (10)", "form-bar": "Keep: the best part of writing", form: "Keep", "google-button": "Keep: Google's own rules", heading: "Fix: the scale (5)", hold: "Keep", "inline-text": "Keep", input: "Keep", "item-list": "Merge (6, 10)", "lesson-body": "Fix: 95 letters a line (2)", "lesson-editor": "Fix: a box, and the menu covers the title (4, 8)", "lesson-image": "Seen only as a sample, not in a lesson", "lesson-list": "Keep; pinned far from the text on wide screens (3)", "lesson-nav": "Fix: the end of a course (2)", logo: "Keep: the brand", menu: "Keep", "mode-scope": "Only /kit uses it (18)", "mode-switch": "Keep", "name-form": "Keep", "outline-editor": "Keep; the first use takes too many steps (7)", "page-header": "Merge with CourseHeader (10)", page: "Fix: the widths (3)", pagination: "Keep", "quick-filter": "Merge: filter and order look alike (10)", "radio-group": "Keep", row: "Keep", "save-state": "Keep", "search-box": "Keep", section: "Merge (10)", select: "Keep", "share-picture": "No page imports it (18)", "sidebar-layout": "Fix (3)", "site-footer": "Keep: one quiet line", "site-header": "Fix: says little about where I am (13)", skeleton: "Keep; never seen in use here", "skip-link": "Keep", split: "Keep", stack: "Keep", "state-message": "Fix: the dashed box (16)", table: "No page imports it (18)", "text-link": "Keep", text: "Fix: the scale (5)", textarea: "Keep", toast: "Keep", video: "Seen only as a sample, not in a lesson" };
+  document.getElementById("parts").innerHTML = Object.entries(parts).map(([name, note]) => `<li><a href="shots/kit/${name}.jpg">${name}</a><span>${note}</span></li>`).join("");
+</script>
+</body>
+</html>

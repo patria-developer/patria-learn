@@ -106,3 +106,25 @@ It's safe to share, and there's something to read.
   - Proof: with 150 random sets of courses, 2,184 counts were compared with the list behind them and all were right. With 5,250 courses and 41 topics every filter, order and search that was timed answers in 26 to 339 ms. On 12 pages, wide and on a phone, no letter is cut off, where it was 61 times. The footer is 42 px high, where it was 81. With each of 39 parts taken out, a test fails. Not tried: Firefox, and a real phone.
 - [ ] **L7** Open to everyone
   - Next: after R6 and L4 the owner sets `OPEN_TO_SEARCH=yes` and releases. [Going online](going-online.md) has the steps.
+
+## M5. A new look
+
+The site looks and moves like the prototype in [docs/prototype/](prototype/index.html). Its rules are in [rules.html](prototype/rules.html), and the steps in [build-plan.html](prototype/build-plan.html). N1 to N9 change only how the site looks and moves. N10 to N16 each need one change on the server.
+
+- [ ] **N1** Colors, type and corners
+  - Next: bring the kit's values to the ones on the rules page, in both modes.
+- [ ] **N2** Header, footer and signing in from a panel under the header
+- [ ] **N3** The catalog's cards, rows and filters
+- [ ] **N4** The front table: the newest course on top of the catalog
+- [ ] **N5** The course page
+- [ ] **N6** The lesson page
+- [ ] **N7** Answers to what people do: saving, sending, asking, and pages for nothing, an error and "not allowed"
+- [ ] **N8** My courses, and a new course that starts with its outline
+- [ ] **N9** The lesson editor and the admin page
+- [ ] **N10** Shelves on the catalog: the newest courses of each topic
+- [ ] **N11** A member's courses behind their name
+- [ ] **N12** The lesson a search matched
+- [ ] **N13** More courses under a course and after the last lesson
+- [ ] **N14** A course's own cover picture, placed by dragging
+- [ ] **N15** The admin page searches every course, and sorts
+- [ ] **N16** A caption under a lesson's picture

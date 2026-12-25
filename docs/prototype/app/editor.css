@@ -1,0 +1,194 @@
+/* Writing a lesson. The page is the lesson as readers get it (the same column, type and blocks as read.css), with a
+   toolbar above it, the course's outline at its left and the next step at its right.
+   Everything here starts with ed-, so nothing meets a name in app.css. */
+.writing {
+  /* The same numbers as read.css, so the text stands where readers will see it. */
+  --code: #161b33;
+  --on-code: #e8ebf7;
+  --mono: ui-monospace, Consolas, monospace;
+  --t-body: var(--t-read);
+  --measure: 34.5rem;
+  display: flex;
+  flex-direction: column;
+}
+html[data-mode="dark"] .writing { --code: #0d1122; }
+@media (min-width: 112.5rem) { .writing { --t-body: 1.1875rem; --measure: 38.5rem; } }
+
+.writing > .empty { padding-top: 1.5rem; }
+.writing > .empty .title { overflow-wrap: anywhere; }
+.writing > .empty .ways { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: var(--t-ui); }
+
+/* ---------- Where things stand ---------- */
+.ed-grid { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; padding-top: 0.5rem; }
+.ed-sheet { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh - 6rem); }
+.ed-sheet > * { max-width: var(--measure); }
+.ed-sheet > .ed-tools { max-width: none; }
+.ed-sheet .crumbs { flex-wrap: nowrap; align-items: center; }
+.ed-sheet .crumbs > * { flex: none; }
+/* Long names stay on the line and end in "…". */
+.ed-sheet .crumbs .ed-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A phone: the outline and the list of keys are behind one button, the next step stays at the bottom of the window. */
+.ed-next { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.375rem 0.5rem; }
+.ed-next label { grid-column: 1 / -1; font-weight: 600; }
+.ed-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.ed-links a { display: inline-block; padding: 0.25rem 0; color: var(--primary); font-weight: 600; text-underline-offset: 3px; }
+.ed-links .meta { padding: 0.25rem 0; }
+.ed-end .saving { flex-wrap: wrap; }
+@media (max-width: 63.99rem) {
+  .ed-side { display: grid; gap: 0.75rem; min-width: 0; margin-bottom: 0.5rem; }
+  /* Between a phone and a desk the column stands in the middle. */
+  .ed-side, .ed-sheet { width: 100%; max-width: calc(var(--measure) + 8rem); margin-inline: auto; }
+  .ed-fold { justify-self: start; }
+  .ed-fold[aria-expanded="true"] { background: var(--tint); color: var(--on-tint); border-color: transparent; }
+  .ed-side:not(.open) .ed-outline, .ed-side:not(.open) .ed-keys, .ed-side:not(.open) .note { display: none; }
+  .ed-side.open .ed-outline { max-height: 60vh; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+  .ed-side.open .ed-keys { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .ed-end { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.125rem 1rem; padding: 0.5rem var(--pad) 0.625rem; background: var(--page); border-top: 1px solid var(--line); }
+  .ed-end > .button { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .ed-end > #saving, .ed-end > #not-live { grid-column: 1; }
+  .ed-end > .ed-next, .ed-end > .problem, .ed-end > .ed-links { grid-column: 1 / -1; }
+  .writing ~ .site-footer { margin-bottom: var(--end-height, 6.5rem); }
+}
+
+/* From 1024 px the outline stands beside the text, as on the page readers get, and holds the rest under it. */
+@media (min-width: 64rem) {
+  .ed-fold { display: none; }
+  .ed-grid { grid-template-columns: 17.5rem minmax(0, calc(var(--measure) + 8rem)); justify-content: center; gap: 0 3rem; padding-top: 1rem; align-items: start; }
+  .ed-side { position: sticky; top: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; max-height: calc(100dvh - 8rem); }
+  .ed-outline { flex: 1 1 auto; min-height: 9rem; view-transition-name: outline; }
+  .ed-beside { display: grid; gap: 1.25rem; flex: none; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  .ed-end { display: grid; justify-items: start; gap: 0.5rem; }
+  .ed-next { grid-template-columns: auto auto 1fr; justify-items: start; width: 100%; }
+  .ed-next .input { grid-column: 1 / -1; }
+  .ed-links { display: grid; gap: 0; }
+}
+/* With little height the list of keys would push the outline away: it is the first to go. */
+@media (min-width: 64rem) and (max-width: 77.99rem) and (max-height: 52rem) { .ed-keys { display: none; } }
+/* With more room the next step and the keys stand at the right of the text. */
+@media (min-width: 78rem) {
+  .ed-grid { grid-template-columns: minmax(15rem, 17.5rem) minmax(0, calc(var(--measure) + 2rem)) minmax(11rem, 13rem); gap: 0 2.5rem; }
+  .ed-side { display: contents; }
+  .ed-outline { grid-column: 1; grid-row: 1; position: sticky; top: 1.5rem; max-height: calc(100dvh - 8rem); min-height: 0; }
+  .ed-sheet { grid-column: 2; grid-row: 1; }
+  .ed-beside { grid-column: 3; grid-row: 1; position: sticky; top: 1.5rem; max-height: calc(100dvh - 8rem); overflow-y: auto; scrollbar-width: thin; gap: 1.5rem; padding-top: 0; border-top: 0; }
+  .ed-keys { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+}
+@media (min-width: 93.75rem) {
+  .ed-grid { grid-template-columns: 19rem minmax(0, calc(var(--measure) + 8rem)) 16rem; gap: 0 3.5rem; }
+}
+@media (min-width: 112.5rem) {
+  /* Side to side, like the lesson page: the outline under the logo, the next step under the account. */
+  .ed-grid { grid-template-columns: 22rem minmax(0, 1fr) 18rem; justify-content: stretch; gap: 0 4.5rem; }
+  .ed-sheet { justify-self: center; width: 100%; max-width: calc(var(--measure) + 8rem); }
+}
+
+/* ---------- The course's outline ---------- */
+.ed-outline { display: flex; flex-direction: column; min-width: 0; }
+.ed-course { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; flex: none; padding: 0.25rem 0.5rem 0.5rem; }
+.ed-course a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: 0.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+.ed-course a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ed-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.ed-chapter { padding: 0.75rem 0.5rem 0.25rem; color: var(--grey); font-size: var(--t-meta); font-weight: 600; overflow-wrap: anywhere; }
+.ed-list li a { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: baseline; gap: 0.25rem; min-height: 2.25rem; padding: 0.5rem; border-radius: var(--r); text-decoration: none; overflow-wrap: anywhere; }
+.ed-list li a:hover { background: var(--soft); }
+.ed-list li a:focus-visible { outline-offset: -2px; }
+.ed-list li a[aria-current] { background: var(--tint); border-radius: var(--leaf); color: var(--on-tint); font-weight: 600; }
+.ed-list .n { color: var(--grey); font-size: var(--t-meta); font-weight: 400; font-variant-numeric: tabular-nums; }
+.ed-list li a[aria-current] .n, .ed-list li a[aria-current] small { color: inherit; }
+.ed-list small { padding-left: 0.5rem; color: var(--grey); font-size: var(--t-meta); font-weight: 400; white-space: nowrap; }
+.ed-list .untitled { color: var(--grey); }
+.ed-list li a[aria-current] .untitled { color: inherit; }
+.ed-add { margin: 0.125rem 0 0 2rem; color: var(--primary); }
+.ed-outline > .answer { flex: none; padding: 0.5rem 0.5rem 0; font-size: var(--t-meta); }
+
+/* ---------- The list of keys ---------- */
+.ed-keys h2 { color: var(--grey); font-size: var(--t-meta); font-weight: 600; }
+.ed-keys dl { display: grid; gap: 0.625rem; margin: 0.5rem 0 0; }
+.ed-keys dl div { display: grid; gap: 0.1875rem; }
+.ed-keys dt { display: flex; flex-wrap: wrap; gap: 0.1875rem; }
+.ed-keys dd { margin: 0; color: var(--grey); font-size: var(--t-meta); }
+.ed-keys p { margin-top: 0.625rem; color: var(--grey); font-size: var(--t-meta); }
+.ed-beside > .note { margin: 0; }
+.ed-keys kbd { min-width: 1.375rem; padding: 0.125rem 0.3125rem; border: 1px solid var(--line); border-radius: 4px; font: 600 var(--t-meta)/1.25 "Plus Jakarta Sans", system-ui, sans-serif; text-align: center; white-space: nowrap; }
+
+/* ---------- The toolbar: always in view while you write ---------- */
+.ed-tools { position: sticky; top: 0; z-index: 5; margin: 0.25rem 0 1rem; padding: 0.25rem 0; background: var(--page); border-bottom: 1px solid var(--line); }
+.ed-buttons { display: flex; align-items: center; gap: 0.125rem; margin-left: -0.5rem; }
+.ed-buttons button { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border: 0; border-radius: var(--r); background: none; cursor: pointer; }
+.ed-buttons button:hover { background: var(--soft); }
+.ed-buttons button[aria-pressed="true"], .ed-buttons button[aria-expanded="true"] { background: var(--tint); color: var(--on-tint); }
+.ed-buttons button[aria-disabled="true"] { color: var(--edge); cursor: default; background: none; }
+.ed-buttons .sep { width: 1px; height: 1.25rem; margin: 0 0.375rem; background: var(--line); }
+.ed-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.375rem 0 0.25rem; }
+.ed-ask label { font-weight: 600; }
+.ed-ask .input { flex: 1 1 12rem; width: auto; min-height: 2.25rem; padding: 0.25rem 0.625rem; }
+.ed-tools .problem { margin: 0; padding: 0.25rem 0; }
+
+/* ---------- The lesson: its title and its text, as readers get them ---------- */
+.ed-title { display: block; width: 100%; margin: 0; padding: 0 0 0.125rem; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-title); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; resize: none; overflow: hidden; overflow-wrap: anywhere; field-sizing: content; }
+.ed-title::placeholder { color: var(--grey); opacity: 1; }
+.ed-title:focus, .ed-text:focus { outline: none; }
+.ed-sheet > .help { margin-top: 0.25rem; }
+.ed-where { margin-top: 0.5rem; font-size: var(--t-ui); overflow-wrap: anywhere; }
+
+.ed-sheet > .ed-text { max-width: none; }
+.ed-text { position: relative; flex: 1; margin-top: 2rem; padding-bottom: 40vh; font-size: var(--t-body); line-height: 1.7; cursor: text; }
+.ed-text.is-empty::before { content: attr(data-placeholder); position: absolute; left: 0; top: 0; max-width: var(--measure); color: var(--grey); pointer-events: none; }
+.ed-text > * { max-width: var(--measure); margin: 0 0 1rem; }
+.ed-text h2 { margin-top: 2rem; margin-bottom: 0.75rem; font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+.ed-text h3 { margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: var(--t-body); font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+.ed-text > :first-child { margin-top: 0; }
+.ed-text ul, .ed-text ol { padding-inline-start: 1.5rem; }
+.ed-text ul { list-style: disc; }
+.ed-text ol { list-style: decimal; }
+.ed-text li { margin: 0.25rem 0; }
+.ed-text li > p { margin: 0; }
+.ed-text li > ul, .ed-text li > ol { margin: 0; }
+.ed-text a { padding: 0.1875rem 0; color: var(--primary); font-weight: 600; text-underline-offset: 3px; cursor: text; }
+.ed-text code { padding: 0.125rem 0.25rem; border-radius: 4px; background: var(--soft); font: 400 var(--t-ui) / 1.4 var(--mono); }
+.ed-text > pre { width: fit-content; max-width: 100%; min-width: min(100%, var(--measure)); padding: 1rem; overflow-x: auto; background: var(--code); border-radius: var(--r); color: var(--on-code); direction: ltr; text-align: left; tab-size: 4; }
+html[data-mode="dark"] .ed-text pre { box-shadow: inset 0 0 0 1px var(--line); }
+.ed-text pre code { display: block; min-height: 1.7em; padding: 0; border-radius: 0; background: none; font: 400 var(--t-meta) / 1.7 var(--mono); white-space: pre; }
+.ed-text .callout { padding: 0.75rem 1rem; background: var(--tint); border-radius: var(--leaf); color: var(--on-tint); }
+.ed-text .callout code { background: color-mix(in srgb, var(--on-tint) 14%, transparent); }
+.ed-text .callout a { color: inherit; }
+@media (min-width: 112.5rem) {
+  .ed-text code { font-size: var(--t-read); }
+  .ed-text pre code { font-size: var(--t-ui); }
+}
+
+/* A picture, with its caption and the words for people who can't see it. A video is a drawn box: nothing comes from YouTube. */
+.ed-text > figure, .ed-text > .video { max-width: 100%; border-radius: var(--r); }
+.ed-text figure { width: fit-content; min-width: min(100%, 18rem); }
+.ed-text figure img { display: block; max-width: 100%; height: auto; border-radius: var(--r); }
+.ed-text figcaption { min-height: 1.5rem; margin-top: 0.5rem; color: var(--grey); font-size: var(--t-meta); line-height: 1.5; cursor: text; }
+.ed-text figcaption:empty::before { content: attr(data-placeholder); }
+.ed-text figcaption:focus { outline: none; color: var(--ink); }
+.ed-text figure:focus, .ed-text .video:focus { outline: 2px solid var(--ring); outline-offset: 4px; }
+.ed-pic { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 0.75rem; margin-top: 0.5rem; padding-top: 0.625rem; border-top: 1px solid var(--line); font-size: var(--t-ui); line-height: 1.5; }
+.ed-pic label { display: grid; gap: 0.25rem; flex: 1 1 14rem; min-width: 0; color: var(--grey); font-size: var(--t-meta); }
+.ed-pic .input { min-height: 2.25rem; padding: 0.25rem 0.625rem; font-size: var(--t-ui); }
+.ed-text .video { display: grid; place-content: center; justify-items: center; gap: 0.75rem; aspect-ratio: 16 / 9; padding: 1rem; background: var(--code); color: var(--on-code); font-size: var(--t-ui); font-weight: 600; line-height: 1.4; text-align: center; overflow-wrap: anywhere; cursor: default; }
+html[data-mode="dark"] .ed-text .video { box-shadow: inset 0 0 0 1px var(--line); }
+.ed-text .video .play { width: 4rem; height: 2.75rem; border-radius: var(--leaf); background: var(--sky) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%23161b33'/%3E%3C/svg%3E") center / 1.5rem no-repeat; }
+.ed-text .video .button { background: #fff; color: #161b33; border-color: transparent; }
+.ed-text.over { outline: 3px dashed var(--ring); outline-offset: 0.5rem; border-radius: var(--r); }
+
+/* ---------- The block menu, at the cursor ---------- */
+.ed-menu { position: absolute; z-index: 8; display: grid; width: min(18rem, 100%); max-width: none; padding: 0.375rem; background: var(--page); border: 1px solid var(--line); border-radius: var(--leaf); box-shadow: 0 12px 32px rgb(16 20 42 / 0.16); }
+.ed-menu button { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); align-items: center; gap: 0 0.375rem; width: 100%; padding: 0.375rem 0.5rem; border: 0; border-radius: var(--r); background: none; text-align: start; cursor: pointer; }
+.ed-menu button b { font-weight: 600; }
+.ed-menu button small { grid-column: 2; color: var(--grey); font-size: var(--t-meta); }
+.ed-menu button.on, .ed-menu button:hover, .ed-menu button:focus-visible { background: var(--soft); }
+.ed-menu button.on { box-shadow: inset 2px 0 0 var(--primary); }
+.ed-menu button .icon { grid-row: span 2; color: var(--grey); }
+.ed-menu p { padding: 0.5rem; color: var(--grey); }
+@media (prefers-reduced-motion: no-preference) {
+  .ed-menu:not([hidden]) { animation: ed-rise 0.15s ease-out; }
+  @keyframes ed-rise { from { opacity: 0; transform: translateY(4px); } }
+}
+
+/* ---------- After the review ---------- */
+/* Where the cursor is: a line beside the title or the text, since neither has a box. */
+#title:focus-visible, #text:focus-visible { outline: none; margin-left: -1rem; padding-left: calc(1rem - 3px); border-left: 3px solid var(--ring); }

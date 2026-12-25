@@ -13,6 +13,8 @@ next-env.d.ts
 /deploy/certificates/
 /deploy/online.env
 /docs/screens/
+# Pictures the prototype's tools take. `docs/prototype/tools/shoot-app.ts` makes them again.
+/docs/prototype/shots/
 /docs/test-link
 test-results/
 playwright-report/

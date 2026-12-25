@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The build plan · Patria Learn</title>
+<script src="shared/base.js"></script>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="app/app.css">
+<style>
+  body { display: block; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem var(--pad); border-bottom: 1px solid var(--line); }
+  .top b { font-weight: 800; letter-spacing: -0.02em; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: var(--t-meta); margin-right: auto; }
+  .top nav a { padding: 0.25rem 0; text-underline-offset: 3px; }
+  main.plan { padding: 1.5rem var(--pad) 4rem; }
+  .plan h1 { font-size: var(--t-title); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 0.5rem; }
+  .plan h2 { font-size: var(--t-h2); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin: 3rem 0 0.5rem; }
+  .plan p, .plan ul { max-width: 46rem; margin-bottom: 0.75rem; }
+  .plan ul { list-style: disc; padding-left: 1.25rem; }
+  .plan li { margin-bottom: 0.25rem; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); gap: 0 3rem; margin-top: 1rem; }
+  .steps > li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0 0.5rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+  .steps .n { font-size: var(--t-card); font-weight: 800; color: var(--primary); line-height: 1.25; }
+  .steps h3 { font-size: var(--t-card); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 0.25rem; }
+  .steps p { margin: 0 0 0.375rem; max-width: none; }
+  .steps .meta { color: var(--grey); font-size: var(--t-meta); }
+  .steps .meta b { color: var(--ink); font-weight: 600; }
+  .steps a { text-underline-offset: 3px; }
+  .server { display: inline-block; padding: 0.0625rem 0.5rem; border-radius: var(--r); background: var(--note-soft); color: var(--note); font-size: var(--t-meta); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Patria Learn, the build plan</b>
+  <nav aria-label="Other pages"><a href="index.html">Start page</a><a href="rules.html">The rules of the look</a><a href="audit.html">The audit</a></nav>
+  <button class="button small" id="mode" type="button">Dark</button>
+</div>
+
+<main class="plan">
+  <h1>The build plan</h1>
+  <p>Sixteen steps, the most visible first. Each one can go out by itself and leaves the site working. The first nine need nothing new on the server. A step is done when its page matches the prototype at 2048, 1280 and 390 px in light and dark, works without JavaScript where reading is concerned, and the site's own checks pass.</p>
+
+  <h2>Steps that change only how the site looks and moves</h2>
+  <ol class="steps" id="look"></ol>
+
+  <h2>Steps that need a change on the server</h2>
+  <p>Each is one small change to what the server sends or stores. The pages from the steps above work without them.</p>
+  <ol class="steps" id="server"></ol>
+
+  <h2>Before the first step</h2>
+  <ul>
+    <li>Settle the small labels above headings (“Newest course”, “Next lesson”): keep or drop.</li>
+    <li>Try the pages in Firefox, Safari, on a real phone and with a screen reader. The prototype was checked in Chromium only.</li>
+    <li>Put one real photo through the cover step. The prototype's covers are drawings.</li>
+  </ul>
+
+  <h2>Features to think about, after the plan</h2>
+  <p>None of these is in the prototype. Each names the finding of the audit it answers.</p>
+  <ol class="steps" id="features"></ol>
+</main>
+
+<script>
+  const $ = (selector) => document.querySelector(selector);
+  const look = [
+    ["Colors, type and corners", "The kit's values become the ones on the rules page: colors in both modes, six text sizes, 8 px and the leaf, one focus ring. Every page changes its look at once and nothing moves.", "The kit's styles.", "Audit 5 (too many values that are almost the same) and 11 (indigo means five things).", "rules.html"],
+    ["Header and footer", "One quiet footer. A phone header in two rows. “Sign in” opens a panel under the header; the sign-in page stays for a visitor who opens a page that needs a member. No “Write a course” for visitors.", "The site's layout, the account menu, the kit's menu.", "Audit 13 (the page rarely says where I am).", "app/catalog.html#sign-in"],
+    ["The catalog's cards, rows and filters", "The new course card and row, the topic row with counts, level and order, covers or rows. Still 20 courses at a time, newest first, as today.", "The kit's course card and grid, the catalog page.", "Audit 6 (a box around everything), 9 (the first course is below the middle of a phone) and 14.", "app/catalog.html?topic=Frontend"],
+    ["The front table", "The newest course on top of the catalog, with its outline beside it and “Start reading”. “Go on with lesson 3 of 5” is kept in the browser only.", "The catalog page; one new part in the kit.", "Audit 9. The privacy page gets its line about the last lesson read.", "app/catalog.html"],
+    ["The course page", "Cover and facts at the left, chapters and lessons at the right, long chapters in columns on a wide screen.", "The kit's course header and lesson list, the course page.", "Audit 3 (on a wide screen only the catalog uses the width).", "app/course.html?c=39"],
+    ["The lesson page", "The outline at the left edge, the text in the middle at about 70 letters a line, what comes next at the right, a line that shows how far you are, Previous and Next.", "The kit's lesson body, lesson nav and sidebar layout, the lesson page.", "Audit 2 (reading gets no special care) and 3.", "app/lesson.html?c=39&l=91"],
+    ["Answers to what people do", "“Saving…” and “Saved”, buttons that say what they are doing, one dialog for asking, empty, error and refused pages with a way on, and movement between pages for people who allow it.", "The kit's save state, button, dialog and alert; the error and not-found pages.", "Audit 4 (the moments that matter get almost no answer) and 16.", "app/not-found.html?kind=error"],
+    ["My courses and the course's own page", "A new course opens on its own page with an empty outline. Enter adds a chapter, then lessons. An empty lesson has “Write”. Publishing lists what is missing and leads to each field.", "The kit's outline editor and form bar, the my-courses pages.", "Audit 7 (10 presses and 3 fields before the first word; measured in the prototype: 5 and 3) and 15.", "app/write.html"],
+    ["The lesson editor and the admin page", "The editor looks like the lesson it makes, with the course's outline beside it. The admin page gets the same rows and dialogs, with what it can search today.", "The kit's lesson editor; the admin page.", "Audit 8 (the editor doesn't look like the lesson).", "app/write-lesson.html?c=4002&l=40021"],
+  ];
+  const server = [
+    ["Shelves on the catalog", "The newest courses of each topic at once, with “All 5” leading to the topic.", "One new query.", "Audit 3.", "app/catalog.html"],
+    ["A member's courses behind their name", "A filter by author on the catalog, and the author's name as a link.", "One more filter in the catalog's query.", "No finding of the audit; it came with the new card, where the author is a link.", "app/catalog.html?author=Rina"],
+    ["The lesson a search matched", "The card says which lesson matched. The search finds it already today.", "The matched lesson is sent along.", "Audit 2.", "app/catalog.html?q=commit"],
+    ["More courses under a course and after the last lesson", "Four courses of the same topic, so a reader is not left at a dead end.", "One more query, nothing new to store.", "Audit 4.", "app/lesson.html?c=39&l=94"],
+    ["A course's own cover picture", "A writer uploads a picture and drags it to where it should sit in the card. The four default covers stay.", "A place to store the picture and where it sits. The upload exists for lessons.", "Audit 1 (thirty courses share four pictures).", "app/cover.html?c=4002"],
+    ["The admin page's search and order", "Search over every course, the topic and cover in the row, order by title or author, “Show more”.", "The admin query sends more and takes an order.", "No finding of the audit; it came up while building the admin page.", "app/admin.html"],
+    ["A caption under a lesson's picture", "A line under a picture, next to the words for people who can't see it.", "A change to how a lesson's picture is stored.", "Audit 2.", "app/write-lesson.html?c=4002&l=40021"],
+  ];
+  const features = [
+    ["A reason when a course is taken off", "The admin types one line; the writer sees it on their course.", "Audit 12 (a course taken off comes with no reason).", ""],
+    ["Go on where you stopped, on every device", "The last lesson read is kept with the member, not only in the browser.", "Audit 2.", "This is progress tracking, which the product page leaves out of v1 on purpose."],
+    ["Letters for Arabic and Japanese that come with the site", "Courses in other alphabets get a chosen typeface instead of whatever the device has.", "Audit 19 (other alphabets fall back to the device).", ""],
+    ["Left and right arrow keys between lessons", "Previous and Next from the keyboard while reading, off while a field has the cursor.", "Audit 2.", ""],
+    ["Reading time on a lesson and a course", "“6 min” beside a lesson, counted from its words.", "Audit 2.", ""],
+  ];
+  const row = ([title, what, where, why, see], at, from) => `<li><span class="n">${from + at}</span><div><h3>${title}</h3><p>${what}</p><p class="meta"><b>Where:</b> ${where}</p><p class="meta"><b>Answers:</b> ${why}</p>${see ? `<p class="meta"><a href="${see}">See it in the prototype</a></p>` : ""}</div></li>`;
+  $("#look").innerHTML = look.map((step, at) => row(step, at, 1)).join("");
+  $("#server").innerHTML = server.map(([title, what, where, why, see], at) => row([title, what, `<span class="server">Server</span> ${where}`, why, see], at, look.length + 1)).join("");
+  $("#features").innerHTML = features.map(([title, what, why, note], at) => `<li><span class="n">${at + 1}</span><div><h3>${title}</h3><p>${what}</p><p class="meta"><b>Answers:</b> ${why}</p>${note ? `<p class="meta"><b>Note:</b> ${note}</p>` : ""}</div></li>`).join("");
+  const mode = $("#mode");
+  const name = () => { mode.textContent = window.proto.mode === "dark" ? "Light" : "Dark"; };
+  mode.addEventListener("click", () => { window.proto.toggleMode(); name(); });
+  name();
+</script>
+</body>
+</html>

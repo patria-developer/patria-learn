@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="write.css">
+<!-- The page is drawn by its scripts: the browser waits for them before it shows, or moves to, this page. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header" id="site-header" data-current="sign-in"></header>
+
+<main id="content" class="page">
+  <section class="door" id="door" hidden>
+    <div class="words">
+      <h1 class="title">Sign in</h1>
+      <p class="lead" id="lead" hidden></p>
+      <p class="said" id="said" role="status"></p>
+      <button class="google" id="google" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12h-8M20 12a8 8 0 1 1-2.34-5.66"/></svg>
+        Continue with Google
+      </button>
+    </div>
+    <div class="shapes">
+      <div class="inside">
+        <h2>What the site keeps from Google</h2>
+        <ul>
+          <li>Your name and picture<span>Shown beside the courses you write.</span></li>
+          <li>Your email address<span>Only for signing in. It is never shown.</span></li>
+        </ul>
+      </div>
+      <div class="block"><a href="catalog.html">Back to the catalog</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="sign-in.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

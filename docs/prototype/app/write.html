@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write a course · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="write.css">
+<!-- The page is drawn by its scripts: the browser waits for them before it shows, or moves to, this page. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header" id="site-header" data-current="my-courses"></header>
+
+<main id="content" class="page">
+  <!-- A new course: one field. -->
+  <section class="begin" id="start" hidden>
+    <div>
+      <p class="crumbs"><a href="my-courses.html">My courses</a> / <span aria-current="page">New course</span></p>
+      <h1 class="title">Write a course</h1>
+      <div class="banner bad" id="new-full" hidden></div>
+      <form id="new-form" novalidate>
+        <div class="field">
+          <label for="new-title">What is your course called?</label>
+          <input class="input big" id="new-title" maxlength="120" autocomplete="off" dir="auto" aria-describedby="new-help">
+          <p class="help" id="new-help"><span></span><span id="new-left"></span></p>
+          <p class="problem" id="new-problem" role="alert" hidden>Give the course a title.</p>
+        </div>
+        <button class="button primary" id="new-go" type="submit">Start the course</button>
+        <p class="answer" id="new-answer" role="status"></p>
+      </form>
+    </div>
+    <aside class="side" aria-label="How it will look">
+      <h2>In the catalog</h2>
+      <div id="new-card"></div>
+    </aside>
+  </section>
+
+  <!-- Not the author, or no such course. -->
+  <section class="empty" id="refused" hidden></section>
+
+  <!-- The course, for its author. -->
+  <div id="course" hidden>
+    <div class="course-head" id="head">
+      <p class="crumbs"><a href="my-courses.html">My courses</a> / <bdi id="crumb" aria-current="page"></bdi></p>
+      <h1 class="title" id="title" dir="auto"></h1>
+      <p class="is" id="is"></p>
+    </div>
+    <div class="banner bad" id="taken" hidden>An admin took this course off. You can change it, and publish it again after an admin allows it.</div>
+    <p class="note" id="taken-note" hidden>The site has no place for an admin to say why a course was taken off: a server change.</p>
+
+    <div class="editor">
+      <section class="outline" aria-labelledby="outline-title">
+        <header><h2 class="h2" id="outline-title">Chapters and lessons</h2><span class="meta" id="counts"></span></header>
+        <ol class="chapters" id="chapters"></ol>
+        <div id="after"></div>
+        <p class="sr" id="moved" role="status"></p>
+      </section>
+
+      <section class="about-course" aria-labelledby="about-title">
+        <header><h2 class="h2" id="about-title">About the course</h2></header>
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input class="input" id="f-title" maxlength="120" autocomplete="off" dir="auto">
+        </div>
+        <div class="field">
+          <label for="f-description">Short description</label>
+          <textarea class="input" id="f-description" maxlength="300" rows="3" dir="auto" aria-describedby="f-description-help"></textarea>
+          <p class="help" id="f-description-help"><span>Readers see it in the catalog.</span><span class="left" id="f-left"></span></p>
+        </div>
+        <fieldset class="choices" id="f-level">
+          <legend>Level</legend>
+          <label><input type="radio" name="level" value="Beginner"><span>Beginner<small>No experience needed.</small></span></label>
+          <label><input type="radio" name="level" value="Intermediate"><span>Intermediate<small>Readers know the basics.</small></span></label>
+          <label><input type="radio" name="level" value="Advanced"><span>Advanced<small>Readers have done this for a while.</small></span></label>
+        </fieldset>
+        <div class="field">
+          <label for="f-topic">Topic</label>
+          <select class="input" id="f-topic"></select>
+        </div>
+        <div class="field">
+          <span class="label">Cover</span>
+          <div id="f-cover"></div>
+          <a class="change" id="f-cover-link" href="cover.html">Change the cover</a>
+        </div>
+      </section>
+
+      <aside class="rail" aria-label="What you can do now">
+        <div class="do" id="do">
+          <div class="status">
+            <p id="saving"></p>
+            <p class="meta" id="live" hidden></p>
+          </div>
+          <div class="acts">
+            <button class="button primary" id="primary" type="button">Publish</button>
+            <button class="button" id="unpublish" type="button" hidden>Unpublish</button>
+          </div>
+          <div class="problems" id="problems" tabindex="-1" hidden></div>
+          <p class="answer" id="answer" role="status"></p>
+        </div>
+        <p class="last"><button class="button danger" id="delete" type="button">Delete course</button></p>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="write.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>

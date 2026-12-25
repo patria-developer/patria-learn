@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+<!-- The page is shown, and moved to, only once its script has drawn it. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="site-header" id="site-header" data-current="admin"></header>
+
+<main id="content" class="page">
+  <div id="admin" hidden>
+    <div class="page-head admin-head">
+      <h1 class="title">Admin</h1>
+      <form class="find" id="find" role="search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="q" type="search" placeholder="Search title or author" aria-label="Search the courses below by title or author" autocomplete="off">
+      </form>
+      <select class="input order" id="order" aria-label="Order of the courses">
+        <option value="newest">Newest first</option>
+        <option value="title">Title, A to Z</option>
+        <option value="author">Author, A to Z</option>
+      </select>
+    </div>
+    <p class="note">The site shows the newest courses in pages of 20, searches only the published ones and does not send a course's topic or cover to this page. The order by title or author, the search in both lists, the topic, the cover and “Show more” are a server change.</p>
+
+    <nav class="tabs jump" id="jump" aria-label="On this page"></nav>
+    <div class="said" id="said" tabindex="-1"><p class="answer" id="answer" role="status"></p></div>
+
+    <div class="desk">
+      <section id="published" aria-labelledby="published-title">
+        <header class="part-head"><h2 class="h2" id="published-title">Published courses</h2><span class="meta" id="published-count"></span></header>
+        <ul class="rows courses" id="published-list"></ul>
+        <div id="published-more"></div>
+      </section>
+
+      <section id="taken-off" aria-labelledby="off-title">
+        <header class="part-head"><h2 class="h2" id="off-title">Taken off by an admin</h2><span class="meta" id="off-count"></span></header>
+        <p class="grey">Their authors can change them, but publish them again only after you allow it.</p>
+        <ul class="rows courses" id="off-list"></ul>
+        <div id="off-more"></div>
+      </section>
+
+      <section id="topics" aria-labelledby="topics-title">
+        <header class="part-head"><h2 class="h2" id="topics-title">Topics</h2><span class="meta" id="topics-count"></span></header>
+        <p class="grey">A hidden topic can't be picked and isn't in the catalog's filter. Its courses stay published, under Other.</p>
+        <ul class="lines" id="topic-list"></ul>
+        <form class="add" id="add" novalidate>
+          <label for="new-topic">New topic</label>
+          <div class="pair">
+            <input class="input" id="new-topic" maxlength="40" autocomplete="off" aria-describedby="add-problem">
+            <button class="button" type="submit" id="add-button">Add topic</button>
+          </div>
+          <p class="problem" id="add-problem" role="alert"></p>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer" id="site-footer"></footer>
+<script src="../data/site-data.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="small.js"></script>
+<script src="admin.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>
