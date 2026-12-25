@@ -757,26 +757,33 @@ export const previews: Record<string, ComponentType> = {
     </CourseLayout>
   ),
 
-  "course-outline": () => (
-    <Stack>
-      <CourseOutline
-        course={0}
-        chapters={[
-          { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: LONG, href: HERE }] },
-          { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE }] },
-        ]}
-      />
-      <CourseOutline course={0} chapters={[]} none={<Button variant="primary">Browse the catalog</Button>} />
-    </Stack>
-  ),
+  "course-outline": () => {
+    const named = useNamed();
+    return (
+      <Stack>
+        <CourseOutline
+          label={named("Lessons on a course page")}
+          course={0}
+          chapters={[
+            { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: LONG, href: HERE }] },
+            { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE }] },
+          ]}
+        />
+        <CourseOutline course={0} chapters={[]} none={<Button variant="primary">Browse the catalog</Button>} />
+      </Stack>
+    );
+  },
 
-  "more-courses": () => (
-    <MoreCourses title="More Backend courses" all={{ label: "All 13 in Backend", href: HERE }}>
-      {["REST APIs with Express", "SQL: asking a database", "Docker for a small site", LONG].map((title) => (
-        <CourseCard key={title} title={title} href={HERE} level="Beginner" author={{ name: "Bayu" }} lessonCount={3} headingLevel={3} />
-      ))}
-    </MoreCourses>
-  ),
+  "more-courses": () => {
+    const named = useNamed();
+    return (
+      <MoreCourses title={named("More Backend courses")} all={{ label: "All 13 in Backend", href: HERE }}>
+        {["REST APIs with Express", "SQL: asking a database", "Docker for a small site", LONG].map((title) => (
+          <CourseCard key={title} title={title} href={HERE} level="Beginner" author={{ name: "Bayu" }} lessonCount={3} headingLevel={3} />
+        ))}
+      </MoreCourses>
+    );
+  },
 
   "lesson-search": () => (
     <Stack>

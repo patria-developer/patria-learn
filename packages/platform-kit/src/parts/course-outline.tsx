@@ -13,10 +13,12 @@ export type CourseOutlineProps = {
   chapters: { id: string; title: string; lessons: { id: number; title: string; href: string }[] }[];
   /** Where to go instead, when the course has no lessons yet. ButtonLinks. */
   none?: ReactNode;
+  /** The landmark's name, for a second outline on a page, such as a preview. Left out, its heading names it. */
+  label?: string;
 };
 
 /** A course's chapters and lessons, on its own page. Lessons are numbered through the whole course. */
-export function CourseOutline({ course, chapters, none }: CourseOutlineProps) {
+export function CourseOutline({ course, chapters, none, label }: CourseOutlineProps) {
   const heading = useId();
   const [words, setWords] = useState("");
   const stopped = useStoppedAt(course);
@@ -42,7 +44,7 @@ export function CourseOutline({ course, chapters, none }: CourseOutlineProps) {
   const total = `${lessonsSaid(all)}${chapters.length > 1 ? ` in ${chapters.length} chapters` : ""}`;
 
   return (
-    <nav aria-labelledby={heading} className="min-w-0">
+    <nav aria-label={label} aria-labelledby={label ? undefined : heading} className="min-w-0">
       <div className="mb-4 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
         <h2 id={heading} className="text-h2">
           Lessons
