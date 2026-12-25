@@ -30,8 +30,8 @@ test("the catalog opens with the newest course and a shelf for each topic, and a
   await expect(shelf("Frontend").locator("h3")).toHaveText(["Responsive layouts with CSS Grid", "React state, simply", "Keyboard friendly pages", "Semantic HTML"]);
   // A course of a hidden topic stands on a last shelf of its own.
   await expect(shelf("More courses").locator("h3")).toHaveText(["Reading a spreadsheet"]);
-  // Four at most, and the rest behind "All N".
-  await expect(shelf("Other").locator("article")).toHaveCount(4);
+  // As many as one row holds, which is four at this width, and the rest behind "All N".
+  await expect(shelf("Other").locator("article:visible")).toHaveCount(4);
   await shelf("Other").getByRole("link", { name: "All 13" }).click();
   await asks(page, { topic: String(topicId("Other")) });
   await page.goto("/");
@@ -396,7 +396,7 @@ test("everything can be read without JavaScript", async ({ browser, baseURL }) =
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Newest course" })).toBeVisible();
-  // The shelves of the sample courses, four at most of each, and the one course of a hidden topic.
+  // The shelves of the sample courses, one row of each, and the one course of a hidden topic.
   await expect(cards(page)).toHaveCount(21);
   await page.goto("/?sort=title");
   await expect(cards(page)).toHaveCount(12);

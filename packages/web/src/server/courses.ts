@@ -240,7 +240,7 @@ export const publishedAddresses = (most: number) =>
     .orderBy(desc(courses.publishedAt), desc(courses.id), asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id))
     .limit(most);
 
-export const coursesPerShelf = 4;
+export const coursesPerShelf = 6;
 /** How many courses stand under the newest one on top of the catalog. */
 const alsoNewAmount = 3;
 

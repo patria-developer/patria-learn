@@ -172,11 +172,12 @@ export default async function CatalogPage(props: Props) {
                 key={of?.id ?? "more"}
                 title={name}
                 count={total ? counted(total) : undefined}
-                all={of && inTopic > courses.length ? { label: `All ${inTopic}`, href: catalogPath({ topic: of.id }) } : undefined}
+                all={of && inTopic > 3 ? { label: `All ${inTopic}`, href: catalogPath({ topic: of.id }) } : undefined}
+                more={inTopic > courses.length}
                 cards={courses.length || 1}
               >
                 {courses.length ? (
-                  <CourseGrid>{courses.map((course) => card(course, { shelf: of?.name }))}</CourseGrid>
+                  <CourseGrid oneRow>{courses.map((course) => card(course, { shelf: of?.name }))}</CourseGrid>
                 ) : (
                   <Invite message={`Nobody has written a ${name} course yet.`} action={{ label: "Write the first one", href: "/my-courses/new" }} />
                 )}
@@ -211,7 +212,10 @@ function Found({ list, topics, topic, level, author, q, counts, now }: Shown & {
   return (
     <>
       <ResultsHeader title={author ? author.name : `${what}${asking}`} member={author && { line: `${what}${writesIn()}${asking}` }} back={back} />
-      <CourseGrid>{list.courses.map((course) => card(course, { words }))}</CourseGrid>
+      {/* Up to three results are rows: a card or two alone would leave most of a wide screen empty. */}
+      <CourseGrid fill rows={list.courses.length <= 3}>
+        {list.courses.map((course) => card(course, { words }))}
+      </CourseGrid>
       <Row justify="end">
         <Pagination page={list.page} pageCount={list.pageCount} hrefFor={(to) => catalogPath({ ...now, page: to })} />
       </Row>

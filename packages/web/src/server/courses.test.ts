@@ -498,16 +498,16 @@ describe("the front of the catalog", () => {
     await db.update(topics).set({ position: 5 }).where(eq(topics.id, design!));
     expect(await shelves()).toEqual([
       ["Design", ["Color"], 1, 1],
-      ["Backend", ["Course 6", "Course 5", "Course 4", "Course 3"], 6, 6],
+      ["Backend", ["Course 8", "Course 7", "Course 6", "Course 5", "Course 4", "Course 3"], 8, 8],
     ]);
   });
 
   test("courses published at the same moment keep one order", async () => {
-    await addMany(6, { publishedAt: day(1) });
+    await addMany(8, { publishedAt: day(1) });
     await db.update(courses).set({ description: "changed" }).where(sql`${courses.id} % 2 = 0`);
     const { front, alsoNew, shelves: all } = await catalogFront();
-    expect([front?.id, ...alsoNew.map((course) => course.id)]).toEqual([6, 5, 4, 3]);
-    expect(all[0]?.courses.map((course) => course.id)).toEqual([6, 5, 4, 3]);
+    expect([front?.id, ...alsoNew.map((course) => course.id)]).toEqual([8, 7, 6, 5]);
+    expect(all[0]?.courses.map((course) => course.id)).toEqual([8, 7, 6, 5, 4, 3]);
   });
 
   test("a course in a hidden topic stands on a last shelf, whatever the other topics are called", async () => {

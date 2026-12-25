@@ -19,8 +19,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A page with its title | `Page` with `PageHeader`. `narrow` for forms, `medium` for two columns, `wide` for a grid of cards, `full` for the catalog and a course, from edge to edge, `column` for the text of a lesson |
 | Two columns that go below each other on a phone | `Split`, in a `medium` page |
 | Things below or next to each other | `Stack`, `Row` |
-| A list of courses | `CourseGrid` with `CourseCard`. A card is a row when a `ViewSwitch` before it in the page says so |
-| The newest courses of each topic | `Shelves` with a `Shelf` for each, and an `Invite` on an empty one |
+| A list of courses | `CourseGrid` with `CourseCard`. A card is a row when a `ViewSwitch` before it in the page says so, or when the grid has `rows`: for up to three results. With `fill`, a few cards share the whole width |
+| The newest courses of each topic | `Shelves` with a `Shelf` for each, its cards in a `CourseGrid` with `oneRow`, and an `Invite` on an empty one. Short shelves share a row; a shelf alone on its row takes all of it and shows up to six cards |
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
 | A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
 | A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
@@ -161,7 +161,7 @@ The sizes are in `rem`, in `styles/index.css`. `cn` in `lib/utils.ts` has to kno
 - Plain controls and pictures have 8 px corners (`rounded-md`, `rounded-lg`). Small marks inside a line have 4 px (`rounded-sm`).
 - The leaf has three sizes: `rounded-leaf`, and `rounded-leaf-cover` and `rounded-leaf-front` for a default cover or dialog and for the front table.
 - Only what floats over the page has a shadow: `shadow-pop` for a menu, a message that pops up or a dragged row, and `shadow-dialog` for a dialog. Cards have none.
-- One focus ring: 2 px in `--ring`, 2 px outside. The style sheet gives it to everything, so a part adds none. Inside a box that would cut it off, a part moves it inward (`-outline-offset-2`). Around a picked cover it stands further out, past the mark of the pick.
+- One focus ring: 2 px in `--ring`, 2 px outside. The style sheet gives it to everything, so a part adds none. Inside a box that would cut it off, a part moves it inward (`-outline-offset-2`). Around a picked cover it stands further out, past the mark of the pick. A lesson's title and text, while they are written, have neither ring nor mark: the text cursor shows where the focus is.
 
 ## Not built yet
 
