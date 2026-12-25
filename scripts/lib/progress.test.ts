@@ -50,5 +50,5 @@ test("works with Windows line endings", () => {
 test("the real list is fine", () => {
   const { problems, milestones } = parseProgress(readFileSync("docs/progress.md", "utf8"));
   expect(problems).toEqual([]);
-  expect(milestones.map((m) => m.id)).toEqual(["M0", "M1", "M2", "M3", "M4", "M5"]);
+  expect(milestones.map((m) => m.id)).toEqual(["M0", "M1", "M2", "M3", "M4", "M5", "M6"]);
 });

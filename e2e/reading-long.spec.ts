@@ -20,9 +20,10 @@ const seen = (link: Locator) =>
     return boxes.every((box) => at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1);
   });
 /** Two things side by side in one row. */
-const inOneRow = async (one: Locator, other: Locator) => {
+/** How far the middles of two things are apart in height, in px. In one row it is under 2. */
+const apartInHeight = async (one: Locator, other: Locator) => {
   const [a, b] = [(await one.boundingBox())!, (await other.boundingBox())!];
-  return Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 2;
+  return Math.abs(a.y + a.height / 2 - b.y - b.height / 2);
 };
 
 test("on a phone the topics are one row to swipe, which shows that there is more", async ({ page }) => {
@@ -30,7 +31,7 @@ test("on a phone the topics are one row to swipe, which shows that there is more
   await page.goto("/");
   const topics = page.getByRole("navigation", { name: "Topics" });
   const [first, last] = [topics.getByRole("link").first(), topics.getByRole("link").last()];
-  expect(await inOneRow(first, last)).toBe(true);
+  expect(await apartInHeight(first, last)).toBeLessThan(2);
   expect(await seen(last)).toBe(false);
   const row = topics.locator("[data-more]");
   await expect(row).toHaveCSS("mask-image", /linear-gradient/);
@@ -134,7 +135,7 @@ test("a card keeps its shape, however long its texts are", async ({ page }) => {
   // Cut off for the eye only: a screen reader still gets all of it.
   await expect(card.getByRole("link", { name: /^Working with other people on GitHub .*unbreakable/ })).toBeVisible();
   const level = card.getByText("Intermediate");
-  expect(await inOneRow(card.getByText("Communication for teams"), level)).toBe(true);
+  expect(await apartInHeight(card.getByText("Communication for teams"), level)).toBeLessThan(2);
   expect(await level.evaluate((element) => element.getBoundingClientRect().right <= element.closest("article")!.getBoundingClientRect().right)).toBe(true);
   await onlyTheName(card);
 

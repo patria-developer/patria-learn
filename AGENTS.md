@@ -20,8 +20,8 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 ## Ask the owner first
 
 - Before you start a milestone that isn't in `docs/progress.md`.
-- Before you push to GitHub or put anything online. Step 7 of [Going online](docs/going-online.md) says what to choose before the first push.
-- Before you release a version.
+- Before anything lands on `main`: only the owner merges a pull request. Pushing a branch and opening a pull request needs no asking.
+- Before you put anything online, and before you release a version.
 - Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/`.
 
 ## Folders
@@ -83,8 +83,9 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
    - New kind of page: add one to `packages/web/src/ops/smoke.ts`, so a release opens it.
 3. Add a note in `docs/next-release/`. [Its README](docs/next-release/README.md) shows the format.
 4. Update the main doc if your change made it wrong. Write for someone who has only this repository: nothing about your own computer or other projects, and no date on a decision, because Git has it.
-5. Commit. One change per commit, with everything you changed staged. The title is `type(scope): what changed`, such as `feat(web): add a light/dark switch`. Types: feat, fix, test, perf, docs, ci, refactor, chore. Say what changed, not how your own computer is set up. A change that needs no note says why in its message: `no note: only fixes a typo`.
+5. Work on a branch, never on `main`. Commit: one change per commit, with everything you changed staged. The title is `type(scope): what changed`, such as `feat(web): add a light/dark switch`. Types: feat, fix, test, perf, docs, ci, refactor, chore. Say what changed, not how your own computer is set up. A change that needs no note says why in its message: `no note: only fixes a typo`.
 6. When it's done, tick the box and replace `Next:` with `Proof:`.
+7. Push the branch and open a pull request. One change per pull request: its title is the commit title, and its text is the commit's body, with the `no note:` line when there is no note, because GitHub squashes it into one commit with those. The owner merges it once [Checks](.github/workflows/checks.yml) is green.
 
 ## What "done" means
 

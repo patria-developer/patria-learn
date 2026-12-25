@@ -143,3 +143,14 @@ The site looks and moves like the prototype in [docs/prototype/](prototype/index
   - Proof: The admin page searches both lists by title or author, orders them by newest, title or author, and "Show more" is a link, so it works without JavaScript. Drafts and courses their authors unpublished are in neither list; removing each of 13 guards makes a test fail. With every step of M5 joined, `bun run check` passes, `bun run test` passes 2071 tests, `bun run test:migrations` applies all 6 migrations and `bun run test:site` passes 262 tests (2 skipped).
 - [x] **N16** A caption under a lesson's picture
   - Proof: A picture in a lesson can have a caption of up to 500 letters, shown under it in its own writing direction, changed in the picture's dialog and copied with the picture. `e2e/images.spec.ts` follows it from the editor to a reader, also in Arabic. With every step of M5 joined, `bun run check` passes, `bun run test` passes 2071 tests, `bun run test:migrations` applies all 6 migrations and `bun run test:site` passes 262 tests (2 skipped).
+
+## M6. Versions from GitHub
+
+GitHub makes a version: it tests it, builds its image and writes down what is in it. The owner chooses which version runs on the server, from the PC.
+
+- [x] **G1** Every pull request and every push to `main` is checked on GitHub
+  - Proof: On its own pull request `.github/workflows/checks.yml` ran the automatic checks, the quick tests, the migrations test and the click-through tests on GitHub's Linux: 262 passed, 2 skipped. The first run failed two click-through tests. One counted arrow presses from a list into the paragraph before it, which differs between Windows and Linux, and now selects by position. The other, a card's topic and level in one row on a phone, passed on the next run without a change, so why it failed once isn't known; it now reports the distance it measured.
+- [ ] **G2** `bun run release` only puts a version on the server
+- [ ] **G3** A Release button on GitHub cuts a version: tests, image, notes, tag
+- [ ] **G4** The server gets the image GitHub built
+- [ ] **G5** The docs and every example say how a version is made and that the first is 0.1.0

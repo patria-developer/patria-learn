@@ -178,10 +178,18 @@ test("the offer is about the pasted text alone, wherever that is by then", async
   await editor.pressSequentially("- beta");
   await editor.press("Enter");
   await editor.pressSequentially("gamma");
-  await editor.press("ArrowUp");
-  await editor.press("Home");
-  for (let i = 0; i < 2; i++) await editor.press("ArrowRight");
-  for (let i = 0; i < 6; i++) await editor.press("Shift+ArrowLeft");
+  // From the middle of "beta" back to the middle of "alpha". Set in the page and not with the arrow keys: how many
+  // presses it takes to get from a list into the paragraph before it differs between Windows and Linux.
+  await editor.evaluate(async (root) => {
+    const text = (words: string) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.textContent === words) return node;
+      throw new Error(`No text "${words}" in the editor.`);
+    };
+    getSelection()!.setBaseAndExtent(text("beta"), 2, text("alpha"), 2);
+    // The editor takes the selection over when the browser tells it, which is after this.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
   await paste(editor, { text: "**b** c" });
   expect(await blocks(editor)).toBe("<p>al**b** cta</p><ul><li><p>gamma</p></li></ul>");
   if (await offer.isVisible()) await offer.click();
