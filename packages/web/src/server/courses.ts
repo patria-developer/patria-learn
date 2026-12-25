@@ -2,7 +2,7 @@
  * Everything a public page may read. Every function here starts from `isPublished`, so none of them can return a draft
  * or an unpublished course. Pages read courses from this file and nowhere else.
  */
-import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanLine } from "../text";
@@ -332,3 +332,31 @@ export async function catalogFront() {
     shelves: [...shown.map(shelf), ...(unplaced.total ? [unplaced] : [])],
   };
 }
+
+export const moreCoursesShown = 4;
+
+/**
+ * What else to read after a published course: other published ones of its topic, the newest first, filled up with the
+ * newest of other topics. `inTopic` counts every published course of the topic, this one too, as the catalog does for
+ * that topic. A hidden topic has no page in the catalog, so `topic.hidden` says not to link to it. Undefined when the
+ * course isn't published.
+ */
+export const moreCourses = cache(async (courseId: number) => {
+  const [own] = await db()
+    .select({ id: topics.id, name: topics.name, hidden: topics.hidden })
+    .from(courses)
+    .innerJoin(topics, eq(topics.id, courses.topicId))
+    .where(and(isPublished, eq(courses.id, courseId)));
+  if (!own) return undefined;
+  const [others, [found]] = await Promise.all([
+    db()
+      .select({ ...summary, lessonCount })
+      .from(courses)
+      .innerJoin(topics, eq(topics.id, courses.topicId))
+      .where(and(isPublished, ne(courses.id, courseId)))
+      .orderBy(desc(sql`${courses.topicId} = ${own.id}`), desc(courses.publishedAt), desc(courses.id))
+      .limit(moreCoursesShown),
+    db().select({ total: count() }).from(courses).where(and(isPublished, eq(courses.topicId, own.id))),
+  ]);
+  return { courses: others, topic: own, inTopic: found!.total };
+});

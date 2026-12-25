@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, publishedAuthor, publishedCourse, publishedLesson } from "./courses";
+import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, moreCourses, moreCoursesShown, publishedAuthor, publishedCourse, publishedLesson } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, members, topics } from "./db/schema";
 
@@ -678,4 +678,63 @@ describe("the lesson a search matched", () => {
       }
     });
   }
+});
+
+describe("more courses", () => {
+  const month = (number: number) => new Date(2026, number - 1, 1);
+  const more = async (id: number) => (await moreCourses(id))!.courses.map((course) => course.title);
+
+  test("the same topic first, the newest first, then the newest of other topics, never the course itself", async () => {
+    const own = await add({ title: "Own", publishedAt: month(12) });
+    await add({ title: "Same, old", publishedAt: month(1) });
+    await add({ title: "Same, new", publishedAt: month(2) });
+    await add({ title: "Other, old", topicId: design, publishedAt: month(3) });
+    await add({ title: "Other, new", topicId: design, publishedAt: month(11) });
+    await add({ title: "Other, newer than the same", topicId: design, publishedAt: month(10) });
+    expect(await more(own.id)).toEqual(["Same, new", "Same, old", "Other, new", "Other, newer than the same"]);
+    expect(await moreCourses(own.id)).toMatchObject({ topic: { id: backend, name: "Backend", hidden: false }, inTopic: 3 });
+  });
+
+  test("a topic with enough gives only its own, four of them, and says how many it has", async () => {
+    const own = await add({ title: "Own", publishedAt: month(12) });
+    await addMany(12);
+    await add({ title: "Elsewhere", topicId: design, publishedAt: month(11) });
+    expect(moreCoursesShown).toBe(4);
+    expect(await more(own.id)).toEqual(["Course 12", "Course 11", "Course 10", "Course 9"]);
+    expect((await moreCourses(own.id))!.inTopic).toBe(13);
+  });
+
+  test("courses published at the same moment keep one order", async () => {
+    const own = await add();
+    const later = [];
+    for (const title of ["One", "Two", "Three"]) later.unshift((await add({ title })).id);
+    expect((await moreCourses(own.id))!.courses.map((course) => course.id)).toEqual(later);
+  });
+
+  test("a card has what a catalog card has", async () => {
+    const own = await add();
+    await add({ title: "Card", chapters: [["One", "First"]] });
+    expect((await moreCourses(own.id))!.courses).toEqual((await listPublished()).courses.filter((course) => course.id !== own.id));
+  });
+
+  test("alone in the catalog there is nothing more, and a hidden topic says so", async () => {
+    await db.update(topics).set({ hidden: true }).where(eq(topics.id, backend!));
+    const own = await add();
+    expect(await moreCourses(own.id)).toEqual({ courses: [], topic: { id: backend, name: "Backend", hidden: true }, inTopic: 1 });
+  });
+
+  for (const status of ["draft", "unpublished"] as const) {
+    test(`a course that is ${status} is never offered or counted, and has nothing to offer`, async () => {
+      const own = await add({ title: "Own" });
+      const secret = await add({ title: "Secret", status, publishedAt: month(12) });
+      await add({ title: "Secret elsewhere", topicId: design, status, publishedAt: month(12) });
+      expect(await moreCourses(own.id)).toMatchObject({ courses: [], inTopic: 1 });
+      expect(await moreCourses(secret.id)).toBeUndefined();
+    });
+  }
+
+  test("a course that isn't there has nothing to offer", async () => {
+    await add();
+    expect(await moreCourses(999)).toBeUndefined();
+  });
 });
