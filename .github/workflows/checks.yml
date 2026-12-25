@@ -1,10 +1,13 @@
-# What Git runs before every commit, and the click-through tests, on a clean machine.
-# A pull request merges only when this is green.
+# What Git runs before every commit, on a clean machine, for every pull request and every push to main: a few minutes.
+# The click-through tests take about 20 minutes, so they run only when a change can reach the site, or by hand.
+# Neither holds a merge back. A version is cut only after all of them passed: `bun run cut` runs them itself.
 name: Checks
 on:
   pull_request:
   push:
     branches: [main]
+  # The button: everything, whatever changed.
+  workflow_dispatch:
 # A newer push to the same branch makes the older run pointless.
 concurrency:
   group: checks-${{ github.ref }}
@@ -12,15 +15,24 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  checks:
+  quick:
+    name: Checks and quick tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
+    outputs:
+      site: ${{ steps.reach.outputs.site }}
     steps:
       - uses: actions/checkout@v4
         with:
           # The check of the notes reads the commits themselves, so not GitHub's merge of them, and all of them.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - name: Can this change reach the site?
+        id: reach
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/reaches-the-site.sh "$BASE" "$HEAD" >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.3
@@ -34,11 +46,28 @@ jobs:
         run: bun run test
       - name: The migrations
         run: bun run test:migrations
-      - name: A browser for the click-through tests
+  site:
+    name: Click-through tests
+    needs: quick
+    if: github.event_name == 'workflow_dispatch' || needs.quick.outputs.site == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - name: A browser
         run: bunx playwright install chromium --only-shell --with-deps
       - name: The click-through tests
         run: bun run test:site
-      - name: Keep what the click-through tests saw when they fail
+      - name: Keep what the tests saw when they fail
         if: failure()
         uses: actions/upload-artifact@v4
         with:
