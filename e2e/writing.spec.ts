@@ -1046,6 +1046,18 @@ test("Throw away also stops the save the page left behind", async ({ page }) => 
 
 test("a late save of the page's own takes the offer away, though the server's copy reads a little differently", async ({ page }) => {
   await signIn(page, "Rina");
+  const seen: string[] = [];
+  const t0 = Date.now();
+  page.on("request", (request) => /my-courses\/\d+\/\d+/.test(request.url()) && seen.push(`${Date.now() - t0} > ${request.method()} ${request.url().replace(/.*my-courses/, "")}`));
+  page.on("response", async (response) => {
+    const url = response.url();
+    if (!/my-courses\/\d+\/\d+/.test(url)) return;
+    const at = Date.now() - t0;
+    const body = await response.text().catch(() => "?");
+    seen.push(`${at} < ${response.request().method()} ${response.status()} ${url.replace(/.*my-courses/, "")} new=${body.includes("Spaces at the end")} old=${body.includes("First steps")} rev=${(body.match(/revision\\?":(\d+)/g) ?? []).join(",")} len=${body.length}`);
+  });
+  page.on("console", (message) => seen.push(`${Date.now() - t0} console ${message.text().slice(0, 200)}`));
+  page.on("pageerror", (error) => seen.push(`${Date.now() - t0} pageerror ${error.message.slice(0, 300)}`));
   for (const kind of ["lesson", "course"] as const) {
     const title = named(`Own late save, ${kind}`);
     const course = await draft(page, title);
@@ -1059,7 +1071,17 @@ test("a late save of the page's own takes the offer away, though the server's co
     await leftAndBack(page, kind, course, title);
     await expect(offer(page)).toBeVisible();
     await expect(offer(page)).toHaveCount(0, { timeout: 20_000 });
-    if (kind === "lesson") await expect(lessonTitle(page)).toHaveValue("Spaces at the end");
+    if (kind === "lesson")
+      await expect(lessonTitle(page)).toHaveValue("Spaces at the end").catch(async (error) => {
+        seen.push(`${Date.now() - t0} failed; stored=${JSON.stringify(lessonRow(lesson))}`);
+        await page.waitForTimeout(3000);
+        seen.push(`${Date.now() - t0} 3 s later the field reads ${await lessonTitle(page).inputValue()}; bar: ${await bar(page).innerText().catch(() => "?")}`);
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await page.waitForTimeout(2000);
+        seen.push(`${Date.now() - t0} after asking again the field reads ${await lessonTitle(page).inputValue()}`);
+        console.log("SEEN\n" + seen.join("\n"));
+        throw error;
+      });
     else await expect(page.getByRole("heading", { name: /A new row/ })).toBeVisible();
     await page.unrouteAll({ behavior: "wait" });
   }
