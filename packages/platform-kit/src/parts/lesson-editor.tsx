@@ -56,6 +56,8 @@ export type LessonEditorProps = {
   videoIdFrom: (address: string) => string | undefined;
   /** What stands between the toolbar and the text, such as the lesson's title. */
   above?: ReactNode;
+  /** The cursor is in the text when the editor opens, for a lesson with nothing in it yet. Looked at once. */
+  autoFocus?: boolean;
   /** The lesson has something this editor doesn't know. It shows read-only, and onChange is never called. */
   onCantEdit?: () => void;
 };
@@ -526,7 +528,7 @@ const textClasses = cn(
 
 const frameClasses = "relative flex w-full min-w-0 flex-col";
 
-function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above }: LessonEditorProps & { content: Json; editable: boolean }) {
+function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above, autoFocus }: LessonEditorProps & { content: Json; editable: boolean }) {
   const menuId = `${useId()}-blocks`;
   const hooks = useRef<Hooks>(null as unknown as Hooks);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -623,6 +625,8 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
       last.current ??= fingerprint(editor.getJSON() as Json);
       // What watches the text, such as the link warning, only looks after a transaction. An empty one changes nothing.
       editor.view.dispatch(editor.state.tr);
+      // Never taken from something the author is in already, and the page stays where it is.
+      if (autoFocus && editable && document.activeElement === document.body) editor.commands.focus("start", { scrollIntoView: false });
     },
     onUpdate: ({ editor }) => {
       if (!editable) return;

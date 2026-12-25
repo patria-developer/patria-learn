@@ -191,7 +191,8 @@ test("main path: from nothing to a course that a visitor reads", async ({ page, 
   await page.getByRole("link", { name: "Sowing", exact: true }).click();
   await expect(page).toHaveTitle(`Sowing · ${title} · Patria Learn`);
   const lesson = Number(page.url().split("/").at(-1));
-  await editor(page).click();
+  // An empty lesson opens with the cursor in its text.
+  await expect(editor(page)).toBeFocused();
   await page.keyboard.type("Put the seeds in warm soil.");
   await inDatabase(lesson, "warm soil");
   await saved(page);
@@ -330,7 +331,8 @@ test("the whole way by keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await saved(page);
   await press(page, page.getByRole("link", { name: "Only lesson", exact: true }));
-  await tabTo(page, editor(page));
+  // The cursor is in the text of an empty lesson already.
+  await expect(editor(page)).toBeFocused();
   await page.keyboard.type("Typed with the keyboard.");
   await saved(page);
   await press(page, page.getByRole("link", { name: "Back to the course" }));

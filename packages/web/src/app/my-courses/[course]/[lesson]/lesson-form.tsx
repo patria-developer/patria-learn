@@ -259,6 +259,8 @@ export function LessonForm({ memberId, course, lesson }: Props) {
           <LessonEditor
             key={opened.round}
             body={opened.body}
+            // The next thing to do with an empty lesson is to write it. Not once something was put back into the page.
+            autoFocus={opened.round === 0 && !isVisible(opened.body)}
             label="Text of the lesson"
             placeholder="Write the lesson. Type / for a heading, code, a picture, a video or a callout."
             above={
