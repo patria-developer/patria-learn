@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { cleanSearch, countPublished, coursesPerPage, levels, listPublished, publishedCourse, publishedLesson } from "./courses";
+import { catalogFront, cleanSearch, countPublished, coursesPerPage, coursesPerShelf, levels, listPublished, publishedCourse, publishedLesson } from "./courses";
 import { useTestDatabase } from "./db/for-tests";
 import { chapters, courses, lessons, topics } from "./db/schema";
 
@@ -453,4 +453,89 @@ test("a lesson with nothing in it isn't listed, counted or opened, and previous 
     [2, "a", "b", "c"],
     [3, "b", "c", undefined],
   ]);
+});
+
+describe("the front of the catalog", () => {
+  const day = (days: number) => new Date(2026, 0, days);
+  const shelves = async () => (await catalogFront()).shelves.map((shelf) => [shelf.topic?.name, shelf.courses.map((course) => course.title), shelf.total, shelf.inTopic]);
+
+  test("without a course there is nothing in front, and every topic has an empty shelf", async () => {
+    expect(await catalogFront()).toEqual({
+      front: undefined,
+      alsoNew: [],
+      shelves: [
+        { topic: { id: backend, name: "Backend" }, courses: [], total: 0, inTopic: 0 },
+        { topic: { id: design, name: "Design" }, courses: [], total: 0, inTopic: 0 },
+      ],
+    });
+  });
+
+  test("the newest course stands in front with its readable lessons, then the next three", async () => {
+    await add({ title: "Old", publishedAt: day(1), chapters: [["One", "x"]] });
+    await add({ title: "Second", publishedAt: day(4) });
+    const { lessonIds } = await add({ title: "Newest", publishedAt: day(5), authorName: "Rani", chapters: [["Start", "a", "not yet"], ["Empty"], ["Planned", "later"], ["End", "b"]] });
+    for (const lesson of [lessonIds[1]!, lessonIds[2]!]) await db.update(lessons).set({ empty: true }).where(eq(lessons.id, lesson));
+    await add({ title: "Third", publishedAt: day(3) });
+    await add({ title: "Fourth", publishedAt: day(2) });
+
+    const { front, alsoNew } = await catalogFront();
+    expect(front).toMatchObject({ title: "Newest", author: "Rani", level: "Beginner", lessonCount: 2, topic: { id: backend, name: "Backend" } });
+    expect(front?.chapters.map((chapter) => [chapter.title, chapter.lessons.map((lesson) => [lesson.id, lesson.title])])).toEqual([["Start", [[lessonIds[0], "a"]]], ["End", [[lessonIds[3], "b"]]]]);
+    expect(alsoNew.map((course) => course.title)).toEqual(["Second", "Third", "Fourth"]);
+  });
+
+  test("a card on a shelf says what a card in the list says", async () => {
+    await add({ description: "Save your work", cover: "sky", chapters: [["One", "a", "b"]] });
+    const { front, shelves: all } = await catalogFront();
+    const { courses: list } = await listPublished();
+    expect(all[0]?.courses).toEqual(list);
+    expect(front).toMatchObject(list[0]!);
+  });
+
+  test("a shelf has the newest courses of its topic, and says how many there are", async () => {
+    await addMany(coursesPerShelf + 2);
+    await add({ title: "Color", topicId: design, publishedAt: day(1) });
+    await db.update(topics).set({ position: 5 }).where(eq(topics.id, design!));
+    expect(await shelves()).toEqual([
+      ["Design", ["Color"], 1, 1],
+      ["Backend", ["Course 6", "Course 5", "Course 4", "Course 3"], 6, 6],
+    ]);
+  });
+
+  test("courses published at the same moment keep one order", async () => {
+    await addMany(6, { publishedAt: day(1) });
+    await db.update(courses).set({ description: "changed" }).where(sql`${courses.id} % 2 = 0`);
+    const { front, alsoNew, shelves: all } = await catalogFront();
+    expect([front?.id, ...alsoNew.map((course) => course.id)]).toEqual([6, 5, 4, 3]);
+    expect(all[0]?.courses.map((course) => course.id)).toEqual([6, 5, 4, 3]);
+  });
+
+  test("a course in a hidden topic stands on a last shelf, or on Other when there is such a topic", async () => {
+    await db.insert(topics).values({ name: "Falconry", position: 1, hidden: true });
+    await add({ title: "Hawks", topicId: 3, publishedAt: day(3) });
+    await add({ title: "Color", topicId: design, publishedAt: day(2) });
+    expect(await shelves()).toEqual([["Backend", [], 0, 0], ["Design", ["Color"], 1, 1], [undefined, ["Hawks"], 1, 0]]);
+
+    await db.insert(topics).values({ name: "Other", position: 15 });
+    await add({ title: "Odds", topicId: 4, publishedAt: day(1) });
+    expect(await shelves()).toEqual([["Backend", [], 0, 0], ["Other", ["Hawks", "Odds"], 2, 1], ["Design", ["Color"], 1, 1]]);
+    expect((await listPublished({ topicId: 4 })).total).toBe(1);
+
+    await db.update(topics).set({ hidden: true }).where(eq(topics.id, 4));
+    expect(await shelves()).toEqual([["Backend", [], 0, 0], ["Design", ["Color"], 1, 1], [undefined, ["Hawks", "Odds"], 2, 0]]);
+  });
+
+  for (const status of ["draft", "unpublished", "taken off"] as const) {
+    test(`a course that is ${status} is nowhere in front`, async () => {
+      await db.insert(topics).values({ name: "Falconry", position: 30, hidden: true });
+      await add({ title: "Shown", chapters: [["One", "First"]] });
+      const secret = { title: "Zebra stripes", authorName: "Okapi", publishedAt: day(300), chapters: [["Hoofbeats", "Gallop"]] as New["chapters"] };
+      const kept = status === "taken off" ? { status: "unpublished" as const, takenOffAt: day(301) } : { status };
+      for (const topicId of [backend, design, 3]) await add({ ...secret, ...kept, topicId });
+      const found = await catalogFront();
+      expect(JSON.stringify(found)).not.toMatch(/zebra|okapi|hoofbeats|gallop/i);
+      expect(found.front?.title).toBe("Shown");
+      expect(found.shelves.map((shelf) => [shelf.total, shelf.inTopic])).toEqual([[1, 1], [0, 0]]);
+    });
+  }
 });

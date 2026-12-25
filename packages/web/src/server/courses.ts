@@ -164,12 +164,7 @@ export const publishedCourse = cache(async (id: number) => {
     .innerJoin(lessons, eq(lessons.chapterId, chapters.id))
     .where(and(eq(chapters.courseId, course.id), hasWords))
     .orderBy(asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id));
-  const outline = new Map<number, { id: number; title: string; lessons: { id: number; title: string }[] }>();
-  for (const { chapter, lesson } of rows) {
-    if (!outline.has(chapter.id)) outline.set(chapter.id, { ...chapter, lessons: [] });
-    outline.get(chapter.id)!.lessons.push(lesson);
-  }
-  return { ...course, chapters: [...outline.values()], lessonCount: rows.length };
+  return { ...course, chapters: outlined(rows), lessonCount: rows.length };
 });
 
 /** A lesson of a published course, with its place in it, or undefined when the course doesn't have it. */
@@ -195,3 +190,92 @@ export const publishedAddresses = (most: number) =>
     .where(isPublished)
     .orderBy(desc(courses.publishedAt), desc(courses.id), asc(chapters.position), asc(chapters.id), asc(lessons.position), asc(lessons.id))
     .limit(most);
+
+export const coursesPerShelf = 4;
+/** How many courses stand under the newest one on top of the catalog. */
+const alsoNewAmount = 3;
+
+type Card = {
+  id: number;
+  title: string;
+  description: string;
+  level: Level;
+  topic: { id: number; name: string };
+  cover: string;
+  author: string;
+  lessonCount: number;
+};
+type Outline = { id: number; title: string; lessons: { id: number; title: string }[] }[];
+
+/** Rows of a course's readable lessons, in reading order, as chapters with their lessons. */
+function outlined(rows: { chapter: { id: number; title: string }; lesson: { id: number; title: string } }[]): Outline {
+  const outline = new Map<number, Outline[number]>();
+  for (const { chapter, lesson } of rows) {
+    if (!outline.has(chapter.id)) outline.set(chapter.id, { ...chapter, lessons: [] });
+    outline.get(chapter.id)!.lessons.push(lesson);
+  }
+  return [...outline.values()];
+}
+
+/**
+ * The catalog when nothing is asked of it, in one question to the database: the newest course with what is inside it,
+ * the next newest, and a shelf of the newest courses for each topic.
+ *
+ * There is a shelf for every topic that isn't hidden, in the admin's order, also an empty one. A course in a hidden
+ * topic stands on the shelf of the topic named "Other". Without such a topic, a last shelf without a `topic` holds it.
+ * `total` is how many courses the shelf stands for, and `inTopic` how many of them `?topic=` shows.
+ */
+export async function catalogFront() {
+  type Ranked = Card & { shelf: number | null; place: number; newness: number; total: number; inTopic: number };
+  const { rows } = await db().execute<{
+    topics: { id: number; name: string }[];
+    cards: Ranked[];
+    outline: Parameters<typeof outlined>[0];
+  }>(sql`
+    with other as (
+      select ${topics.id} as id from ${topics} where ${topics.name} = 'Other' and not ${topics.hidden}
+    ), placed as (
+      select ${courses.id} as id, ${courses.publishedAt} as published, ${topics.hidden} as moved,
+        case when ${topics.hidden} then (select id from other) else ${topics.id} end as shelf
+      from ${courses} join ${topics} on ${topics.id} = ${courses.topicId}
+      where ${isPublished}
+    ), ranked as materialized (
+      select id, shelf,
+        (row_number() over (partition by shelf order by published desc, id desc))::int as place,
+        (row_number() over (order by published desc, id desc))::int as newness,
+        (count(*) over (partition by shelf))::int as total,
+        (count(*) filter (where not moved) over (partition by shelf))::int as "inTopic"
+      from placed
+    ), cards as (
+      select ${courses.id} as id, ${courses.title} as title, ${courses.description} as description, ${courses.level} as level,
+        json_build_object('id', ${topics.id}, 'name', ${topics.name}) as topic, ${courses.cover} as cover,
+        ${courses.authorName} as author, ${lessonCount} as "lessonCount",
+        ranked.shelf, ranked.place, ranked.newness, ranked.total, ranked."inTopic"
+      from ranked join ${courses} on ${courses.id} = ranked.id join ${topics} on ${topics.id} = ${courses.topicId}
+      where ranked.place <= ${coursesPerShelf} or ranked.newness <= ${1 + alsoNewAmount}
+    )
+    select
+      (select coalesce(json_agg(json_build_object('id', ${topics.id}, 'name', ${topics.name}) order by ${topics.position}, ${topics.name}), '[]') from ${topics} where not ${topics.hidden}) as topics,
+      (select coalesce(json_agg(cards order by newness), '[]') from cards) as cards,
+      (select coalesce(json_agg(json_build_object(
+          'chapter', json_build_object('id', ${chapters.id}, 'title', ${chapters.title}),
+          'lesson', json_build_object('id', ${lessons.id}, 'title', ${lessons.title})
+        ) order by ${chapters.position}, ${chapters.id}, ${lessons.position}, ${lessons.id}), '[]')
+        from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id}
+        where ${chapters.courseId} = (select id from ranked where newness = 1) and ${hasWords}
+      ) as outline`);
+  const { topics: shown, cards, outline } = rows[0]!;
+
+  const card = ({ shelf, place, newness, total, inTopic, ...course }: Ranked): Card => course;
+  const shelf = (topic: { id: number; name: string } | undefined) => {
+    const here = cards.filter((each) => each.shelf === (topic?.id ?? null) && each.place <= coursesPerShelf);
+    return { topic, courses: here.map(card), total: here[0]?.total ?? 0, inTopic: here[0]?.inTopic ?? 0 };
+  };
+  const unplaced = shelf(undefined);
+  const newest = cards.find((each) => each.newness === 1);
+  return {
+    front: newest && { ...card(newest), chapters: outlined(outline) },
+    alsoNew: cards.filter((each) => each.newness > 1 && each.newness <= 1 + alsoNewAmount).map(card),
+    shelves: [...shown.map(shelf), ...(unplaced.total ? [unplaced] : [])],
+  };
+}
