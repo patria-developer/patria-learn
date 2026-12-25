@@ -23,8 +23,8 @@ export type TitleInputProps = {
 };
 
 /**
- * A title written as the title it becomes: the size of a page's title, no box, and as many lines as it needs. A line at
- * its left shows where the cursor is. It is stored as one line, so a line break becomes a space.
+ * A title written as the title it becomes: the size of a page's title, no box, and as many lines as it needs. The text
+ * cursor shows where the focus is. It is stored as one line, so a line break becomes a space.
  */
 export function TitleInput({ label, value, onValueChange, maxLength, readOnly, onNext, error, help, under, within }: TitleInputProps) {
   const id = useId();
@@ -68,7 +68,7 @@ export function TitleInput({ label, value, onValueChange, maxLength, readOnly, o
           event.preventDefault();
           onNext?.();
         }}
-        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 pb-0.5 text-title font-extrabold text-foreground outline-hidden [field-sizing:content] wrap-anywhere focus-visible:-ml-4 focus-visible:w-[calc(100%+1rem)] focus-visible:border-l-[3px] focus-visible:border-ring focus-visible:pl-[13px] focus-visible:outline-hidden"
+        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 pb-0.5 text-title font-extrabold text-foreground outline-hidden [field-sizing:content] wrap-anywhere focus-visible:outline-hidden"
       />
       {note && (
         <p id={`${id}-note`} role={error ? "alert" : undefined} className={error ? "text-meta font-semibold text-destructive" : "text-meta text-muted-foreground"}>
