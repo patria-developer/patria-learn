@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { addRelease, isNewer } from "./changes";
 
 const note = (text: string) => ({ file: "a.md", text });
-const empty = "# Changes\n\nNewest first.\n\nNothing has been released yet.\n";
+const empty = "# Changes\n\nNewest first.\n\nNo version has been made yet.\n";
 
 test("the first release replaces the line that says there is none", () => {
   expect(addRelease(empty, "0.1.0", "23 December 2026", [note("# F1. Docs\n\n- **New:** docs.\n"), note("# F2. Board\n")])).toBe(
