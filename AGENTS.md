@@ -53,7 +53,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 | `bun run test:release` | Puts the release script through everything that can go wrong. Run it when you change `deploy/` |
 | `bun run test:backup` | Makes nightly backups, loses everything and brings it back. Run it when you change backups or restoring |
 | `bun run test:server` | Rehearses going online on a virtual machine on your PC. Run it when you change `deploy/` |
-| `bun run cut patch` | Makes the next version: tests it, builds its image, moves the notes to `docs/changes.md` and tags it. Puts nothing online. `minor`, `major` or a number work too, and `--dry-run` only looks. The first version is 0.1.0 |
+| `bun run cut patch` | Makes the next version: tests it, builds its image, moves the notes to `docs/changes.md` and tags it. Puts nothing online. `minor`, `major` or a number work too, and `--dry-run` only looks. The first version is 0.1.0. The Release button on GitHub runs the same command |
 | `bun run release 0.1.0` | Puts a version that is made online: on your PC, or on the server when `deploy/online.env` is there. `latest` is the newest, `back` the one before |
 | `bun run online` | Makes `deploy/online.env`, the server's settings, and says what is still missing |
 | `bun run server <what>` | Sets the server up, shows how it is, backs up or restores. Without `<what>` it lists them |
