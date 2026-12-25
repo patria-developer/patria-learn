@@ -733,6 +733,24 @@ test("back to the course at once: it gets the name and the text the lesson saved
   }
 });
 
+test("an empty lesson opens with the cursor in its text, but not when the author is in the title by then", async ({ page }) => {
+  // A slow PC: half a second until the browser draws again. The editor asks for the cursor then, not when it is made.
+  await page.addInitScript(() => {
+    const draw = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => setTimeout(() => draw(callback), 500) as unknown as number;
+  });
+  await signIn(page, "Rina");
+  await draft(page, named("Cursor on opening"));
+  await page.getByRole("link", { name: "First steps", exact: true }).click();
+  await expect(editor(page)).toBeVisible();
+  await lessonTitle(page).focus();
+  await page.waitForTimeout(1_500);
+  await expect(lessonTitle(page)).toBeFocused();
+
+  await page.reload();
+  await expect(editor(page)).toBeFocused();
+});
+
 test("a save that only arrives on a later try: the page that is open by then takes it", async ({ page }) => {
   await signIn(page, "Rina");
   for (const back of ["course", "lesson"] as const) {

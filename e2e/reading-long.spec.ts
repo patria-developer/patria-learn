@@ -20,11 +20,15 @@ const seen = (link: Locator) =>
     return boxes.every((box) => at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1);
   });
 /** Two things side by side in one row. */
-/** How far the middles of two things are apart in height, in px. In one row it is under 2. */
-const apartInHeight = async (one: Locator, other: Locator) => {
-  const [a, b] = [(await one.boundingBox())!, (await other.boundingBox())!];
-  return Math.abs(a.y + a.height / 2 - b.y - b.height / 2);
-};
+/**
+ * How far the middles of two things are apart in height, in px. In one row it is under 2.
+ * Both are measured in one visit to the page: between two, a page that is still loading can move what is on it.
+ */
+const apartInHeight = async (one: Locator, other: Locator) =>
+  one.evaluate((a, b) => {
+    const [first, second] = [a.getBoundingClientRect(), b!.getBoundingClientRect()];
+    return Math.abs(first.y + first.height / 2 - second.y - second.height / 2);
+  }, await other.elementHandle());
 
 test("on a phone the topics are one row to swipe, which shows that there is more", async ({ page }) => {
   await page.setViewportSize(phone);
