@@ -558,18 +558,7 @@ const Row = memo(function Row({ itemKey, title, ask, maxTitle, describedBy, edit
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-1">
       <Handle item={item} label={`Drag ${name}`} describedBy={describedBy} onKeyDown={(event) => ask.keys(event, item)} onBlur={() => ask.leave(item)} />
-      {own.kind === "lesson" ? <LessonTitle title={title} href={own.href} note={own.note} /> : <ChapterTitle title={title} number={own.number} open={own.open} lessons={own.lessons} half={own.half} onToggle={() => ask.toggle(itemKey)} />}
-      {/* Every lesson has the button that opens its text: "Write" while it is empty, "Edit" after. */}
-      {own.kind === "lesson" && own.href && (
-        <Link
-          href={own.href}
-          data-write={own.empty ? "" : undefined}
-          aria-label={`${own.empty ? "Write" : "Edit"} “${title}”`}
-          className={cn(buttonClasses({ variant: own.empty && own.primary ? "primary" : "outline", size: "sm" }), "mx-1 shrink-0 pointer-coarse:min-h-11")}
-        >
-          {own.empty ? "Write" : "Edit"}
-        </Link>
-      )}
+      {own.kind === "lesson" ? <LessonTitle title={title} href={own.href} note={own.note} empty={own.empty} primary={own.primary} /> : <ChapterTitle title={title} number={own.number} open={own.open} lessons={own.lessons} half={own.half} onToggle={() => ask.toggle(itemKey)} />}
       <span className="ml-auto flex shrink-0" data-tools={idOf(item)}>
         <Tool does="rename" icon="edit" label={`Rename ${name}`} onClick={() => ask.edit(item)} />
         <Tool does="up" icon="arrow-up" label={`Move ${name} up`} disabled={!canGoUp} onClick={() => ask.step(item, -1)} />
@@ -671,7 +660,7 @@ function ChapterTitle({ title, number, open, lessons, half, onToggle }: { title:
   );
 }
 
-function LessonTitle({ title, href, note }: { title: string; href?: string; note?: string }) {
+function LessonTitle({ title, href, note, empty, primary }: { title: string; href?: string; note?: string; empty?: boolean; primary?: boolean }) {
   return (
     <div className={cn("flex flex-wrap items-baseline gap-x-4 py-1 leading-snug", titleClasses)}>
       {href ? (
@@ -682,6 +671,12 @@ function LessonTitle({ title, href, note }: { title: string; href?: string; note
         <span className="min-w-0 text-read font-semibold pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">{title}</span>
       )}
       {note && <span className="text-meta text-muted-foreground">{note}</span>}
+      {/* Every lesson has the button that opens its text, right after its title: "Write" while it is empty, "Edit" after. */}
+      {href && (
+        <Link href={href} data-write={empty ? "" : undefined} aria-label={`${empty ? "Write" : "Edit"} “${title}”`} className={cn(buttonClasses({ variant: empty && primary ? "primary" : "outline", size: "sm" }), "shrink-0 self-center pointer-coarse:min-h-11")}>
+          {empty ? "Write" : "Edit"}
+        </Link>
+      )}
     </div>
   );
 }
