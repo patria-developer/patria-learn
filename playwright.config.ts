@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const look = { baseURL: process.env.SITE ?? "http://127.0.0.1:4100" };
+// A test that fails leaves a picture and a recording of the page in test-results/, which GitHub keeps for a week.
+const look = { baseURL: process.env.SITE ?? "http://127.0.0.1:4100", screenshot: "only-on-failure", trace: "retain-on-failure" } as const;
 
 const light = { colorScheme: "light", viewport: { width: 1280, height: 800 } } as const;
 /** Someone who chose dark: the browser remembers it. The device stays light, because the site doesn't look at it. */
