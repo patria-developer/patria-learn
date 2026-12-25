@@ -13,7 +13,7 @@ const container = `patria-learn-migrations-${process.pid}`;
 const web = join(root, "packages/web");
 const git = (...args: string[]) => spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1e9 });
 const quiet = (command: string[], input?: string) => String(linux(command, { stdio: ["pipe", "pipe", "pipe"], input }).stdout).trim();
-const sql = (database: string, text: string) => quiet(["docker", "exec", "-i", container, "psql", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1", "-At"], text);
+const sql = (database: string, text: string, ...more: string[]) => quiet(["docker", "exec", "-i", container, "psql", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1", "-At", ...more], text);
 
 const temporary = mkdtempSync(join(tmpdir(), "patria-migrations-"));
 let port = "";
@@ -76,7 +76,8 @@ try {
     fromRelease(tag, "packages/web/sample-data.sql");
     sql("postgres", "create database released");
     ops("released", join(temporary, "packages/web/drizzle"), "migrate", "confirm");
-    sql("released", await Bun.file(join(temporary, "packages/web/sample-data.sql")).text());
+    // All at once or not at all, as `bun run sample` does it: the file keeps tables that only live that long.
+    sql("released", await Bun.file(join(temporary, "packages/web/sample-data.sql")).text(), "--single-transaction");
     sql("postgres", "create database before template released");
     ops("released", join(web, "drizzle"), "migrate", "confirm");
     const columns = sharedColumns("before", "released");
