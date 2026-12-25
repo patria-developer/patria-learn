@@ -3,11 +3,11 @@
 # its public address with a working database and image storage, and the disk is under 90 % full. When the signs
 # stop, the service behind ALIVE_URL mails the owner. That also covers a dead server, DNS and Cloudflare.
 #
-#   alive.sh          what the timer runs
-#   alive.sh --first  send the site's sign now, whatever the site does, and show what the service answers.
-#                     The backup's sign is only ever sent by nightly.sh, after a backup that worked.
+#   timers/alive.sh          what the timer runs
+#   timers/alive.sh --first  send the site's sign now, whatever the site does, and show what the service answers.
+#                            The backup's sign is only ever sent by nightly.sh, after a backup that worked.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 say() { printf '%s\n' "$*"; }
 setting() {

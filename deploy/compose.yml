@@ -1,9 +1,9 @@
 # Everything the site needs, on one server. nginx is the only way in.
-# Don't run this by hand: `bun run up` (this PC) and `deploy/release.sh` (a server) fill in the version and settings.
+# Don't run this by hand: `bun run up` (this PC) and `deploy/server/release.sh` (a server) fill in the version and settings.
 
 x-app: &app
-  image: patria-learn:${APP_VERSION:?use bun run up or deploy/release.sh}
-  env_file: ${SETTINGS_FILE:?use bun run up or deploy/release.sh}
+  image: patria-learn:${APP_VERSION:?use bun run up or deploy/server/release.sh}
+  env_file: ${SETTINGS_FILE:?use bun run up or deploy/server/release.sh}
   networks: [front, back]
   init: true
   # The site never needs the keys of the storage for backups, so whoever gets into it doesn't get them.
@@ -70,7 +70,7 @@ services:
     profiles: [helpers]
   backup:
     image: postgres:18.7-alpine
-    env_file: ${SETTINGS_FILE:?use bun run up or deploy/release.sh}
+    env_file: ${SETTINGS_FILE:?use bun run up or deploy/server/release.sh}
     networks: [back]
     profiles: [helpers]
 

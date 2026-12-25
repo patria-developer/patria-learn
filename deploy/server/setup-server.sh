@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Makes a fresh Ubuntu 24.04 server ready for Patria Learn. Run it as root, from the folder it lies in:
+# Makes a fresh Ubuntu 24.04 server ready for Patria Learn. Run it as root:
 #
-#   bash setup-server.sh          or from the PC: bun run server setup
+#   bash server/setup-server.sh   or from the PC: bun run server setup
 #
 # Running it again changes nothing that is already right, so a run that was cut off can just be run again.
 # It never turns password sign-ins off unless signing in with a key works.
 set -Eeuo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# The folder with server.env, above the one this script lies in.
 here=$PWD
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 umask 022
@@ -229,10 +230,10 @@ fi
 step "7. The nightly backup and the sign of life"
 units=
 for unit in patria-alive.service patria-alive.timer patria-nightly.service patria-nightly.timer; do
-  [[ -f $unit ]] || stop "$unit is missing next to this script."
+  [[ -f timers/$unit ]] || stop "timers/$unit is missing in $here."
   # The files name /opt/patria-learn. When this folder lies elsewhere, they get its name.
   # Not through a pipe: a failure to write would stop only that side of it.
-  text=$(sed "s|/opt/patria-learn|$here|g" "$unit") || stop "$unit couldn't be read."
+  text=$(sed "s|/opt/patria-learn|$here|g" "timers/$unit") || stop "$unit couldn't be read."
   if write "/etc/systemd/system/$unit" <<<"$text"; then units=yes; fi
 done
 systemctl daemon-reload
@@ -241,7 +242,7 @@ if [[ -n $units ]]; then changed "a backup runs every night at 03:00, and a sign
 
 step "8. First sign of life"
 if [[ -f server.env ]]; then
-  bash "$here/alive.sh" --first
+  bash "$here/timers/alive.sh" --first
 else
   say "  server.env isn't here yet, so none were sent. bun run server setup brings it."
 fi

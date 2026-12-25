@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # The nightly backup: the database and the pictures, to the storage outside this server. Needs only bash and Docker.
 #
-#   deploy/nightly.sh           back up. From the PC: bun run server nightly
-#   deploy/nightly.sh --adopt   the same, also when the backups outside were made by another server: this one's
+#   deploy/backup/nightly.sh           back up. From the PC: bun run server nightly
+#   deploy/backup/nightly.sh --adopt   the same, also when the backups outside were made by another server: this one's
 #                               data is the right one. From the PC: bun run server nightly --adopt
 #
 # Exit code 0 and the sign of life only when all of it worked. The dump is sent first, because it only adds.
 # Nothing outside is moved or deleted before the site's own pictures are all there. docs/decisions/015-backups.md
 set -Eeuo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
-# shellcheck source=backup-lib.sh
-. ./backup-lib.sh
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source-path=SCRIPTDIR source=backup-lib.sh
+. ./backup/backup-lib.sh
 
 adopt=
 if [[ ${1:-} == --adopt ]]; then

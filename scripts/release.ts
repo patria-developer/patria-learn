@@ -1,5 +1,5 @@
 /**
- * `bun run release 0.2.0`: tests this version, builds it, and puts it online with deploy/release.sh.
+ * `bun run release 0.2.0`: tests this version, builds it, and puts it online with deploy/server/release.sh.
  * `bun run release back`: starts the previous version again.
  *
  * With deploy/online.env it goes to the server named there, over SSH: the tested image and the setup files are
@@ -60,7 +60,7 @@ if (target) {
 }
 
 if (wanted === "back") {
-  if (!target) process.exit(linux(["./release.sh", "back"], { mayFail: true }).status ?? 1);
+  if (!target) process.exit(linux(["./server/release.sh", "back"], { mayFail: true }).status ?? 1);
   await confirm();
   reach(target.server, { setUp: true });
   releaseThere(target.server, "back");
@@ -108,7 +108,7 @@ if (target) {
   releaseThere(target.server, wanted);
 } else {
   ensureSettings(serverStack);
-  if (linux(["./release.sh", wanted], { mayFail: true }).status !== 0) process.exit(1);
+  if (linux(["./server/release.sh", wanted], { mayFail: true }).status !== 0) process.exit(1);
 }
 
 /** Moves the notes to the list of changes and gives the commit its tag. */

@@ -177,8 +177,8 @@ describe("what goes to the server", () => {
   test("the server's files, and never a settings file, a backup, the state or what is only for a PC", () => {
     const onThisPc = readdirSync(join(root, "deploy"), { recursive: true }).map((file) => String(file).replaceAll("\\", "/"));
     const sent = serverFiles([...onThisPc, "server.env", "online.env", "dev.env", "backups/x/1.dump", "state/x/current", "certificates/site.key"]);
-    for (const file of ["release.sh", "compose.yml", "compose.server.yml", "nginx.conf", "nginx.server.conf", "cloudflare-origin-pull.pem", "setup-server.sh", "alive.sh", "settings.example.env", "patria-alive.timer"]) expect(sent).toContain(file);
-    expect(sent.filter((file) => /\.env$|^backups|^state|^certificates|practice|Dockerfile/.test(file))).toEqual(["settings.example.env"]);
+    for (const file of ["server/release.sh", "compose.yml", "server/compose.server.yml", "nginx.conf", "server/nginx.server.conf", "server/cloudflare-origin-pull.pem", "server/setup-server.sh", "backup/nightly.sh", "backup/compose.backup.yml", "timers/alive.sh", "settings.example.env", "timers/patria-alive.timer"]) expect(sent).toContain(file);
+    expect(sent.filter((file) => /\.env$|^backups|^state|^certificates|practice|Dockerfile|README/.test(file))).toEqual(["settings.example.env"]);
   });
   test("a quoted word reaches a shell as it was, and runs nothing", () => {
     const words = ["plain", "two words", "it's", `"double"`, "$(echo no)", "`no`", "; rm -rf /", "a\nb", "*", "", "-n", "\\", "é 中"];

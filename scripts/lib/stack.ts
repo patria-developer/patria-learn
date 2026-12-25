@@ -20,10 +20,10 @@ export interface Stack {
 }
 const base = ["compose.yml"];
 /** Adds the practice sign-in server, with made-up people. Never part of a server's setup. */
-const practice = "compose.practice.yml";
+const practice = "practice/compose.practice.yml";
 /** The site while you build it. */
-export const devStack: Stack = { project: "patria-learn-dev", settings: "dev.env", address: "127.0.0.1:4100", files: [...base, practice, "compose.dev.yml"] };
-/** Stands in for the server until there is one. Only deploy/release.sh changes it. */
+export const devStack: Stack = { project: "patria-learn-dev", settings: "dev.env", address: "127.0.0.1:4100", files: [...base, practice, "practice/compose.dev.yml"] };
+/** Stands in for the server until there is one. Only deploy/server/release.sh changes it. */
 export const serverStack: Stack = { project: "patria-learn", settings: "server.env", address: "127.0.0.1:4200", files: base };
 /** Made for one test run and thrown away after it. */
 export const testStack: Stack = { project: "patria-learn-test", settings: "test.env", address: "127.0.0.1:4300", files: [...base, practice] };
@@ -63,7 +63,7 @@ export function devSettings() {
   const settings = parseEnv(readFileSync(join(deploy, devStack.settings), "utf8"));
   return {
     ...settings,
-    // The ports are in deploy/compose.dev.yml.
+    // The ports are in deploy/practice/compose.dev.yml.
     DATABASE_URL: `postgres://patria:${settings.POSTGRES_PASSWORD}@127.0.0.1:4110/patria`,
     S3_ENDPOINT: "http://127.0.0.1:4120",
     SITE_ADDRESS: "http://127.0.0.1:4000",

@@ -182,7 +182,7 @@ function isTimeZone(zone: string) {
  * or what the server remembers: those would overwrite the server's own.
  */
 export function serverFiles(committed: string[]) {
-  const onlyForPc = /^(Dockerfile$|compose\.dev\.yml$|compose\.practice\.yml$|practice(\/|$)|state(\/|$)|backups(\/|$)|certificates(\/|$))/;
+  const onlyForPc = /^(README\.md$|Dockerfile$|practice(\/|$)|state(\/|$)|backups(\/|$)|certificates(\/|$))/;
   return committed.filter((file) => file && !onlyForPc.test(file) && (!file.endsWith(".env") || file === "settings.example.env"));
 }
 

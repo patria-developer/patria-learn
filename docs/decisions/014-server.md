@@ -9,8 +9,8 @@
 **What follows.**
 
 - Cloudflare's certificate is the same for every customer, so it isn't enough: nginx also answers only the name in `SITE_ADDRESS`. Asked by any other name, or by the server's bare address, port 443 refuses the handshake, so it shows no certificate: ours names the domain, and would tell a scanner which server stands behind it. One case is nginx's own answer: a connection made for our name that then asks for another gets "421 Misdirected Request", without any of the site.
-- That certificate (`deploy/cloudflare-origin-pull.pem`) ends on 1 November 2029. A release warns from 2029 on.
-- `nginx.conf` stays the one place for what is served. `nginx.server.conf` only adds the door in front of it, so the release check on `http://nginx` works on a server as on a PC.
+- That certificate (`deploy/server/cloudflare-origin-pull.pem`) ends on 1 November 2029. A release warns from 2029 on.
+- `nginx.conf` stays the one place for what is served. `server/nginx.server.conf` only adds the door in front of it, so the release check on `http://nginx` works on a server as on a PC.
 - Error lines of nginx, unlike its access log, hold the request with what is behind the `?`. They are written when something fails, and as a warning for each large upload that nginx first puts into a file. The address in them is the server's own or Cloudflare's; only someone who comes around Cloudflare, straight to the server, could be named there.
 - Leaving Cloudflare means getting a certificate elsewhere and dropping the two lines that ask for Cloudflare's.
 

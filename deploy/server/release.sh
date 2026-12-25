@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Puts a version of Patria Learn online on this machine. Needs only bash and Docker.
 #
-#   deploy/release.sh 0.2.0   back up, migrate, confirm, switch, open the pages. Goes back if a page fails
-#   deploy/release.sh back    start the previous version again
+#   deploy/server/release.sh 0.2.0   back up, migrate, confirm, switch, open the pages. Goes back if a page fails
+#   deploy/server/release.sh back    start the previous version again
 #
 # The database is never taken back, so nothing people wrote is lost.
 # Each version keeps the compose.yml and nginx.conf it was released with, so going back brings those back too.
 # When SITE_ADDRESS starts with https:// this is a server: then nginx also gets compose.server.yml,
 # nginx.server.conf and Cloudflare's certificate, and the certificate in certificates/ is checked first.
 set -Eeuo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 umask 077
 
 project=${PATRIA_PROJECT:-patria-learn}
@@ -66,10 +66,10 @@ check_certificate() {
   openssl x509 -in "$file" -noout -checkend 0 >/dev/null || stop "The certificate in deploy/$file has run out. Make a new one at Cloudflare. Nothing was changed."
   [[ $(openssl x509 -in "$file" -noout -checkhost "$1") == *"does match"* ]] || stop "The certificate in deploy/$file isn't for $1. Nothing was changed."
   [[ $(openssl x509 -in "$file" -noout -pubkey) == "$(openssl pkey -in "$key" -pubout 2>/dev/null)" ]] || stop "deploy/$key doesn't belong to deploy/$file. Nothing was changed."
-  end=$(openssl x509 -in cloudflare-origin-pull.pem -noout -enddate)
+  end=$(openssl x509 -in server/cloudflare-origin-pull.pem -noout -enddate)
   end=${end% GMT}
   if (($(date -u +%Y) >= ${end##* })); then
-    say "Warning: Cloudflare's certificate in cloudflare-origin-pull.pem ends on ${end#notAfter=}. Get the new one from Cloudflare before that day, or every visit is refused."
+    say "Warning: Cloudflare's certificate in deploy/server/cloudflare-origin-pull.pem ends on ${end#notAfter=}. Get the new one from Cloudflare before that day, or every visit is refused."
   fi
 }
 # Keeps a server's disk from filling up with old images of the site. The version that is online and the one
@@ -124,7 +124,7 @@ go_back_to() {
   stop "Version $1 doesn't work either, so the site is down. Look at: docker logs $project-app-1, and docker logs $project-nginx-1"
 }
 
-[[ $# -eq 1 ]] || stop "Say which version: deploy/release.sh 0.2.0, or: deploy/release.sh back"
+[[ $# -eq 1 ]] || stop "Say which version: deploy/server/release.sh 0.2.0, or: deploy/server/release.sh back"
 wanted=$1
 [[ $wanted == back || $wanted =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "\"$wanted\" isn't a version. Write it like 0.2.0"
 [[ -f $settings ]] || stop "deploy/$settings_name is missing. Copy deploy/settings.example.env to it and fill it in."
@@ -136,7 +136,7 @@ setup_files=(compose.yml nginx.conf)
 # Where the owner changes a setting. On a server, a release writes server.env anew.
 where=deploy/$settings_name
 if [[ -n $host ]]; then
-  setup_files+=(compose.server.yml nginx.server.conf cloudflare-origin-pull.pem)
+  setup_files+=(server/compose.server.yml server/nginx.server.conf server/cloudflare-origin-pull.pem)
   where="deploy/online.env on your PC (it arrives here as $settings_name)"
 fi
 
@@ -181,7 +181,7 @@ cp "${setup_files[@]}" "$state/setups/$new_setup/"
 compose "$wanted" config --quiet || stop "Docker can't read deploy/compose.yml with the settings in deploy/$settings_name. Nothing was changed."
 ops "$wanted" settings || stop "Fix these in $where. Nothing was changed."
 # Through the image's start script, or a file it fills in would never be checked.
-compose "$wanted" run --rm --no-deps -T -e NGINX_ENTRYPOINT_QUIET_LOGS=1 nginx nginx -t -q || stop "The check of deploy/nginx.conf${host:+ and deploy/nginx.server.conf} failed. The reason is above. Nothing was changed."
+compose "$wanted" run --rm --no-deps -T -e NGINX_ENTRYPOINT_QUIET_LOGS=1 nginx nginx -t -q || stop "The check of deploy/nginx.conf${host:+ and deploy/server/nginx.server.conf} failed. The reason is above. Nothing was changed."
 
 step "2. Back up"
 # Only starts what isn't running. Changes to the database container wait until the backup is made.
@@ -220,7 +220,7 @@ ops "$wanted" confirm || stop_before_switch "A migration is missing from the dat
 step "5. Switch to $wanted"
 save switching "$wanted"
 save "versions/$wanted" "$new_setup"
-trap 'say "Cut off in the middle of a switch. Run the release again, or go back with: deploy/release.sh back" >&2' EXIT
+trap 'say "Cut off in the middle of a switch. Run the release again, or go back with: deploy/server/release.sh back" >&2' EXIT
 if start "$wanted" && works "$wanted"; then
   if [[ $current != "$wanted" ]]; then save previous "$current"; fi
   save current "$wanted"

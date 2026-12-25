@@ -1,5 +1,5 @@
 /**
- * `bun run test:backup`: puts deploy/nightly.sh and deploy/restore.sh through what can go wrong, for real.
+ * `bun run test:backup`: puts deploy/backup/nightly.sh and deploy/backup/restore.sh through what can go wrong, for real.
  * Three groups, each with a site of its own and a storage "outside" of its own, behind a small
  * proxy that can be told to misbehave and that also plays the alert service. All of it is thrown away at the end.
  * Two groups run at a time. PATRIA_BACKUP_IMAGE=patria-learn:test starts from that image instead of building one.
@@ -29,29 +29,29 @@ const keys = { site: "", outside: "outside-secret-4f9c2a7e1b" };
 
 /** Checks that are broken on purpose with `--break`: the file, what is there, what is there instead. */
 const breaks: Record<string, [string, string, string]> = {
-  "lost-here": ["nightly.sh", '[[ ! -s $work/lost ]] || stop "The site', 'true || stop "The site'],
-  cut: ["nightly.sh", 'readable "$work/dump" || stop', "true || stop"],
-  differs: ["nightly.sh", 'cmp -s "$work/dump" "$work/back" || stop', "true || stop"],
-  "lost-there": ["nightly.sh", "[[ ! -s $work/really-lost ]] || stop", "true || stop"],
-  "unknown-alert": ["nightly.sh", '[[ $answer != *"not found"* ]] || stop', "true || stop"],
-  "alive-on-failure": ["nightly.sh", "    printf 'The night failed", `    compose run --rm --no-deps -T --entrypoint sh rclone -c 'wget -q -O - "$BACKUP_ALIVE_URL"' >/dev/null 2>&1 || true\n    printf 'The night failed`],
-  "outside-unchecked": ["nightly.sh", `|| stop "The storage outside can't be used`, `|| true "The storage outside can't be used`],
-  "no-lock": ["nightly.sh", "if ! flock --nonblock 9; then", "if false; then"],
-  "any-server": ["nightly.sh", "&& -z $adopt ]]; then", "&& -n $adopt ]]; then"],
-  "newest-not-kept": ["backup-lib.sh", "keep_dumps=7", "keep_dumps=0"],
-  "kept-too-long": ["backup-lib.sh", "keep_days=30", "keep_days=300"],
-  "replace-unasked": ["restore.sh", "if [[ -n $data && -z $replace ]]; then", "if false; then"],
-  "older-version": ["restore.sh", 'at_least "$chosen" "$need" || stop', "true || stop"],
-  "no-deleted": ["restore.sh", `remote lsf --recursive --files-only --format ps --separator ' ' backup:deleted/ >"$work/deleted"`, ': >"$work/deleted"'],
-  "not-one-step": ["restore.sh", "--single-transaction \\", "\\"],
-  "missing-ignored": ["restore.sh", "if [[ -s $work/missing && -z $partial ]]; then", "if false; then"],
-  "no-restart": ["restore.sh", "  if [[ -n $restart ]]; then\n    # Waits", "  if ((status != 0)) && [[ -n $restart ]]; then\n    # Waits"],
-  "newer-setup-files": ["restore.sh", 'cp "$state/setups/$(saved "versions/$target")"/* .', "true"],
-  "rows-kept": ["restore.sh", '>>/tmp/restore.sql; done', '>/dev/null; done'],
-  "pictures-first": ["nightly.sh", 'begin "1. The database"', 'if query <<<"select id || \' \' || bytes from images" | sort | comm -23 - <(files_in images: | sort) | grep -q .; then stop "The site\'s storage lacks pictures."; fi\nbegin "1. The database"'],
-  "lock-let-go": ["restore.sh", "restart=\nLOCK_HELD=yes ", "restart=\nexec 9>&-\n"],
-  "leftovers-kept": ["nightly.sh", 'rm -rf "$state"/night.* "$state"/restore.*', 'rm -rf "$state"/night.*'],
-  "key-shown": ["backup-lib.sh", 'remote() { compose run --rm --no-deps -T rclone "$@"; }', 'remote() { compose run --rm --no-deps -T -e "SHOWN=$(setting BACKUP_S3_SECRET_ACCESS_KEY)" rclone "$@"; }'],
+  "lost-here": ["backup/nightly.sh", '[[ ! -s $work/lost ]] || stop "The site', 'true || stop "The site'],
+  cut: ["backup/nightly.sh", 'readable "$work/dump" || stop', "true || stop"],
+  differs: ["backup/nightly.sh", 'cmp -s "$work/dump" "$work/back" || stop', "true || stop"],
+  "lost-there": ["backup/nightly.sh", "[[ ! -s $work/really-lost ]] || stop", "true || stop"],
+  "unknown-alert": ["backup/nightly.sh", '[[ $answer != *"not found"* ]] || stop', "true || stop"],
+  "alive-on-failure": ["backup/nightly.sh", "    printf 'The night failed", `    compose run --rm --no-deps -T --entrypoint sh rclone -c 'wget -q -O - "$BACKUP_ALIVE_URL"' >/dev/null 2>&1 || true\n    printf 'The night failed`],
+  "outside-unchecked": ["backup/nightly.sh", `|| stop "The storage outside can't be used`, `|| true "The storage outside can't be used`],
+  "no-lock": ["backup/nightly.sh", "if ! flock --nonblock 9; then", "if false; then"],
+  "any-server": ["backup/nightly.sh", "&& -z $adopt ]]; then", "&& -n $adopt ]]; then"],
+  "newest-not-kept": ["backup/backup-lib.sh", "keep_dumps=7", "keep_dumps=0"],
+  "kept-too-long": ["backup/backup-lib.sh", "keep_days=30", "keep_days=300"],
+  "replace-unasked": ["backup/restore.sh", "if [[ -n $data && -z $replace ]]; then", "if false; then"],
+  "older-version": ["backup/restore.sh", 'at_least "$chosen" "$need" || stop', "true || stop"],
+  "no-deleted": ["backup/restore.sh", `remote lsf --recursive --files-only --format ps --separator ' ' backup:deleted/ >"$work/deleted"`, ': >"$work/deleted"'],
+  "not-one-step": ["backup/restore.sh", "--single-transaction \\", "\\"],
+  "missing-ignored": ["backup/restore.sh", "if [[ -s $work/missing && -z $partial ]]; then", "if false; then"],
+  "no-restart": ["backup/restore.sh", "  if [[ -n $restart ]]; then\n    # Waits", "  if ((status != 0)) && [[ -n $restart ]]; then\n    # Waits"],
+  "newer-setup-files": ["backup/restore.sh", '*) cp "$file" . ;;', "*) true ;;"],
+  "rows-kept": ["backup/restore.sh", '>>/tmp/restore.sql; done', '>/dev/null; done'],
+  "pictures-first": ["backup/nightly.sh", 'begin "1. The database"', 'if query <<<"select id || \' \' || bytes from images" | sort | comm -23 - <(files_in images: | sort) | grep -q .; then stop "The site\'s storage lacks pictures."; fi\nbegin "1. The database"'],
+  "lock-let-go": ["backup/restore.sh", "restart=\nLOCK_HELD=yes ", "restart=\nexec 9>&-\n"],
+  "leftovers-kept": ["backup/nightly.sh", 'rm -rf "$state"/night.* "$state"/restore.*', 'rm -rf "$state"/night.*'],
+  "key-shown": ["backup/backup-lib.sh", 'remote() { compose run --rm --no-deps -T rclone "$@"; }', 'remote() { compose run --rm --no-deps -T -e "SHOWN=$(setting BACKUP_S3_SECRET_ACCESS_KEY)" rclone "$@"; }'],
 };
 
 let failures = 0;
@@ -90,15 +90,15 @@ function timed(what: "night" | "restore", line: string) {
   if (result.status === 0) (took[what] ??= []).push((Date.now() - start) / 1000);
   return result;
 }
-const night = (flags = "") => timed("night", `bash nightly.sh ${flags}`);
-const restore = (flags: string) => (flags ? timed("restore", `bash restore.sh ${flags}`) : script("bash restore.sh"));
-const release = (version: string) => script(`bash release.sh ${version}`);
+const night = (flags = "") => timed("night", `bash backup/nightly.sh ${flags}`);
+const restore = (flags: string) => (flags ? timed("restore", `bash backup/restore.sh ${flags}`) : script("bash backup/restore.sh"));
+const release = (version: string) => script(`bash server/release.sh ${version}`);
 function must(result: { status: number | null; text: string }) {
   if (result.status !== 0) throw new Error(`The group can't go on:\n${result.text}`);
   return result;
 }
 
-const composeArgs = (version: string) => ["env", `APP_VERSION=${version}`, "SETTINGS_FILE=server.env", "docker", "compose", "--progress", "quiet", "--project-name", project, "--env-file", "server.env", "--file", "compose.yml", "--file", "compose.backup.yml"];
+const composeArgs = (version: string) => ["env", `APP_VERSION=${version}`, "SETTINGS_FILE=server.env", "docker", "compose", "--progress", "quiet", "--project-name", project, "--env-file", "server.env", "--file", "compose.yml", "--file", "backup/compose.backup.yml"];
 function rclone(args: string[], input?: Buffer, flags: string[] = []) {
   return String(run([...composeArgs("0"), "run", "--rm", "--no-deps", "-T", ...flags, "rclone", ...args], { input, stdio: ["pipe", "pipe", "pipe"] }).stdout).trim();
 }
@@ -261,11 +261,11 @@ const groups: Record<string, () => Promise<void>> = {
     expect("a dump of what was there is on the server", /before-restore\.dump/.test(shell(`ls backups/${project}`)), shell(`ls backups/${project}`));
 
     console.log("\nforget-member, as the server runs it");
-    result = script("bash ops.sh forget-member ana@example.com");
+    result = script("bash server/ops.sh forget-member ana@example.com");
     expect("it shows and deletes nothing", result.status === 0 && result.text.includes("Pictures: 3") && result.text.includes("Nothing was deleted"), result.text);
-    result = script("bash ops.sh forget-member ana@example.com --yes");
+    result = script("bash server/ops.sh forget-member ana@example.com --yes");
     expect("with --yes the rows and files are gone", result.status === 0 && sql("select count(*) from members where id = 'ana'") === "0" && !ana.some((id) => pictureBytes().includes(id)), result.text);
-    result = script("bash ops.sh forget-member nobody@example.com --yes");
+    result = script("bash server/ops.sh forget-member nobody@example.com --yes");
     expect("an unknown address is refused", result.status !== 0 && result.text.includes("No member has the address"), result.text);
 
     console.log("\nA new server that runs a night before its restore");
@@ -325,19 +325,19 @@ const groups: Record<string, () => Promise<void>> = {
     };
 
     console.log("\nThe output of a restore is cut off, as by a connection that drops");
-    result = script("bash restore.sh latest --replace | sed '/There is data here/q'");
+    result = script("bash backup/restore.sh latest --replace | sed '/There is data here/q'");
     expect("it got as far as stopping the site, and the site works", result.text.includes("There is data here") && !result.text.includes("Restored dumps/") && (await siteWorks()), result.text);
     await siteBack();
 
     console.log("\nThe same, run the way bun run server does it");
     run(["rm", "-f", "restore.log"]);
-    script("bash -c 'set -o pipefail; bash restore.sh latest --replace 2>&1 | tee -p -a restore.log' | head -n 3");
+    script("bash -c 'set -o pipefail; bash backup/restore.sh latest --replace 2>&1 | tee -p -a restore.log' | head -n 3");
     const log = shell("for i in $(seq 120); do grep -q '^Restored dumps' restore.log && break; sleep 1; done; cat restore.log");
     expect("the restore finishes, and the log says so", log.includes("Restored dumps/") && log.includes("requests for deletion") && (await siteWorks()), log);
     await siteBack();
 
     console.log("\nA night that starts while a restore runs");
-    result = script("bash -c 'bash restore.sh latest --replace >r.log 2>&1 & r=$!; sleep 4; bash nightly.sh >n.log 2>&1; n=$?; wait $r; echo $? $n; cat r.log n.log'");
+    result = script("bash -c 'bash backup/restore.sh latest --replace >r.log 2>&1 & r=$!; sleep 4; bash backup/nightly.sh >n.log 2>&1; n=$?; wait $r; echo $? $n; cat r.log n.log'");
     expect("the night waits, and both work", result.text.startsWith("0 0") && result.text.includes("Waiting for it") && (await siteWorks()), result.text);
     await siteBack();
 
@@ -475,17 +475,17 @@ const groups: Record<string, () => Promise<void>> = {
 
     console.log("\nTwo nights at once");
     let count = dumps().length;
-    result = script("bash -c 'bash nightly.sh >a.log 2>&1 & a=$!; bash nightly.sh >b.log 2>&1; b=$?; wait $a; echo $? $b; cat a.log b.log'");
+    result = script("bash -c 'bash backup/nightly.sh >a.log 2>&1 & a=$!; bash backup/nightly.sh >b.log 2>&1; b=$?; wait $a; echo $? $b; cat a.log b.log'");
     expect("both work, one after the other", result.text.startsWith("0 0") && result.text.includes("Waiting for it") && dumps().length === count + 2, result.text);
 
     console.log("\nA night during a release");
     count = dumps().length;
-    result = script(`bash -c 'bash release.sh ${newVersion} >r.log 2>&1 & r=$!; sleep 1; bash nightly.sh >n.log 2>&1; n=$?; wait $r; echo $? $n; cat r.log n.log'`);
+    result = script(`bash -c 'bash server/release.sh ${newVersion} >r.log 2>&1 & r=$!; sleep 1; bash backup/nightly.sh >n.log 2>&1; n=$?; wait $r; echo $? $n; cat r.log n.log'`);
     expect("the night waits, and both work", result.text.startsWith("0 0") && result.text.includes("Waiting for it") && dumps().length === count + 1 && dumps().at(-1)!.endsWith(`-${newVersion}.dump`), result.text);
-    result = script(`bash -c 'bash nightly.sh >n.log 2>&1 & n=$!; sleep 1; bash release.sh ${newVersion} >r.log 2>&1; r=$?; wait $n; echo $? $r; cat n.log r.log'`);
+    result = script(`bash -c 'bash backup/nightly.sh >n.log 2>&1 & n=$!; sleep 1; bash server/release.sh ${newVersion} >r.log 2>&1; r=$?; wait $n; echo $? $r; cat n.log r.log'`);
     expect("a release during a night stops and changes nothing", result.text.startsWith("0 1") && result.text.includes("Nothing was changed") && (await siteWorks()), result.text);
     count = dumps().length;
-    result = script(`bash -c 'flock state/${project}/lock sleep 20 & sleep 1; PATRIA_WAIT=2 bash nightly.sh; echo exit $?; wait'`);
+    result = script(`bash -c 'flock state/${project}/lock sleep 20 & sleep 1; PATRIA_WAIT=2 bash backup/nightly.sh; echo exit $?; wait'`);
     expect("a night that would wait too long stops, and does nothing", result.text.includes("No backup this time") && result.text.includes("exit 1") && dumps().length === count, result.text);
   },
 };
@@ -562,7 +562,8 @@ async function one(group: () => Promise<void>) {
   clear();
   mkdirSync(folder, { recursive: true });
   // What a server has of this repository: only the deploy folder.
-  for (const file of ["release.sh", "compose.yml", "nginx.conf", "compose.backup.yml", "backup-lib.sh", "nightly.sh", "restore.sh", "ops.sh"]) copyFileSync(join(root, "deploy", file), join(folder, file));
+  for (const part of ["server", "backup"]) mkdirSync(join(folder, part));
+  for (const file of ["compose.yml", "nginx.conf", "server/release.sh", "server/ops.sh", "backup/compose.backup.yml", "backup/backup-lib.sh", "backup/nightly.sh", "backup/restore.sh"]) copyFileSync(join(root, "deploy", file), join(folder, file));
   for (const breaking of broken) {
     const [file, from, to] = breaks[breaking] ?? (() => { throw new Error(`Use one of: ${Object.keys(breaks).join(", ")}`); })();
     const text = readFileSync(join(folder, file), "utf8");

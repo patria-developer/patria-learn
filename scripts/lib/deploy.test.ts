@@ -43,17 +43,17 @@ echo up >health; : >calls
 python3 world.py >/dev/null 2>&1 &
 for _ in $(seq 100); do [ -s port ] && break; sleep 0.1; done
 url=http://127.0.0.1:$(cat port)
-cp "$repo/deploy/alive.sh" .
+mkdir timers && cp "$repo/deploy/timers/alive.sh" timers/
 printf 'SITE_ADDRESS=%s\\nALIVE_URL=%s/site\\nBACKUP_ALIVE_URL=%s/backup\\n' "$url" "$url" "$url" >server.env
 `;
 
 describe("alive.sh", () => {
   test("the setup's first sign is the site's alone: the backup's check turns green only after a backup", slow, () => {
-    const { out } = bash(`${world}\nbash alive.sh --first\necho "calls: $(tr '\\n' ' ' <calls)"`);
+    const { out } = bash(`${world}\nbash timers/alive.sh --first\necho "calls: $(tr '\\n' ' ' <calls)"`);
     expect(out).toContain("calls: /site \n");
   });
   test("a site that answers 503 is quoted, not called unreachable", slow, () => {
-    const { out, status } = bash(`${world}\necho down >health; bash alive.sh`);
+    const { out, status } = bash(`${world}\necho down >health; bash timers/alive.sh`);
     expect(out).toContain("says something doesn't work");
     expect(out).toContain('"images":false');
     expect(status).toBe(1);
@@ -62,7 +62,7 @@ describe("alive.sh", () => {
 
 test("setup-server.sh stops when a file can't be written, also inside an if", slow, () => {
   const { out } = bash(`
-eval "$(sed -n '/^stop() /p; /^write() {/,/^}/p' "$repo/deploy/setup-server.sh")"
+eval "$(sed -n '/^stop() /p; /^write() {/,/^}/p' "$repo/deploy/server/setup-server.sh")"
 echo old >daemon.json
 mkdir bin; printf '#!/bin/sh\\nexit 1\\n' >bin/cat; chmod +x bin/cat
 ( PATH=$work/bin:$PATH; if write daemon.json <<<new; then echo "said changed"; fi; echo "went on" )
@@ -89,7 +89,7 @@ test("every script on the server reads server.env as this PC read online.env", s
   expect(sent).toContain("DATABASE_URL=postgres://patria:${POSTGRES_PASSWORD}@db:5432/patria\n");
   expect(parseEnv(sent)).toEqual(parseEnv(written));
   const names = Object.keys(parseEnv(written)).filter((name) => name !== "DATABASE_URL");
-  const scripts = ["release.sh", "alive.sh", "setup-server.sh", "backup-lib.sh"];
+  const scripts = ["server/release.sh", "timers/alive.sh", "server/setup-server.sh", "backup/backup-lib.sh"];
   const { out } = bash(`
 printf %s ${quote(sent)} >server.env
 settings=server.env
@@ -103,10 +103,10 @@ done`);
 
 test("the files arrive also before there are certificates", slow, () => {
   const { out, status } = bash(`
-mkdir -p site/incoming/certificates && echo new >site/incoming/release.sh
+mkdir -p site/incoming/certificates && mkdir site/incoming/server && echo new >site/incoming/server/release.sh
 command=${quote(placeFiles("/PLACE"))}
 bash -c "\${command//\\/PLACE/$work/site/incoming}"
-echo "status $?"; ls -d site/release.sh site/certificates; ls -d site/incoming 2>/dev/null`);
+echo "status $?"; ls -d site/server/release.sh site/certificates; ls -d site/incoming 2>/dev/null`);
   expect(out).toContain("status 0");
   expect(out).toContain("site/certificates");
   expect(out).not.toContain("site/incoming");
@@ -115,7 +115,7 @@ echo "status $?"; ls -d site/release.sh site/certificates; ls -d site/incoming 2
 
 /** A server's folder with release.sh, a certificate for learn.test and a Docker that does nothing but write down what it was asked. */
 const server = `
-cp "$repo"/deploy/{release.sh,compose.yml,compose.server.yml,nginx.conf,nginx.server.conf,cloudflare-origin-pull.pem} .
+cp "$repo"/deploy/{compose.yml,nginx.conf} . && cp -r "$repo/deploy/server" .
 mkdir certificates bin
 printf '#!/bin/sh\\necho "$*" >>%s/docker.log\\n' "$work" >bin/docker; chmod +x bin/docker
 PATH=$work/bin:$PATH
@@ -131,14 +131,14 @@ describe("release.sh on a server", () => {
   test("takes no lock of its own when restore.sh says it holds it", slow, () => {
     const { out } = bash(`${server}
 mkdir -p state/try; exec 9>state/try/lock; flock 9
-bash release.sh 0.1.0 2>&1 | tail -n 1
-LOCK_HELD=yes bash release.sh 0.1.0 2>&1 | tail -n 1`);
+bash server/release.sh 0.1.0 2>&1 | tail -n 1
+LOCK_HELD=yes bash server/release.sh 0.1.0 2>&1 | tail -n 1`);
     expect(out).toContain("Another release or a backup is running");
     expect(out).toContain("Version 0.1.0 is online.");
   });
   test("a certificate for another name, with another key or that is none stops it before the backup", slow, () => {
     const { out } = bash(`${server}
-try() { echo "== $1"; bash release.sh 0.1.0 2>&1; use good good; }
+try() { echo "== $1"; bash server/release.sh 0.1.0 2>&1; use good good; }
 use other other; try name
 use good other; try key
 echo junk >certificates/site.pem; try junk`);
@@ -150,7 +150,7 @@ echo junk >certificates/site.pem; try junk`);
   });
   test("old images go and the one before stays, also after going back", slow, () => {
     const { out } = bash(`${server}
-r() { bash release.sh "$1" >>release.log 2>&1 || echo "failed: $1"; }
+r() { bash server/release.sh "$1" >>release.log 2>&1 || echo "failed: $1"; }
 removed() { echo "$1: $(grep '^rmi ' docker.log | cut -d' ' -f2 | tr '\\n' ' ')"; : >docker.log; }
 r 0.1.0; r 0.2.0; removed two
 r 0.3.0; removed three
@@ -168,11 +168,11 @@ echo "online $(cat state/try/current), before $(cat state/try/previous)"`);
 
 test("nightly.sh deletes old release dumps, also before there is a storage for backups", slow, () => {
   const { out } = bash(`
-cp "$repo"/deploy/{nightly.sh,backup-lib.sh} .
+cp -r "$repo/deploy/backup" .
 mkdir -p state/patria-learn/versions backups/patria-learn
 printf 0.1.0 >state/patria-learn/current; printf abc >state/patria-learn/versions/0.1.0; : >server.env
 : >backups/patria-learn/20200101-000000-before-0.1.0.dump; : >backups/patria-learn/$(date -u +%Y%m%d)-000000-before-0.2.0.dump
-bash nightly.sh >/dev/null 2>&1
+bash backup/nightly.sh >/dev/null 2>&1
 ls backups/patria-learn`);
   expect(out).not.toContain("20200101");
   expect(out).toContain("before-0.2.0");
@@ -186,6 +186,6 @@ test("the site's containers get no keys of the storage for backups", () => {
 });
 
 test("asked by another name or by its bare address, port 443 shows no certificate", () => {
-  const fallback = /server \{\n {2}listen 443 ssl default_server;[^}]*\}/.exec(file("nginx.server.conf"))?.[0] ?? "";
+  const fallback = /server \{\n {2}listen 443 ssl default_server;[^}]*\}/.exec(file("server/nginx.server.conf"))?.[0] ?? "";
   expect(fallback).toContain("ssl_reject_handshake on;");
 });

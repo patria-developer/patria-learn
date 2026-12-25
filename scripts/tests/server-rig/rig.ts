@@ -226,7 +226,7 @@ export async function copy(change: (folder: string) => void) {
   await git("config", "user.email", "rehearsal@patria.test");
   await git("config", "core.hooksPath", "no-hooks");
 
-  writeFileSync(join(folder, "deploy/cloudflare-origin-pull.pem"), await file("pull-ca.pem"));
+  writeFileSync(join(folder, "deploy/server/cloudflare-origin-pull.pem"), await file("pull-ca.pem"));
   // The site has to trust the rehearsal's public authority, for the practice sign-in.
   writeFileSync(join(folder, "deploy/test-ca.pem"), await file("public-ca.pem"));
   appendFileSync(join(folder, "deploy/Dockerfile"), "\n# Only in the rehearsal.\nCOPY deploy/test-ca.pem /etc/patria-test-ca.pem\nENV NODE_EXTRA_CA_CERTS=/etc/patria-test-ca.pem\n");

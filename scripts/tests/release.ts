@@ -1,5 +1,5 @@
 /**
- * `bun run test:release`: puts deploy/release.sh through everything that can go wrong, for real.
+ * `bun run test:release`: puts deploy/server/release.sh through everything that can go wrong, for real.
  * The cases are in seven groups that run at the same time. `bun run test:release back` runs one, once the versions are made.
  * Each group has its own copy of the setup files, its own containers and database. All of it is thrown away at the end.
  */
@@ -26,7 +26,7 @@ const project = `PATRIA_PROJECT=${stack.project}`;
 /** Where the group "server" has a server's two public ports. */
 const https = port + 11;
 function release(version: string) {
-  const { status, stdout, stderr } = run(["env", project, `PUBLIC_HTTP_PORT=${port + 10}`, `PUBLIC_HTTPS_PORT=${https}`, "./release.sh", version], { mayFail: true });
+  const { status, stdout, stderr } = run(["env", project, `PUBLIC_HTTP_PORT=${port + 10}`, `PUBLIC_HTTPS_PORT=${https}`, "./server/release.sh", version], { mayFail: true });
   return { status, text: `${stdout}${stderr}` };
 }
 const sql = (text: string) => String(run(["docker", "exec", "-i", `${stack.project}-db-1`, "psql", "-U", "patria", "-At", "-v", "ON_ERROR_STOP=1"], { input: text }).stdout).trim();
@@ -122,7 +122,7 @@ function makeVersions() {
 
 /** Starts a release and stops it with this signal once the new version runs, but before it's checked. */
 const cutOff = (version: string, signal: string) =>
-  shell(`env ${project} ./release.sh ${version} >cut.log 2>&1 & pid=$!
+  shell(`env ${project} ./server/release.sh ${version} >cut.log 2>&1 & pid=$!
     until [ "$(docker inspect --format '{{.Config.Image}} {{.State.Running}}' ${stack.project}-app-1 2>/dev/null)" = "patria-learn:${version} true" ]; do sleep 0.05; done
     kill -${signal} $pid; wait $pid; sleep 3; cat cut.log`);
 
@@ -257,7 +257,7 @@ const groups: Record<string, () => Promise<void>> = {
     expect("what the person wrote is still there", sql("select color from topics where name = 'Written by a person'") === "blue");
 
     console.log("\nTwo releases at once");
-    const second = run(["sh", "-c", `flock state/${stack.project}/lock env ${project} ./release.sh 99.7.0`], { mayFail: true });
+    const second = run(["sh", "-c", `flock state/${stack.project}/lock env ${project} ./server/release.sh 99.7.0`], { mayFail: true });
     expect("the second one stops at once", second.status !== 0 && String(second.stderr).includes("Another release or a backup is running"), String(second.stderr));
 
     console.log("\nThe online version again, with a changed nginx.conf");
@@ -328,9 +328,9 @@ const groups: Record<string, () => Promise<void>> = {
   async server() {
     let result: ReturnType<typeof release>;
     const made = run(["bash", "-c", `set -e; mkdir -p certificates try && cd try
-      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=ca -keyout ca.key -out ../cloudflare-origin-pull.pem 2>/dev/null
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=ca -keyout ca.key -out ../server/cloudflare-origin-pull.pem 2>/dev/null
       openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=cloudflare -keyout cloudflare.key -out cloudflare.csr 2>/dev/null
-      openssl x509 -req -in cloudflare.csr -CA ../cloudflare-origin-pull.pem -CAkey ca.key -CAcreateserial -days 30 -out cloudflare.pem 2>/dev/null
+      openssl x509 -req -in cloudflare.csr -CA ../server/cloudflare-origin-pull.pem -CAkey ca.key -CAcreateserial -days 30 -out cloudflare.pem 2>/dev/null
       for name in learn.test other.test; do openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj /CN=test -addext "subjectAltName=DNS:$name" -keyout $name.key -out $name.pem 2>/dev/null; done`], { mayFail: true });
     if (made.status !== 0) throw new Error(`The certificates weren't made: ${made.stderr}`);
     const use = (certificate: string, key: string) => shell(`cp try/${certificate}.pem certificates/site.pem && cp try/${key}.key certificates/site.key`);
@@ -422,7 +422,8 @@ async function all() {
 async function one(group: () => Promise<void>) {
   removeStack();
   mkdirSync(folder, { recursive: true });
-  for (const file of ["release.sh", "compose.yml", "nginx.conf", "compose.server.yml", "nginx.server.conf", "cloudflare-origin-pull.pem"]) copyFileSync(join(root, "deploy", file), join(folder, file));
+  mkdirSync(join(folder, "server"));
+  for (const file of ["compose.yml", "nginx.conf", "server/release.sh", "server/compose.server.yml", "server/nginx.server.conf", "server/cloudflare-origin-pull.pem"]) copyFileSync(join(root, "deploy", file), join(folder, file));
   ensureSettings(stack, folder);
   try {
     await group();

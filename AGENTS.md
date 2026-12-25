@@ -31,7 +31,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | `packages/platform-kit` | Everything visual: colors, fonts, parts, and a live preview of each |
 | `packages/web` | The site: pages, data, sign-in. No styling |
 | `packages/web/src/ops` | What a release asks a new version to do: migrate, confirm, open the pages |
-| `deploy` | The Docker setup and the release script |
+| `deploy` | The Docker setup, and the scripts that release, back up and watch a server. [Its README](deploy/README.md) says what each file is for |
 | `docs` | All docs |
 | `e2e` | Tests that click through the real site |
 | `scripts` | The commands below |

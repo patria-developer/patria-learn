@@ -3,9 +3,9 @@
 #
 # From the PC the owner types: bun run server restore …
 #
-#   deploy/restore.sh                    lists the backups outside
-#   deploy/restore.sh latest             brings the newest back on a server without data
-#   deploy/restore.sh 20261223           the newest of that day, or name the time: 20261223-030000
+#   deploy/backup/restore.sh                    lists the backups outside
+#   deploy/backup/restore.sh latest             brings the newest back on a server without data
+#   deploy/backup/restore.sh 20261223           the newest of that day, or name the time: 20261223-030000
 #     --replace                    also when there is data here. A dump of it is made first
 #     --version 0.3.0              go online with this version, the backup's or a newer one
 #     --without-missing-pictures   also when the backup lacks pictures the database knows
@@ -13,9 +13,9 @@
 # The database is replaced in one step: it is either what it was, or all of the backup.
 # The lock is held until the version is online, so no night gets in between.
 set -Eeuo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
-# shellcheck source=backup-lib.sh
-. ./backup-lib.sh
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source-path=SCRIPTDIR source=backup-lib.sh
+. ./backup/backup-lib.sh
 
 wanted=
 replace=
@@ -241,11 +241,17 @@ begin "7. Version $target goes online"
 # release.sh refuses the version that is online with other setup files than it went online with. deploy/ has those
 # of a newer version after `release back`, so put back the ones that belong to it.
 if [[ $target == "$current" ]]; then
-  cp "$state/setups/$(saved "versions/$target")"/* .
+  # A kept setup is one flat folder. Here, what only a server has lies in server/, as release.sh's setup_files say.
+  for file in "$state/setups/$(saved "versions/$target")"/*; do
+    case ${file##*/} in
+      compose.server.yml | nginx.server.conf | cloudflare-origin-pull.pem) cp "$file" server/ ;;
+      *) cp "$file" . ;;
+    esac
+  done
 fi
 # This script keeps the lock. release.sh starts the site itself.
 restart=
-LOCK_HELD=yes PATRIA_PROJECT=$project PATRIA_SETTINGS=$settings_name bash release.sh "$target" ||
+LOCK_HELD=yes PATRIA_PROJECT=$project PATRIA_SETTINGS=$settings_name bash server/release.sh "$target" ||
   stop "The data is back, but the site didn't go online as version $target. The reason is above. When it's fixed: bun run release $target"
 
 step "Restored dumps/$name."

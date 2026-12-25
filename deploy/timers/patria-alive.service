@@ -1,10 +1,10 @@
 [Unit]
-Description=Patria Learn: nightly backup
+Description=Patria Learn: sign of life
 After=docker.service network-online.target
-Requires=docker.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/patria-learn
-ExecStart=/bin/bash /opt/patria-learn/nightly.sh
+ExecStart=/bin/bash /opt/patria-learn/timers/alive.sh
+TimeoutStartSec=4min

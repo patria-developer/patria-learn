@@ -12,10 +12,10 @@
 - A Google key needs the owner's account. Without practice, nothing that needs a member could be built or tried before that.
 - A test can't sign in to Google, and can't ask Google for an unverified email, a changed name or a cancel. The practice server does all of these.
 
-**The price.** Practice checks no password: whoever can open its page can be anyone, an admin too. It is only in `compose.practice.yml`, which no server's setup includes. Don't share a copy that runs it, so not port 4100 or 4000, with people who shouldn't be able to write or unpublish there.
+**The price.** Practice checks no password: whoever can open its page can be anyone, an admin too. It is only in `deploy/practice/compose.practice.yml`, which no server's setup includes. Don't share a copy that runs it, so not port 4100 or 4000, with people who shouldn't be able to write or unpublish there.
 
 **Rules.**
 
-1. Never add `compose.practice.yml` to `serverStack` or to `deploy/release.sh`.
+1. Never add `compose.practice.yml` to `serverStack` or to `deploy/server/release.sh`.
 2. Practice follows the standard, not our code: discovery, PKCE, nonce, RS256. If it needs a shortcut to work, the site is wrong.
 3. Only a real Google key proves that Google behaves the same. [Going online](../going-online.md) says how to get one.

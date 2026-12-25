@@ -35,22 +35,22 @@ if (command === "setup") {
   if (changed) stop(`The server gets the files of the last commit, and these in deploy/ aren't committed:\n${changed}`);
   reach(server, { setUp: false });
   sendFiles(target, "HEAD");
-  ssh(server, `cd ${folder} && bash setup-server.sh`);
+  ssh(server, `cd ${folder} && bash server/setup-server.sh`);
   // A new connection, so the settings for signing in are proven and not only written.
   if (!ssh(server, "true", { mayFail: true }).ok) stop("The setup ran, but a new sign-in doesn't work. Use the console of your hosting company and remove /etc/ssh/sshd_config.d/00-patria.conf.");
   console.log("\nA new sign-in to the server works.");
 } else if (command === "status") {
-  there(["bash", "status.sh"]);
+  there(["bash", "server/status.sh"]);
 } else if (command === "nightly") {
-  there(["bash", "nightly.sh", ...args]);
+  there(["bash", "backup/nightly.sh", ...args]);
 } else if (command === "restore") {
   // restore.sh says itself what it doesn't know. As for a release: its output also goes to restore.log there,
   // and it finishes even when the connection drops.
-  there(["bash", "-c", `set -o pipefail; bash restore.sh ${args.map(quote).join(" ")} 2>&1 | tee -p -a restore.log`]);
+  there(["bash", "-c", `set -o pipefail; bash backup/restore.sh ${args.map(quote).join(" ")} 2>&1 | tee -p -a restore.log`]);
 } else if (command === "forget-member") {
   const [email, ...flags] = args;
   if (!email?.includes("@") || email.startsWith("-") || flags.some((flag) => flag !== "--yes")) stop(usage);
-  there(["bash", "ops.sh", "forget-member", email, ...flags]);
+  there(["bash", "server/ops.sh", "forget-member", email, ...flags]);
 } else {
   const [what = "app"] = args;
   if (["app", "nginx", "db", "storage"].includes(what)) there(["docker", "logs", "--tail", "200", `patria-learn-${what}-1`]);

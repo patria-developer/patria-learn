@@ -22,13 +22,13 @@ const keep = args.includes("--keep");
 
 /** One mistake per step, made in the copy. Each has to turn its step red, or the step proves nothing. */
 const plants: Record<string, [file: string, from: string, to: string]> = {
-  setup: ["deploy/setup-server.sh", "PasswordAuthentication no\n", "PasswordAuthentication yes\n"],
-  ports: ["deploy/setup-server.sh", "  ufw --force enable >/dev/null\n", "  true\n"],
-  release: ["deploy/release.sh", 'if [[ $current != "$wanted" ]]; then save previous "$current"; fi', "true"],
-  visit: ["deploy/nginx.server.conf", "ssl_verify_client on;", "ssl_verify_client optional;"],
-  alive: ["deploy/alive.sh", "((used < 90))", "((used < 101))"],
-  restart: ["deploy/setup-server.sh", "systemctl enable --now --quiet patria-alive.timer patria-nightly.timer", "systemctl start patria-alive.timer patria-nightly.timer"],
-  restore: ["deploy/restore.sh", 'have[key] != "pictures" && "deleted/"', '0 && "deleted/"'],
+  setup: ["deploy/server/setup-server.sh", "PasswordAuthentication no\n", "PasswordAuthentication yes\n"],
+  ports: ["deploy/server/setup-server.sh", "  ufw --force enable >/dev/null\n", "  true\n"],
+  release: ["deploy/server/release.sh", 'if [[ $current != "$wanted" ]]; then save previous "$current"; fi', "true"],
+  visit: ["deploy/server/nginx.server.conf", "ssl_verify_client on;", "ssl_verify_client optional;"],
+  alive: ["deploy/timers/alive.sh", "((used < 90))", "((used < 101))"],
+  restart: ["deploy/server/setup-server.sh", "systemctl enable --now --quiet patria-alive.timer patria-nightly.timer", "systemctl start patria-alive.timer patria-nightly.timer"],
+  restore: ["deploy/backup/restore.sh", 'have[key] != "pictures" && "deleted/"', '0 && "deleted/"'],
   logs: ["deploy/nginx.conf", "$status $body_bytes_sent $request_time", "$status $body_bytes_sent $request_time $http_x_forwarded_for"],
 };
 const planted = args.includes("--plant") ? (args[args.indexOf("--plant") + 1] ?? "") : "";
@@ -128,7 +128,7 @@ async function everything(machine: typeof first) {
   const pictures = await machine(
     `set -e
      version=$(cat state/patria-learn/current); setup=$(cat state/patria-learn/versions/$version)
-     APP_VERSION=$version SETTINGS_FILE=$PWD/server.env docker compose --progress quiet -p patria-learn --env-file server.env -f state/patria-learn/setups/$setup/compose.yml -f compose.backup.yml run --rm --no-deps -T rclone md5sum --download images: </dev/null | sort`,
+     APP_VERSION=$version SETTINGS_FILE=$PWD/server.env docker compose --progress quiet -p patria-learn --env-file server.env -f state/patria-learn/setups/$setup/compose.yml -f backup/compose.backup.yml run --rm --no-deps -T rclone md5sum --download images: </dev/null | sort`,
     { quiet: true },
   );
   if (rows.code || pictures.code) throw new Error(`Couldn't read the data:\n${rows.out.slice(-500)}\n${pictures.out.slice(-500)}`);
@@ -230,7 +230,7 @@ async function rehearse() {
     const killed = await guest(
       "machine",
       `for i in $(seq 1 600); do pgrep -f 'apt-get .*install .*docker-ce' >/dev/null && break; sleep 0.5; done
-       sleep 6; pkill -KILL -f 'bash setup-server.sh' && echo cut; pkill -KILL apt-get; pkill -KILL dpkg; true`,
+       sleep 6; pkill -KILL -f 'bash server/setup-server.sh' && echo cut; pkill -KILL apt-get; pkill -KILL dpkg; true`,
       { timeout: 400_000 },
     );
     const interrupted = await cut;
@@ -267,7 +267,7 @@ async function rehearse() {
     expect("a second release works", result.code === 0 && (await version()) === "71.2.0", result.out);
 
     await note("third");
-    const { result: dropped, did } = await droppedAt(first, "2. Back up", "^bash release.sh 71.3.0", (watch) => release("71.3.0", { watch }));
+    const { result: dropped, did } = await droppedAt(first, "2. Back up", "^bash server/release.sh 71.3.0", (watch) => release("71.3.0", { watch }));
     expect("the connection drops in the middle of the third", did && dropped.code !== 0 && !dropped.out.includes("Released 71.3.0"), dropped.out);
     await until("the server to finish on its own", 180, async () => (await first("flock --nonblock state/patria-learn/lock true && echo free")).out.includes("free"));
     result = await release("71.3.0");
@@ -329,7 +329,7 @@ async function rehearse() {
     await first("rm -f /var/tmp/filling");
     await sends("with room again, one", true);
     const wrong = await first(`cp -p server.env server.env.kept && sed -i 's|^ALIVE_URL=.*|ALIVE_URL=http://alerts.patria.test/ping/nobody|' server.env
-      bash alive.sh --first; mv server.env.kept server.env`);
+      bash timers/alive.sh --first; mv server.env.kept server.env`);
     expect("an address the service doesn't know is said out loud", wrong.out.includes("DOESN'T KNOW"), wrong.out);
   });
 
@@ -364,7 +364,7 @@ async function rehearse() {
     // Courses with every kind of awkward title, and one that shows the pictures.
     const sql = (text: string) => guest("machine", `${psql} --single-transaction <<'SQL'\n${text}\nSQL`, { mayFail: true });
     const made = await sql(readFileSync(join(root, "packages/web/sample-data.sql"), "utf8"));
-    const intro = await first("bash ops.sh sample </dev/null");
+    const intro = await first("bash server/ops.sh sample </dev/null");
     const filled = await sql(`
       UPDATE courses SET author_id = (SELECT id FROM members WHERE email = 'rina@practice.example'), author_name = 'Rina' WHERE id = (SELECT min(id) FROM courses);
       UPDATE courses SET title = '"><script>alert(1)</script> 🙂 مرحبا' WHERE id = (SELECT max(id) FROM courses);
@@ -409,7 +409,7 @@ async function rehearse() {
     // restore.log also holds the restore above, so what counts is one more finished one.
     const restores = async () => Number((await second("flock --nonblock state/patria-learn/lock true && grep -c 'Restored dumps/' restore.log")).out.trim() || "NaN");
     const restoredBefore = await restores();
-    const { result: over, did } = await droppedAt(second, "4. What is here now", "^bash restore.sh latest", (watch) =>
+    const { result: over, did } = await droppedAt(second, "4. What is here now", "^bash backup/restore.sh latest", (watch) =>
       pc(["bun", "run", "server", "restore", "latest", "--replace"], { timeout: 600_000, watch }),
     );
     expect("restore latest --replace loses its connection in the middle", did && over.code !== 0 && !over.out.includes("Restored dumps/"), over.out);

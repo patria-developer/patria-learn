@@ -1,5 +1,5 @@
 # What a server adds to compose.yml: the two ports the world reaches, and HTTPS. nginx stays the only way in.
-# deploy/release.sh takes this file in when SITE_ADDRESS starts with https://. Don't run it by hand.
+# deploy/server/release.sh takes this file in when SITE_ADDRESS starts with https://. Don't run it by hand.
 services:
   nginx:
     # Port 80 inside the container stays nginx.conf's, on WEB_ADDRESS: only the server itself reaches that.

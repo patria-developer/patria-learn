@@ -6,7 +6,7 @@ import { parseEnv } from "node:util";
 import { diagnose, placeFiles, quote, reachProblem, serverEnv, serverFiles, siteHost, type Answer, type Certificates } from "./online";
 import { root } from "./stack";
 
-/** Where the site's files lie on the server. The timers in deploy/ name it too. */
+/** Where the site's files lie on the server. The units in deploy/timers/ name it too. */
 export const folder = "/opt/patria-learn";
 
 export const onlineFile = join(root, "deploy/online.env");
@@ -137,7 +137,7 @@ export async function sendImage(server: string, version: string) {
  * connection drops: `tee -p` keeps reading when nobody listens any more.
  */
 export function releaseThere(server: string, wanted: string) {
-  const work = `set -o pipefail; bash release.sh ${quote(wanted)} 2>&1 | tee -p -a release.log`;
+  const work = `set -o pipefail; bash server/release.sh ${quote(wanted)} 2>&1 | tee -p -a release.log`;
   const { ok } = ssh(server, `cd ${folder} && bash -c ${quote(work)}`, { mayFail: true });
   if (!ok) stop("The release on the server didn't finish well. What it said is above. When the connection dropped, wait a minute and run the same command again.");
 }

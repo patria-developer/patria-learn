@@ -1,6 +1,6 @@
 # 15. Backups
 
-**Decision.** `deploy/nightly.sh` sends the database and the pictures to S3-compatible storage outside the server, and `deploy/restore.sh` brings them back. Both need only bash and Docker, run rclone in its own container, and take the same lock as a release.
+**Decision.** `deploy/backup/nightly.sh` sends the database and the pictures to S3-compatible storage outside the server, and `deploy/backup/restore.sh` brings them back. Both need only bash and Docker, run rclone in its own container, and take the same lock as a release.
 
 ## What a night does, in this order
 

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # What is set here is used by the scripts that read it.
-# What nightly.sh and restore.sh share. Read with `.`, after `cd` into this folder. Don't run it.
+# What nightly.sh and restore.sh share. Read with `.`, after `cd` into the folder above this one, where server.env lies. Don't run it.
 
 export LC_ALL=C
 umask 077
@@ -57,7 +57,7 @@ need_outside() {
 
 compose() {
   APP_VERSION=$version SETTINGS_FILE=$settings docker compose --progress quiet --project-name "$project" \
-    --env-file "$settings" --file "$setup_file" --file "$PWD/compose.backup.yml" "$@"
+    --env-file "$settings" --file "$setup_file" --file "$PWD/backup/compose.backup.yml" "$@"
 }
 # rclone in its own container. `images:` is the site's storage, `backup:` the one outside.
 remote() { compose run --rm --no-deps -T rclone "$@"; }

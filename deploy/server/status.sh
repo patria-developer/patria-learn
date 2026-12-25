@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How the server is doing, in one screen. From the PC: bun run server status
 set -uo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")" || exit
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit
 project=${PATRIA_PROJECT:-patria-learn}
 say() { printf '%s\n' "$*"; }
 
