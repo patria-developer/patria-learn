@@ -34,7 +34,7 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 | `deploy` | The Docker setup, and the scripts that release, back up and watch a server. [Its README](deploy/README.md) says what each file is for |
 | `docs` | All docs |
 | `e2e` | Tests that click through the real site |
-| `scripts` | The commands below |
+| `scripts` | The commands below. `scripts/tests` holds the long test runs |
 
 ## Commands
 

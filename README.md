@@ -1,0 +1,37 @@
+# Patria Learn
+
+A free course site for the Patria Developer community. A member writes a course, publishes it, and anyone can read it without an account.
+
+## Run it
+
+You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL).
+
+```
+bun install
+bun run up        # the whole site in Docker, at http://127.0.0.1:4100
+bun run sample    # puts made-up courses into an empty database
+```
+
+`bun run dev` gives the site with instant reload at http://127.0.0.1:4000. `bun run check` and `bun run test` are what Git runs before every commit. [AGENTS.md](AGENTS.md) lists every command.
+
+The site on your PC signs you in with made-up people instead of Google, and one of them is an admin. Keep its ports to yourself.
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| [packages/platform-kit](packages/platform-kit) | Everything visual: colors, fonts, parts, and a live preview of each at `/kit` |
+| [packages/web](packages/web) | The site: pages, data, sign-in |
+| [deploy](deploy/README.md) | The Docker setup, and the scripts that release the site, back it up and watch it |
+| [scripts](scripts) | The commands, and in `scripts/tests` the long test runs |
+| [e2e](e2e) | Tests that click through the real site |
+| [docs](docs) | What the product is, how it is built, and why |
+
+## Read next
+
+- [docs/product.md](docs/product.md): who it is for, and the name of each thing.
+- [docs/architecture.md](docs/architecture.md): data, permissions and page addresses.
+- [docs/design.md](docs/design.md): the kit, and how the site words things.
+- [docs/progress.md](docs/progress.md): what is built and what comes next.
+- [docs/going-online.md](docs/going-online.md): putting it on a server.
+- [AGENTS.md](AGENTS.md): the rules for changing this repository, for people and agents.
