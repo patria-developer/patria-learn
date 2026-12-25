@@ -25,9 +25,11 @@ test("the catalog opens with the newest course and a shelf for each topic, and a
   await expect(front.getByRole("heading", { level: 2 })).toHaveText("Intro to Git");
   await expect(front).toContainText(/5 lessons in 2 chapters[\s\S]*What Git is[\s\S]*Pull requests/);
   await expect(front.getByRole("link", { name: "Start reading" })).toHaveAttribute("href", new RegExp(`^/courses/${courseId("Intro to Git")}-intro-to-git/${lessonId("Intro to Git", "What Git is")}-what-git-is$`));
-  await expect(page.locator("section h2")).toHaveText(["Intro to Git", "Also new", "Frontend", "Backend", "Mobile", "Design", "English", "Bahasa Indonesia", "Other"]);
+  await expect(page.locator("section h2")).toHaveText(["Intro to Git", "Also new", "Frontend", "Backend", "Mobile", "Design", "English", "Bahasa Indonesia", "Other", "More courses"]);
   const shelf = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
   await expect(shelf("Frontend").locator("h3")).toHaveText(["Responsive layouts with CSS Grid", "React state, simply", "Keyboard friendly pages", "Semantic HTML"]);
+  // A course of a hidden topic stands on a last shelf of its own.
+  await expect(shelf("More courses").locator("h3")).toHaveText(["Reading a spreadsheet"]);
   // Four at most, and the rest behind "All N".
   await expect(shelf("Other").locator("article")).toHaveCount(4);
   await shelf("Other").getByRole("link", { name: "All 13" }).click();
@@ -394,8 +396,8 @@ test("everything can be read without JavaScript", async ({ browser, baseURL }) =
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Newest course" })).toBeVisible();
-  // The shelves of the sample courses, four at most of each.
-  await expect(cards(page)).toHaveCount(20);
+  // The shelves of the sample courses, four at most of each, and the one course of a hidden topic.
+  await expect(cards(page)).toHaveCount(21);
   await page.goto("/?sort=title");
   await expect(cards(page)).toHaveCount(12);
   await page.getByRole("link", { name: "Page 2" }).click();
