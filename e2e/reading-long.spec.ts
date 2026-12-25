@@ -53,12 +53,12 @@ test("on a phone the row of topics follows the chosen one, also with Back", asyn
   const topics = page.getByRole("navigation", { name: "Topics" });
   for (const name of ["Design", "Other"]) {
     await topics.getByRole("link", { name }).click();
-    await expect(current(topics)).toHaveText(name);
+    await expect(current(topics)).toHaveText(new RegExp(`^${name}\\d*$`));
     await expect.poll(() => seen(current(topics)), { message: name }).toBe(true);
   }
   for (const name of ["Design", "All topics"]) {
     await page.goBack();
-    await expect(current(topics)).toHaveText(name);
+    await expect(current(topics)).toHaveText(new RegExp(`^${name}\\d*$`));
     await expect.poll(() => seen(current(topics)), { message: name }).toBe(true);
   }
 });
@@ -121,18 +121,21 @@ test("a card keeps its shape, however long its texts are", async ({ page }) => {
   await page.goto("/kit");
   const card = page.locator("#course-card .light article").nth(1);
   const lines = (text: Locator) => text.evaluate((element) => Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)));
-  /** Of the last line only the name gives way. */
+  /** The author's name gives way: one line, cut off, and nothing beside it does. */
   const onlyTheName = async (card: Locator) => {
-    const line = card.locator("span:has(> bdi)");
-    expect(await lines(line)).toBe(1);
-    expect(await line.evaluate((element) => element.querySelector("bdi")!.scrollWidth > element.querySelector("bdi")!.clientWidth && element.scrollWidth <= element.clientWidth)).toBe(true);
+    const name = card.locator("bdi").filter({ hasText: "Raden" });
+    expect(await lines(name)).toBe(1);
+    expect(await name.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    const count = card.getByText(/^\d+ lessons?$/);
+    await expect(count).toBeVisible();
+    expect(await count.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   };
   expect(await lines(card.getByRole("heading"))).toBe(2);
   // Cut off for the eye only: a screen reader still gets all of it.
   await expect(card.getByRole("link", { name: /^Working with other people on GitHub .*unbreakable/ })).toBeVisible();
   const level = card.getByText("Intermediate");
   expect(await inOneRow(card.getByText("Communication for teams"), level)).toBe(true);
-  expect(await level.evaluate((element) => element.getBoundingClientRect().right < element.closest("article")!.getBoundingClientRect().right)).toBe(true);
+  expect(await level.evaluate((element) => element.getBoundingClientRect().right <= element.closest("article")!.getBoundingClientRect().right)).toBe(true);
   await onlyTheName(card);
 
   // The longest course in the catalog, on the narrowest phone.
@@ -140,7 +143,7 @@ test("a card keeps its shape, however long its texts are", async ({ page }) => {
   await page.goto("/?q=pneumono");
   const real = page.locator("article");
   expect(await lines(real.getByRole("heading"))).toBe(2);
-  await expect(real.locator("span:has(> bdi)")).toHaveText(/, 100 lessons$/);
+  await expect(real.getByText("100 lessons")).toBeVisible();
   await onlyTheName(real);
 });
 

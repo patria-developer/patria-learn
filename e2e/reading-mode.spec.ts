@@ -22,7 +22,7 @@ test("a first visit is light, and a choice stays: on the next page, after a relo
   await shows(page, "dark");
   await expect(button(page, "light")).toBeFocused();
 
-  await page.locator("article a").first().click();
+  await page.locator("article:visible h3 a").first().click();
   await expect(page.locator('[data-page="course"]')).toBeVisible();
   await shows(page, "dark");
   await page.reload();
@@ -72,7 +72,7 @@ test("in a browser that keeps nothing for the site, the button still works", asy
   await shows(page, "light");
   await button(page, "dark").click();
   await shows(page, "dark");
-  await page.locator("article a").first().click();
+  await page.locator("article:visible h3 a").first().click();
   await expect(page.locator('[data-page="course"]')).toBeVisible();
   await shows(page, "dark");
   expect(errors).toEqual([]);

@@ -113,7 +113,7 @@ test("a course an admin unpublishes is gone for readers at once, and its author 
   expect((await reader.goto(address))?.status()).toBe(404);
   await expect(reader.getByRole("heading", { name: "This page doesn't exist" })).toBeVisible();
   await reader.goto("/?q=grid+rina");
-  await expect(reader.getByRole("heading", { name: "Nothing matches “grid rina”" })).toBeVisible();
+  await expect(reader.getByRole("heading", { name: "No course or lesson matches “grid rina”." })).toBeVisible();
   await reader.goto("/");
   await expect(reader.getByRole("link", { name: course })).toHaveCount(0);
 

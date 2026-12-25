@@ -7,15 +7,15 @@ export type { Gap };
 export type PageProps = {
   /** Written to data-page. The release check looks for it, so give it only once the data has loaded. */
   name?: string;
-  /** Narrow for reading and forms, medium for a page in two columns, wide for a grid of cards. */
-  width?: "wide" | "medium" | "narrow";
+  /** Narrow for reading and forms, medium for a page in two columns, wide for a grid of cards, full for the catalog. */
+  width?: "full" | "wide" | "medium" | "narrow";
   gap?: Gap;
   /** For a preview shown inside another page: draws a div, because a document has one main. */
   embedded?: boolean;
   children: ReactNode;
 };
 
-const widths = { wide: "max-w-[112rem]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]" };
+const widths = { full: "px-[clamp(1rem,2.5vw,3rem)] pt-1 pb-12 sm:px-[clamp(1rem,2.5vw,3rem)] sm:pt-1 sm:pb-12", wide: "max-w-[112rem]", medium: "max-w-[72rem]", narrow: "max-w-[47.5rem]" };
 
 export function Page({ name, width = "wide", gap = "lg", embedded, children }: PageProps) {
   const Tag = embedded ? "div" : "main";

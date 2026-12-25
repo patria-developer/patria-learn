@@ -42,9 +42,10 @@ for (const [name, path] of pages) {
 
 test("with larger letters, the boxes around text grow too", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  // A list of courses: a shelf doesn't say the topic on its cards again.
+  await page.goto("/?sort=title");
   // The topic isn't cut off, though the level next to it is as long.
-  const topics = await page.locator("article, li").locator("span").filter({ hasText: /^(Frontend|Backend|Mobile|Design|English|Other)$/ }).evaluateAll((all) => all.map((one) => [one.scrollWidth, one.clientWidth]));
+  const topics = await page.locator("article bdi").filter({ hasText: /^(Frontend|Backend|Mobile|Design|English|Other)$/ }).evaluateAll((all) => all.map((one) => [one.scrollWidth, one.clientWidth]));
   expect(topics.length).toBeGreaterThan(3);
   for (const [words, box] of topics) expect(words).toBeLessThanOrEqual(box!);
   // A chapter's title is more than a column of a few letters.

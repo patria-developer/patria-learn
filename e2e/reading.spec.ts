@@ -5,7 +5,8 @@ import { courseId, isSound, lessonId, topicId, watchErrors } from "./helpers";
 test.describe.configure({ mode: "parallel" });
 const errors = watchErrors();
 
-const cards = (page: Page) => page.locator("article h2");
+/** The titles of the cards and rows that can be seen. A screen narrower than 100rem has no "Also new" beside the front table. */
+const cards = (page: Page) => page.locator("article:visible h3");
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const topic = (page: Page, name: string) => page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
 const search = async (page: Page, words: string) => {
@@ -18,10 +19,27 @@ const asks = (page: Page, query: Record<string, string>) => expect.poll(() => Ob
 const coursePage = (title: string) => `/courses/${courseId(title)}`;
 const lessonPage = (course: string, lesson: string) => `/courses/${courseId(course)}/${lessonId(course, lesson)}`;
 
-test("the catalog has three pages, the newest course first", async ({ page }) => {
+test("the catalog opens with the newest course and a shelf for each topic, and a page number shows the whole list", async ({ page }) => {
   await page.goto("/");
-  const first = (await cards(page).allTextContents()).filter((title) => title !== "Intro to Git");
-  expect(first.slice(0, 5)).toEqual(["Responsive layouts with CSS Grid", "Figma auto layout", "REST APIs with Express", "Design tokens in practice", "React state, simply"]);
+  const front = page.getByRole("region", { name: "Newest course" });
+  await expect(front.getByRole("heading", { level: 2 })).toHaveText("Intro to Git");
+  await expect(front).toContainText(/5 lessons in 2 chapters[\s\S]*What Git is[\s\S]*Pull requests/);
+  await expect(front.getByRole("link", { name: "Start reading" })).toHaveAttribute("href", new RegExp(`^/courses/${courseId("Intro to Git")}-intro-to-git/${lessonId("Intro to Git", "What Git is")}-what-git-is$`));
+  await expect(page.locator("section h2")).toHaveText(["Intro to Git", "Also new", "Frontend", "Backend", "Mobile", "Design", "English", "Bahasa Indonesia", "Other"]);
+  const shelf = (name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name, exact: true }) });
+  await expect(shelf("Frontend").locator("h3")).toHaveText(["Responsive layouts with CSS Grid", "React state, simply", "Keyboard friendly pages", "Semantic HTML"]);
+  // Four at most, and the rest behind "All N".
+  await expect(shelf("Other").locator("article")).toHaveCount(4);
+  await shelf("Other").getByRole("link", { name: "All 13" }).click();
+  await asks(page, { topic: String(topicId("Other")) });
+  await page.goto("/");
+  await expect(shelf("Mobile")).toContainText("Nobody has written a Mobile course yet.");
+  await expect(shelf("Mobile").getByRole("link", { name: "Write the first one" })).toHaveAttribute("href", "/my-courses/new");
+  await page.setViewportSize({ width: 2048, height: 900 });
+  await expect(page.getByRole("region", { name: "Also new" }).getByRole("heading", { level: 3 })).toHaveText(["Responsive layouts with CSS Grid", "Figma auto layout", "REST APIs with Express"]);
+
+  await page.goto("/?page=2");
+  await expect(cards(page)).toHaveCount(12);
   await page.getByRole("link", { name: "Page 3" }).click();
   await asks(page, { page: "3" });
   await expect(cards(page)).toHaveCount(6);
@@ -44,8 +62,8 @@ test("a course is found with a topic, a search and the pages", async ({ page }) 
   // Another topic keeps the words.
   await topic(page, "Backend").click();
   await asks(page, { topic: String(topicId("Backend")), q: "rina" });
-  await expect(heading(page, "No Backend courses match “rina”")).toBeVisible();
-  await page.getByRole("link", { name: "Search all courses" }).click();
+  await expect(heading(page, "No course or lesson matches “rina” here.")).toBeVisible();
+  await page.getByRole("link", { name: "Search all topics: 3 courses" }).click();
   await asks(page, { q: "rina" });
   await expect(page.getByRole("searchbox")).toHaveValue("rina");
   // So do the pages.
@@ -118,25 +136,25 @@ test("Back shows the words that were searched for then", async ({ page }) => {
 test("a topic without courses and a search without results say so and lead back", async ({ page }) => {
   await page.goto("/");
   await topic(page, "Mobile").click();
-  await expect(heading(page, "No Mobile courses yet")).toBeVisible();
-  await expect(page.locator('[data-page="catalog"]')).toContainText("They show up here once a member publishes one.");
+  await expect(heading(page, "Nobody has written a Mobile course yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Write the first one" })).toHaveAttribute("href", "/my-courses/new");
   await isSound(page, errors);
   await page.getByRole("link", { name: "Show all courses" }).click();
-  await expect(cards(page)).toHaveCount(12);
+  await expect(page.getByRole("region", { name: "Newest course" })).toBeVisible();
   await search(page, "xyzzy");
-  await expect(heading(page, "Nothing matches “xyzzy”")).toBeVisible();
-  await expect(page.locator('[data-page="catalog"]')).toContainText("Try a shorter or a different word.");
+  await expect(heading(page, "No course or lesson matches “xyzzy”.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Search all topics/ })).toHaveCount(0);
   await isSound(page, errors);
   await page.getByRole("link", { name: "Clear search" }).click();
   await asks(page, {});
-  await expect(cards(page)).toHaveCount(12);
+  await expect(page.getByRole("region", { name: "Newest course" })).toBeVisible();
 });
 
 test("no search shows a draft or an unpublished course", async ({ page }) => {
   await page.goto("/?q=git");
   await expect(cards(page)).toHaveText(["Intro to Git"]);
-  await expect(page.getByText("1 course", { exact: true })).toBeVisible();
-  await expect(page.locator("article")).toContainText(/Backend\s*Beginner[\s\S]*Patria Developer, 5 lessons/);
+  await expect(heading(page, "1 course for “git”")).toBeVisible();
+  await expect(page.locator("article")).toContainText(/Patria Developer[\s\S]*Backend, Beginner[\s\S]*5 lessons/);
   await page.goto("/?q=about+git");
   await expect(cards(page)).toHaveCount(0);
   // The level on a card is searched too.
@@ -152,7 +170,12 @@ test("odd values in the catalog's address never break it", async ({ page, reques
     expect((await request.get(`/?topic=${value}`)).status(), `topic=${value}`).toBe(404);
   }
   expect((await request.get(`/?topic=${frontend}&topic=abc`)).status()).toBe(200);
-  for (const [value, shown] of [["0", 1], ["-1", 1], ["1.5", 1], ["abc", 1], ["1e9", 3], ["99", 3], ["2&page=3", 2]] as const) {
+  // What is no page number is the front of the catalog.
+  for (const value of ["0", "-1", "1.5", "abc", "1"]) {
+    await page.goto(`/?page=${value}`);
+    await expect(page.getByRole("region", { name: "Newest course" }), `page=${value}`).toBeVisible();
+  }
+  for (const [value, shown] of [["1e9", 3], ["99", 3], ["2&page=3", 2]] as const) {
     await page.goto(`/?page=${value}`);
     await expect(page.locator('nav[aria-label="Pages"] [aria-current="page"]'), `page=${value}`).toHaveText(String(shown));
   }
@@ -365,6 +388,10 @@ test("nothing is wider than the narrowest phone", async ({ page }) => {
 test("everything can be read without JavaScript", async ({ browser, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
   await page.goto("/");
+  await expect(page.getByRole("region", { name: "Newest course" })).toBeVisible();
+  // The shelves of the sample courses, four at most of each.
+  await expect(cards(page)).toHaveCount(20);
+  await page.goto("/?sort=title");
   await expect(cards(page)).toHaveCount(12);
   await page.getByRole("link", { name: "Page 2" }).click();
   await expect(cards(page)).toHaveCount(12);

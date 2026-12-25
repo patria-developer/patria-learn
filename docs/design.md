@@ -16,13 +16,15 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 
 | You want to show | Use |
 |---|---|
-| A page with its title | `Page` with `PageHeader`. `narrow` for reading and forms, `medium` for two columns, `wide` for a grid of cards |
+| A page with its title | `Page` with `PageHeader`. `narrow` for reading and forms, `medium` for two columns, `wide` for a grid of cards, `full` for the catalog, from edge to edge |
 | Two columns that go below each other on a phone | `Split`, in a `medium` page |
 | Things below or next to each other | `Stack`, `Row` |
-| A list of courses | `CourseGrid` with `CourseCard` |
+| A list of courses | `CourseGrid` with `CourseCard`. A card is a row when a `ViewSwitch` before it in the page says so |
+| The newest courses of each topic | `Shelves` with a `Shelf` for each, and an `Invite` on an empty one |
+| The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
 | The top of a course page | `CourseHeader`, instead of a `PageHeader` |
-| A way to narrow that list | `FilterLayout` with a `FilterList` for each filter. They stand beside the page. Where there is no room, `QuickFilter`s in a `FilterRows` take their place, each one row to swipe on a phone. Then `SearchBox` and `Pagination` |
-| An order, or a filter with a few choices | `QuickFilter` |
+| A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
+| A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, then `PageHeader` (with an `eyebrow` for "lesson 2 of 4"), `LessonBody` and `LessonNav`. The list stays in view, scrolls by itself and opens at the current lesson. |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
@@ -34,7 +36,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Something is loading | `Skeleton` |
 | "Are you sure?" | `ConfirmDialog` |
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
-| A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` and `FilterLayout` have their own, to get past the list beside the page |
+| A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which |
 | Picking a course's cover | `CoverPicker` |
@@ -45,7 +47,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 
 Members write titles of up to 120 letters, and a course can have 100 lessons. So:
 
-- **On a card, texts are cut off with "…":** the title after two lines, the description after three, and the topic and the author's name after one. The level and the number of lessons always show. The course's own page shows the title, the description and the author's name in full.
+- **On a card, texts are cut off with "…":** the title and the description after two lines, and the topic and the author's name after one. The level and the number of lessons always show. The course's own page shows the title, the description and the author's name in full. On the front table the title and the description stop after three lines.
 - **Letters are never cut.** A box that hides what doesn't fit needs room for the tail of a "g" and the accent of an "É". The site tests measure this on every page (`cutLetters`).
 - **A list that can grow scrolls in a box of its own,** and opens at the current item. Put it in `ScrollToCurrent` (`lib/scroll-to-current.tsx`), and mark the current link with `aria-current="page"`.
 - **A list that can get many pages has pages:** 20 courses at a time in each list on the admin page.
@@ -118,7 +120,7 @@ These wait until a feature needs them: checkbox, switch, tabs, tooltip, sidebar 
 
 ## The shape
 
-- **The leaf corner** (three round corners, one sharp) comes from the logo. It marks the one main thing: the primary button, a course card, the current lesson, a callout. Everything else has plain round corners.
+- **The leaf corner** (three round corners, one sharp) comes from the logo. It marks the one main thing: the primary button, the front table, a default cover, the chosen topic, the current lesson, a callout. Everything else has plain round corners.
 - **One primary button per screen.** The others are outline or ghost.
 - **Color never carries meaning alone.** A status has a word next to it.
 

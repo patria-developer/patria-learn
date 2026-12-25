@@ -28,8 +28,13 @@ import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
 import { Field } from "#parts/field";
-import { FilterLayout, FilterRows } from "#parts/filter-layout";
-import { FilterList } from "#parts/filter-list";
+import { FilterBar } from "#parts/filter-bar";
+import { FrontTable } from "#parts/front-table";
+import { ReadButton, ReadingBlock } from "#parts/last-read";
+import { PickMenu } from "#parts/pick-menu";
+import { HiddenTitle, NothingFound, ResultsHeader } from "#parts/results";
+import { Invite, Shelf, Shelves } from "#parts/shelf";
+import { ViewSwitch } from "#parts/view-switch";
 import { GoogleButton } from "#parts/google-button";
 import { Heading } from "#parts/heading";
 import { Emphasis, LineBreak, Strong } from "#parts/inline-text";
@@ -84,6 +89,7 @@ const topicOptions = [
 ];
 
 const topicChoices = ["All", "Frontend", "Backend", "Mobile", "UI/UX", "English for work", LONG].map((label, index) => ({ label, href: `#topic-${index}`, count: index ? index * 7 : 147, current: index === 0 }));
+const levelChoices = ["All levels", "Beginner", "Intermediate", "Advanced"].map((label, index) => ({ label, href: `#level-${index}`, count: 12 - index * 3, current: index === 0 }));
 const manyChoices = Array.from({ length: 40 }, (_, index) => ({ label: index === 29 ? "Communication for teams far from home" : `Topic ${index + 1}`, href: `#many-${index}`, current: index === 29 }));
 
 const levels = [
@@ -115,6 +121,25 @@ const chapters = [
 function useNamed() {
   const mode = useForcedMode();
   return (name: string) => (mode ? `${name}, ${mode} preview` : name);
+}
+
+function FrontTablePreview() {
+  const named = useNamed();
+  return (
+    <FrontTable
+      labels={{ newest: named("Newest course"), alsoNew: named("Also new") }}
+      course={{
+        id: 1,
+        ...intro,
+        level: "Beginner",
+        chapters: [
+          { id: 1, title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: "Your first commit", href: HERE }] },
+          { id: 2, title: "Working with others", lessons: [{ id: 3, title: LONG, href: HERE }] },
+        ],
+      }}
+      alsoNew={[{ id: 2, title: LONG, href: HERE, level: "Intermediate", author: { name: "Bayu", href: HERE }, lessonCount: 1, cover: "sky" }]}
+    />
+  );
 }
 
 const intro = {
@@ -270,32 +295,77 @@ export const previews: Record<string, ComponentType> = {
 
   "cover-picker": () => <PickACover />,
 
-  "filter-layout": () => {
+  "filter-bar": () => {
     const named = useNamed();
     return (
-      <FilterLayout
-        label={named("Filters")}
-        filters={
-          <>
-            <FilterList label={named("Topics beside the page")} choices={manyChoices} />
-            <FilterList label={named("Levels beside the page")} choices={topicChoices.slice(0, 4)} />
-          </>
-        }
-      >
-        <Page embedded>
-          <FilterRows>
-            <QuickFilter label={named("Topics above the page")} choices={manyChoices} />
-          </FilterRows>
-          <Text>On a wide screen the filters stand at the left. On a smaller one they are rows above the list. A long filter scrolls by itself, so the others stay in view.</Text>
-        </Page>
-      </FilterLayout>
+      <Page embedded width="full">
+        <FilterBar
+          topics={<QuickFilter label={named("Topics above the list")} choices={topicChoices} />}
+          picks={<PickMenu label={named("Level")} listLabel={named("Levels")} choices={levelChoices} />}
+        />
+      </Page>
     );
   },
 
-  "filter-list": () => {
+  "pick-menu": () => {
     const named = useNamed();
-    return <FilterList label={named("Topics in a list")} choices={topicChoices} />;
+    return (
+      <Row>
+        <PickMenu label={named("Level")} listLabel={named("Levels")} choices={levelChoices} />
+        <Text size="sm" tone="muted">
+          A list of links that looks like a select.
+        </Text>
+      </Row>
+    );
   },
+
+  "view-switch": () => (
+    // The attribute keeps the choice to this box. On a page without it, the whole page follows.
+    <div data-views="" className="flex flex-col gap-3">
+      <ViewSwitch />
+      <Text size="sm" tone="muted">
+        Covers or rows for every card and shelf of the page, remembered in this browser. A phone always gets rows, and has no button.
+      </Text>
+      <CourseGrid>
+        <CourseCard {...intro} />
+      </CourseGrid>
+    </div>
+  ),
+
+  results: () => (
+    <Stack>
+      <HiddenTitle title="Catalog" />
+      <ResultsHeader title="2 courses for “git”" back={{ label: "Show all courses", href: HERE }} />
+      <ResultsHeader title="Raden Mas Bagaskara Wicaksono Adiningrat" member={{ line: "3 courses in Frontend and Design" }} back={{ label: "Show all courses", href: HERE }} />
+      <NothingFound message="No course or lesson matches “zzzz”." actions={<ButtonLink href={HERE}>Clear search</ButtonLink>} />
+    </Stack>
+  ),
+
+  shelf: () => (
+    <Shelves>
+      <Shelf title="Frontend" count="6 courses" all={{ label: "All 6", href: HERE }} cards={2}>
+        <CourseGrid>
+          <CourseCard {...intro} topicSaid />
+          <CourseCard title="Design tokens in practice" href={HERE} level="Advanced" cover="close" topicSaid />
+        </CourseGrid>
+      </Shelf>
+      <Shelf title="Mobile" cards={1}>
+        <Invite message="Nobody has written a Mobile course yet." action={{ label: "Write the first one", href: HERE }} />
+      </Shelf>
+    </Shelves>
+  ),
+
+  "front-table": FrontTablePreview,
+
+  "last-read": () => (
+    <Stack>
+      <ReadButton course={1} href={HERE} />
+      <ReadingBlock course={1} />
+      <Text size="sm" tone="muted">
+        “Start reading” until this browser remembers a lesson. The block stays away until it remembers one of another course.
+      </Text>
+    </Stack>
+  ),
 
   form: () => (
     <Form onSubmit={() => undefined}>
@@ -490,6 +560,8 @@ export const previews: Record<string, ComponentType> = {
       <CourseCard {...intro} headingLevel={3} />
       <CourseCard title={LONG} href={HERE} description="A long title and a long description still keep the card tidy. The description stops after three lines, however much the author writes about branches, pull requests, reviews and merging." topic="Communication for teams far from home" level="Intermediate" status="Draft" author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" headingLevel={3} />
       <CourseCard title="Figma for developers" href={HERE} status="Unpublished" cover="sky" headingLevel={3} />
+      <CourseCard {...intro} author={{ name: "Dimas Saputra", href: HERE }} seed={1} match={{ number: 2, title: "Your first commit", href: HERE, words: ["commit"] }} />
+      <CourseCard title="A course with a picture of its own" href={HERE} level="Beginner" lessonCount={3} picture={{ src: PICTURE, across: 50, down: 30, zoom: 1.4 }} />
     </Stack>
   ),
 

@@ -4,13 +4,16 @@ export type AvatarProps = {
   name: string;
   /** Picture address. Without one, the initials are shown. */
   src?: string;
-  size?: "sm" | "md" | "lg";
+  /** "xl" is a leaf, for the top of a member's courses. */
+  size?: "sm" | "md" | "lg" | "xl";
+  /** "white" for a brand shape. */
+  tone?: "tint" | "white";
   /** Set when the name is written right next to it, so it isn't read twice. */
   decorative?: boolean;
 };
 
-const sizes = { sm: "size-[1.875rem] text-meta", md: "size-[2.375rem] text-meta", lg: "size-[3.25rem] text-card-title" };
-const tones = ["bg-primary text-primary-foreground", "bg-accent text-accent-foreground", "bg-secondary text-secondary-foreground"];
+const sizes = { sm: "size-7 text-meta", md: "size-[2.375rem] text-meta", lg: "size-[3.25rem] text-card-title", xl: "size-14 rounded-leaf! text-card-title" };
+const tones = { tint: "border-2 border-card bg-accent text-accent-foreground", white: "bg-brand-white text-brand-ink" };
 
 /** "RP" for "Rina Putri (she/her)": what is in brackets isn't the name, and a sign isn't a letter. */
 const initials = (name: string) => {
@@ -23,14 +26,13 @@ const initials = (name: string) => {
   return [all[0], all.length > 1 ? all.at(-1) : ""].join("").toUpperCase();
 };
 
-export function Avatar({ name, src, size = "md", decorative }: AvatarProps) {
-  const tone = tones[[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % tones.length];
+export function Avatar({ name, src, size = "md", tone = "tint", decorative }: AvatarProps) {
   return (
     <span
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : name}
       aria-hidden={decorative || undefined}
-      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-card font-bold leading-none", sizes[size], tone)}
+      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-extrabold leading-none", sizes[size], tones[tone])}
     >
       {src ? (
         <img src={src} alt="" className="size-full object-cover" />

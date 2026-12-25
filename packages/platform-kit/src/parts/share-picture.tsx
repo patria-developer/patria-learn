@@ -15,8 +15,8 @@ export type SharePictureProps = {
 export function SharePicture({ siteName, line, cover }: SharePictureProps) {
   return (
     <div data-share={cover ?? "indigo"} className="flex h-[630px] w-[1200px] shrink-0 flex-col overflow-hidden bg-background text-foreground">
-      {/* The cover is 132px high. Enlarged 3.2 times it fills what the name leaves. */}
-      <div className="w-[375px] [zoom:3.2]">
+      {/* The top 132px of the cover, which hold its shapes. Enlarged 3.2 times they fill what the name leaves. */}
+      <div className="h-[132px] w-[375px] overflow-hidden [zoom:3.2]">
         <CourseCover kind={cover} />
       </div>
       <div className="flex min-h-0 flex-1 items-center justify-between gap-8 px-16">

@@ -359,8 +359,8 @@ UPDATE lessons SET body = $j${"type":"doc","content":[{"type":"paragraph","conte
 UPDATE lessons SET body = 'null' WHERE title = 'Nothing at all';
 
 -- Members, who can sign in with the practice server (deploy/practice/sign-in.mjs): an account's `account_id` is
--- "practice-" and the person's id there. Someone who signed in already keeps their member. The courses above that have
--- no member can't be edited by anyone.
+-- "practice-" and the person's id there. Someone who signed in already keeps their member. The other authors below
+-- have a member too, so their name leads to their courses, but no account: nobody can sign in as them.
 CREATE FUNCTION pg_temp.member(_person text, _name text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE found text;
 BEGIN
@@ -409,6 +409,14 @@ WHERE title IN ('Easing', 'The last word') AND chapter_id IN
 UPDATE courses SET created_at = published_at, updated_at = published_at WHERE published_at IS NOT NULL;
 UPDATE courses SET author_id = pg_temp.member('rina', 'Rina') WHERE author_name = 'Rina';
 UPDATE courses SET author_id = pg_temp.member('dimas', 'Dimas') WHERE author_name = 'Dimas';
+
+CREATE TEMPORARY TABLE sample_authors (person text, name text) ON COMMIT DROP;
+INSERT INTO sample_authors VALUES
+  ('sekar', 'Sekar'), ('bayu', 'Bayu'), ('nadia', 'Nadia'), ('yoga', 'Yoga'), ('maya', 'Maya'), ('dewi', 'Dewi'), ('putri', 'Putri'),
+  ('haryo', 'A member with a rather long name, Raden Mas Haryo Kusumaningrat'), ('sato', '佐藤'), ('obrien', 'O''Brien <i>');
+INSERT INTO members (id, name, email, email_verified) SELECT 'sample-' || person, name, person || '@example.com', true FROM sample_authors ON CONFLICT DO NOTHING;
+UPDATE courses SET author_id = members.id FROM sample_authors JOIN members ON members.email = sample_authors.person || '@example.com'
+  WHERE courses.author_name = sample_authors.name AND courses.author_id IS NULL;
 
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';

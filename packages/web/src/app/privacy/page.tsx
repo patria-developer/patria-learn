@@ -50,6 +50,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "Anyone can read a published course, with your name on it.",
+            "Your name on a published course leads to a list of your published courses. Its address holds the number the site gave your account, made of random letters, not your email address.",
             "A draft or an unpublished course can be read only by you, not by other members or by admins.",
             "An admin can take a published course off the catalog, and later allow you to publish it again. Admins see its title and your name in a list.",
             "We store a new copy of each picture you add, without the place or the camera a photo remembers. Readers can see it while a published course of yours shows it. Otherwise only you can.",
@@ -64,6 +65,7 @@ export default async function PrivacyPage() {
             "While you sign in, a cookie lives for a few minutes. After that, one keeps you signed in for 30 days, or until you sign out.",
             "While you write, text that isn't saved yet is also kept in that browser tab. Signing out or closing the tab clears it.",
             "When you switch between light and dark, your browser remembers which one you chose. It isn't sent to us.",
+            "The catalog remembers whether you chose covers or a list. Your browser also remembers the last lesson you opened, so the catalog can offer to go on there. Neither is sent to us.",
           ]}
         />
       </Section>

@@ -7,8 +7,20 @@ const errors = watchErrors();
 
 const choices = (page: Page, filter: "Topics" | "Levels" | "Order") => page.getByRole("navigation", { name: filter }).getByRole("link");
 const choice = (page: Page, filter: "Topics" | "Levels" | "Order", name: string) => choices(page, filter).filter({ hasText: new RegExp(`^${name}\\s*\\d*$`) });
-const chosen = (page: Page) => page.locator("nav:visible a[aria-current=page]").allTextContents().then((all) => all.map((text) => text.replace(/\d+$/, "")));
-const titles = (page: Page) => page.locator("article h2").allTextContents();
+/** Level and order are lists that open: a press on what looks like a select, then on the choice. */
+const opener = (page: Page, filter: "Levels" | "Order") => page.locator("details").filter({ has: page.locator(`nav[aria-label="${filter}"]`) }).locator("summary");
+const pick = async (page: Page, filter: "Levels" | "Order", name: string) => {
+  await opener(page, filter).click();
+  await choice(page, filter, name).click();
+};
+/** Also the choices in a closed list. */
+const chosen = (page: Page) =>
+  page
+    .locator('nav[aria-label="Topics"] a[aria-current=page], nav[aria-label="Levels"] a[aria-current=page], nav[aria-label="Order"] a[aria-current=page]')
+    .allTextContents()
+    .then((all) => all.map((text) => text.replace(/\d+$/, "")));
+const titles = (page: Page) => page.locator("article:visible h3").allTextContents();
+const all = (page: Page, filter: "Topics" | "Levels") => page.locator(`nav[aria-label="${filter}"] a`).all();
 const asks = (page: Page, query: Record<string, string>) => expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(query);
 
 test("each choice says how many courses it shows", async ({ page }) => {
@@ -16,18 +28,25 @@ test("each choice says how many courses it shows", async ({ page }) => {
   test.slow();
   for (const start of ["/", "/?q=git", "/?level=beginner", `/?topic=${topicId("Backend")}`]) {
     await page.goto(start);
-    const all = [...(await choices(page, "Topics").all()), ...(await choices(page, "Levels").all())];
-    const said = await Promise.all(all.map(async (link) => ({ href: (await link.getAttribute("href"))!, count: Number(/\d+$/.exec((await link.textContent())!)![0]) })));
+    const links = [...(await all(page, "Topics")), ...(await all(page, "Levels"))];
+    const said = await Promise.all(links.map(async (link) => ({ href: (await link.getAttribute("href"))!, count: Number(/\d+$/.exec((await link.textContent())!)![0]) })));
     expect(said.length).toBe(8 + 4);
     for (const { href, count } of said) {
-      const answer = await (await page.request.get(href)).text();
-      const shown = count ? `>${count} ${count === 1 ? "course" : "courses"}</p>` : /No (?:\w+ )+courses (?:yet|match)|Nothing matches/;
-      expect(answer.replaceAll("<!-- -->", ""), `${start} then ${href} says ${count}`)[typeof shown === "string" ? "toContain" : "toMatch"](shown as string);
+      const answer = (await (await page.request.get(href)).text()).replaceAll("<!-- -->", "");
+      // With nothing asked there are shelves, and the number stands behind "All topics". Otherwise the list's heading says it.
+      const courses = count === 1 ? "course" : "courses";
+      const shown =
+        href === "/"
+          ? new RegExp(`All topics<span[^>]*>${count}</span>`)
+          : count
+            ? new RegExp(`>${count} (?:\\w+ )?${courses}(?: in [^<]+?)?(?: for “[^<]*”)?</h2>`)
+            : /No course or lesson matches|No [^<]*courses yet\.|Nobody has written a/;
+      expect(answer, `${start} then ${href} says ${count}`).toMatch(shown);
     }
   }
 });
 
-test("a topic, a level, an order and a search go together, and one link clears them", async ({ page }) => {
+test("a topic, a level, an order and a search go together, and one link clears what narrows the topic", async ({ page }) => {
   const other = String(topicId("Other"));
   await page.goto("/?page=2");
   await choice(page, "Topics", "Other").click();
@@ -35,29 +54,34 @@ test("a topic, a level, an order and a search go together, and one link clears t
   await page.getByRole("link", { name: "Page 2" }).click();
   await asks(page, { topic: other, page: "2" });
   // Another choice starts at the first page.
-  await choice(page, "Levels", "Beginner").click();
+  await pick(page, "Levels", "Beginner");
   await asks(page, { topic: other, level: "beginner" });
   await expect(page).toHaveTitle("Beginner Other courses · Patria Learn");
-  await choice(page, "Order", "A to Z").click();
+  await pick(page, "Order", "Title, A to Z");
   await asks(page, { topic: other, level: "beginner", sort: "title" });
-  await page.getByRole("searchbox", { name: "Search courses" }).fill("e");
-  await page.getByRole("searchbox", { name: "Search courses" }).press("Enter");
+  await page.getByRole("searchbox").fill("e");
+  await page.getByRole("searchbox").press("Enter");
   await asks(page, { topic: other, level: "beginner", sort: "title", q: "e" });
-  await expect.poll(() => chosen(page)).toEqual(["Other", "Beginner", "A to Z"]);
+  await expect.poll(() => chosen(page)).toEqual(["Other", "Beginner", "Title, A to Z"]);
   await isSound(page, errors);
-  await page.getByRole("link", { name: "Clear search and filters" }).click();
-  await asks(page, { sort: "title" });
-  await expect(page.getByRole("link", { name: /^Clear/ })).toHaveCount(0);
-  await choice(page, "Order", "Newest").click();
+  await page.getByRole("link", { name: "Show all Other courses" }).click();
+  await asks(page, { topic: other, sort: "title" });
+  await expect(page.getByRole("link", { name: /^Show all/ })).toHaveCount(0);
+  await pick(page, "Order", "Newest first");
+  await asks(page, { topic: other });
+  await choice(page, "Topics", "All topics").click();
   await asks(page, {});
 });
 
-test("the link that clears says what it clears", async ({ page }) => {
-  for (const [path, name] of [["/?q=git", "Clear search"], ["/?level=beginner", "Clear filters"], [`/?topic=${topicId("Backend")}`, "Clear filters"]] as const) {
+test("a list that is narrowed leads back to every course", async ({ page }) => {
+  for (const path of ["/?q=git", "/?level=beginner"]) {
     await page.goto(path);
-    await page.getByRole("link", { name, exact: true }).click();
+    await page.getByRole("link", { name: "Show all courses", exact: true }).click();
     await asks(page, {});
   }
+  // A topic alone is left with "All topics".
+  await page.goto(`/?topic=${topicId("Backend")}`);
+  await expect(page.getByRole("link", { name: /^Show all/ })).toHaveCount(0);
 });
 
 test("courses come in the order that was picked", async ({ page }) => {
@@ -65,27 +89,27 @@ test("courses come in the order that was picked", async ({ page }) => {
   const byTitle = await titles(page);
   expect(byTitle.length).toBe(12);
   expect(byTitle).toEqual([...byTitle].sort((a, b) => a.localeCompare(b, "en", { ignorePunctuation: true })));
-  await choice(page, "Order", "Shortest").click();
+  await pick(page, "Order", "Shortest first");
   await asks(page, { sort: "short" });
-  const lessons = (await page.locator("article").allTextContents()).map((text) => Number(/(\d+) lessons?$/.exec(text)?.[1] ?? Infinity));
+  const lessons = (await page.locator("article:visible").allTextContents()).map((text) => Number(/(\d+) lessons?$/.exec(text)?.[1] ?? Infinity));
   expect(lessons).toEqual([...lessons].sort((a, b) => a - b));
   expect(lessons[0]).toBeGreaterThan(0);
   // A search has an order of its own.
   await page.goto("/?q=git");
-  expect(await chosen(page)).toEqual(["All topics", "All levels", "Closest"]);
-  await choice(page, "Order", "Newest").click();
+  expect(await chosen(page)).toEqual(["All topics", "All levels", "Closest first"]);
+  await pick(page, "Order", "Newest first");
   await asks(page, { q: "git", sort: "newest" });
-  await expect.poll(() => chosen(page)).toEqual(["All topics", "All levels", "Newest"]);
+  await expect.poll(() => chosen(page)).toEqual(["All topics", "All levels", "Newest first"]);
 });
 
 test("a level that doesn't exist is not found, and an order that doesn't exist is the usual one", async ({ page, request }) => {
   for (const level of ["expert", "Beginner", "", "beginner%00"]) expect((await request.get(`/?level=${level}`)).status(), level).toBe(404);
   await page.goto("/?sort=oldest");
-  expect(await chosen(page)).toContain("Newest");
+  expect(await chosen(page)).toContain("Newest first");
   await page.goto("/");
   const usual = await titles(page);
   await page.goto("/?sort=newest&level=beginner&level=expert");
-  expect(await chosen(page)).toEqual(expect.arrayContaining(["Newest", "Beginner"]));
+  expect(await chosen(page)).toEqual(expect.arrayContaining(["Newest first", "Beginner"]));
   expect(usual).toEqual(expect.arrayContaining((await titles(page)).slice(0, 3)));
 });
 
@@ -100,49 +124,73 @@ test("a filtered list has one address for search engines, without the search and
 test("filtering and sorting work without the page's script", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ baseURL, javaScriptEnabled: false })).newPage();
   await page.goto("/");
-  await choice(page, "Levels", "Advanced").click();
-  await choice(page, "Order", "A to Z").click();
+  await pick(page, "Levels", "Advanced");
+  await pick(page, "Order", "Title, A to Z");
   await page.getByRole("searchbox").fill("a");
   await page.getByRole("searchbox").press("Enter");
   await asks(page, { level: "advanced", sort: "title", q: "a" });
   await page.context().close();
 });
 
-test("the filters stand beside the page where there is room, and above the list where there isn't", async ({ page }) => {
-  for (const [width, beside] of [[2048, true], [1024, true], [1023, false], [390, false], [320, false]] as const) {
+test("level and order stand beside the topics where there is room, and under them where there isn't", async ({ page }) => {
+  for (const [width, beside] of [[2048, true], [1280, true], [768, false], [390, false], [320, false]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/?level=beginner");
-    // Never both.
-    await expect(choices(page, "Levels"), `${width}`).toHaveCount(4);
-    const [filter, first] = [(await choices(page, "Levels").first().boundingBox())!, (await page.locator("article").first().boundingBox())!];
-    expect(beside ? filter.x + filter.width <= first.x : filter.y + filter.height <= first.y, `${width}`).toBe(true);
+    const topics = (await page.getByRole("navigation", { name: "Topics" }).boundingBox())!;
+    const level = (await opener(page, "Levels").boundingBox())!;
+    expect(beside ? level.y < topics.y + topics.height : level.y >= topics.y + topics.height, `${width}`).toBe(true);
+    // Covers and rows are a choice only where there is room for both.
+    await expect(page.getByRole("group", { name: "Show as" }), `${width}`).toBeVisible({ visible: width > 640 });
     await isSound(page, errors);
+    // An open list stays on the screen.
+    for (const filter of ["Levels", "Order"] as const) {
+      await opener(page, filter).click();
+      const list = (await page.getByRole("navigation", { name: filter }).boundingBox())!;
+      expect(list.x, `${filter} at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(list.x + list.width, `${filter} at ${width}`).toBeLessThanOrEqual(width);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("navigation", { name: filter })).toBeHidden();
+    }
   }
 });
 
-test("the chosen filter is in sight on a low screen, and a long filter scrolls by itself", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 420 });
-  await page.goto("/?level=advanced");
-  await expect(choice(page, "Levels", "Advanced")).toBeInViewport({ ratio: 1 });
-  await page.goto("/kit");
-  const layout = page.locator("#filter-layout .light");
-  const [topics, levels] = [layout.getByRole("navigation", { name: /^Topics beside/ }), layout.getByRole("navigation", { name: /^Levels beside/ })];
-  await expect(topics.getByRole("link")).toHaveCount(40);
-  const box = topics.locator("ul").locator("..");
-  expect(await box.evaluate((element) => element.scrollHeight > element.clientHeight * 3)).toBe(true);
-  await page.setViewportSize({ width: 1280, height: 700 });
-  await layout.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
-  await expect(topics.locator("[aria-current]")).toBeInViewport();
-  await expect(levels.getByRole("link").last()).toBeInViewport({ ratio: 1 });
+test("the topics stay at the top while the list scrolls", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("article:visible").last().scrollIntoViewIfNeeded();
+  await expect(page.getByRole("navigation", { name: "Topics" })).toBeInViewport({ ratio: 1 });
+});
+
+test("covers or rows are remembered in the browser", async ({ page }) => {
+  await page.goto("/");
+  const cover = page.getByRole("button", { name: "Covers" });
+  const list = page.getByRole("button", { name: "List" });
+  const first = page.locator("article:visible").first();
+  await expect(cover).toHaveAttribute("aria-pressed", "true");
+  const tall = (await first.boundingBox())!.height;
+  await list.click();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await first.boundingBox())!.height).toBeLessThan(tall / 2);
+  await isSound(page, errors);
+  await page.reload();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  expect((await first.boundingBox())!.height).toBeLessThan(tall / 2);
+  // Also after moving to another list without loading the page.
+  await choice(page, "Topics", "Frontend").click();
+  await asks(page, { topic: String(topicId("Frontend")) });
+  expect((await page.locator("article:visible").first().boundingBox())!.height).toBeLessThan(tall / 2);
+  await cover.click();
+  await expect.poll(async () => (await page.locator("article:visible").first().boundingBox())!.height).toBeGreaterThan(tall / 2);
 });
 
 test("a wide screen is used from edge to edge", async ({ page }) => {
   await page.setViewportSize({ width: 2048, height: 1000 });
-  await page.goto("/");
+  await page.goto("/?sort=title");
   const box = async (css: string, at = 0) => (await page.locator(css).nth(at).boundingBox())!;
-  const [first, fourth, fifth] = [await box("article"), await box("article", 3), await box("article", 4)];
-  expect([fourth.y, fifth.x]).toEqual([first.y, first.x]);
-  expect(2048 - fourth.x - fourth.width).toBeLessThan(32);
+  const [first, sixth, seventh] = [await box("article"), await box("article", 5), await box("article", 6)];
+  expect([sixth.y, seventh.x]).toEqual([first.y, first.x]);
+  // The margin is 3rem at most.
+  expect(first.x).toBeLessThanOrEqual(48);
+  expect(2048 - sixth.x - sixth.width).toBeLessThanOrEqual(48);
   expect((await box("header a")).x).toBeLessThan(32);
   expect((await box("footer")).height).toBeLessThan(48);
 });

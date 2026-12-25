@@ -1,0 +1,7 @@
+# N3. The catalog's cards, rows and filters
+
+- **Changed:** a course stands on the catalog without a box: its cover with the number of lessons on it, its title, its description, its author, and its level and topic as words. A course's own cover picture shows when it has one.
+- **New:** a reader chooses covers or rows. Their browser remembers it, and nothing goes to the server. A phone always gets rows; without JavaScript every screen gets covers.
+- **Changed:** the topics are a row of words with the number of courses, at the top of the list and in view while it scrolls. The column of filters beside the catalog is gone. Level and order are two lists that open, made of links.
+- **Changed:** a search or a filter without results says what was asked and offers the way out: clear the search, search all topics, show all courses, or write the first course of a topic.
+- **For builders:** `CourseCard` is a card, and under `data-view="list"` a row (`ViewSwitch`). It takes `picture`, `seed`, `transitionName`, `match` and `topicSaid`, and `author` takes an `href`. `CourseCover` takes `picture` and `seed`, and is 9.5rem high with no corners of its own. New parts: `FilterBar`, `PickMenu`, `ViewSwitch`, `ResultsHeader`, `HiddenTitle` and `NothingFound`. `FilterLayout`, `FilterRows` and `FilterList` are gone. `Page` has the width `full`, and `Avatar` one color, the sizes up to `xl` and the tone `white`.

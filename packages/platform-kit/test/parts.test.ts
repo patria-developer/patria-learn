@@ -15,8 +15,7 @@ import { CourseHeader } from "../src/parts/course-header";
 import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
-import { FilterLayout } from "../src/parts/filter-layout";
-import { FilterList } from "../src/parts/filter-list";
+import { PickMenu } from "../src/parts/pick-menu";
 import { LessonNav } from "../src/parts/lesson-nav";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
@@ -74,9 +73,9 @@ describe("the current one is marked", () => {
     expect(current(html(h(LessonList, { chapters: [{ id: "1", title: "Start", lessons }] })))).toEqual(["2B"]);
   });
   test("topic, beside the page and above it", () => {
-    for (const Filter of [FilterList, QuickFilter]) {
-      expect(current(html(h(Filter, { label: "Topics", choices: [{ label: "All", href: "/" }, { label: "Data", href: "/data", current: true }] })))).toEqual(["Data"]);
-    }
+    const choices = [{ label: "All", href: "/" }, { label: "Data", href: "/data", current: true }];
+    expect(current(html(h(QuickFilter, { label: "Topics", choices })))).toEqual(["Data"]);
+    expect(current(html(h(PickMenu, { label: "Level", listLabel: "Levels", choices })))).toEqual(["Data"]);
   });
   test("page number", () => {
     expect(current(html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })))).toEqual(["2"]);
@@ -109,9 +108,10 @@ test("CourseHeader draws the h1, and counts lessons the way a CourseCard does", 
   const header = html(h(CourseHeader, { ...facts, lessonCount: 6 }));
   expect(header).toMatch(/<h1\b[^>]*>Git<\/h1>/);
   // The name is closed off from the words around it, whatever its direction.
-  for (const markup of [header, html(h(CourseCard, { ...facts, href: "/git", lessonCount: 6 }))]) {
-    expect(markup).toContain("<bdi>Rina</bdi>, 6 lessons<");
-  }
+  expect(header).toContain("<bdi>Rina</bdi>, 6 lessons<");
+  const card = html(h(CourseCard, { ...facts, href: "/git", lessonCount: 6 }));
+  expect(card).toMatch(/<bdi[^>]*>Rina<\/bdi>/);
+  expect(card).toContain(">6 lessons<");
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 1 }))).toContain(">1 lesson<");
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 0 }))).toContain(">0 lessons<");
 });
@@ -148,8 +148,9 @@ test("the way to the next lesson isn't a main button on a page that has another 
 
 test("a byline without a count, or without a name, says only what it knows", () => {
   for (const part of [h(CourseHeader, { title: "Git", author: { name: "Rina" } }), h(CourseCard, { title: "Git", href: "/git", author: { name: "Rina" } })]) {
-    expect(html(part)).toContain("<bdi>Rina</bdi></span>");
+    expect(html(part)).toMatch(/<bdi[^>]*>Rina<\/bdi><\/span>/);
     expect(html(part)).not.toContain("undefined");
+    expect(html(part)).not.toContain("lesson");
   }
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 2 }))).toContain(">2 lessons</span>");
 });
@@ -175,7 +176,7 @@ test("things to tap are bigger on a touch screen", () => {
   const tapped = [
     html(h(LessonList, { courseTitle: "Git", courseHref: "/git", chapters: [{ id: "1", title: "Start", lessons }] })),
     html(h(QuickFilter, { label: "Topics", choices: [{ label: "All", href: "/" }] })),
-    html(h(FilterList, { label: "Topics", choices: [{ label: "All", href: "/" }] })),
+    html(h(PickMenu, { label: "Level", listLabel: "Levels", choices: [{ label: "All", href: "/" }] })),
     html(h(Pagination, { page: 2, pageCount: 3, hrefFor: (page: number) => `/${page}` })),
     html(h(LessonNav, { next: { title: "Two", href: "/two" } })),
     html(h(SidebarLayout, { sidebar: "list", children: "page" })),
@@ -211,10 +212,6 @@ test("a crumb is one cut-off line on a small screen", () => {
 
 test("a SidebarLayout begins with a way past its list", () => {
   expect(html(h(SidebarLayout, { sidebar: "list", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="All lessons"[^>]*><a href="#content"/);
-});
-
-test("a FilterLayout begins with a way past its filters", () => {
-  expect(html(h(FilterLayout, { filters: "topics", children: "page" }))).toMatch(/^<div [^>]*><section aria-label="Filters"[^>]*><a href="#content"/);
 });
 
 test("a title is closed off from the words and numbers before it, whatever its direction", () => {

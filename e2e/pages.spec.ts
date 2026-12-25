@@ -10,8 +10,9 @@ test("the catalog shows the topics and the newest courses", async ({ page }) => 
   // Hidden topics have no place in the filter.
   await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link")).toHaveText([/^All topics/, /^Frontend/, /^Backend/, /^Mobile/, /^Design/, /^English/, /^Bahasa Indonesia/, /^Other/]);
   await expect(page.getByRole("searchbox", { name: "Search courses" })).toBeVisible();
-  await expect(page.locator("article")).toHaveCount(12);
-  await expect(page.locator('[data-page="catalog"]')).toContainText("30 courses");
+  // Four of each topic at most, and the number of each topic in the row above them.
+  await expect(page.locator("article:visible")).toHaveCount(20);
+  await expect(page.getByRole("navigation", { name: "Topics" }).getByRole("link").first()).toHaveText("All topics30");
   await isSound(page, errors);
 });
 
@@ -164,7 +165,16 @@ test("on a phone everything to tap is big enough, and a long title leaves room f
   test.skip(project.name !== "phone", "only where people tap");
   const low = (links: string) => page.locator(links).evaluateAll((all) => all.filter((link) => link.checkVisibility() && Math.round(link.getBoundingClientRect().height) < 44).map((link) => link.textContent));
   await page.goto("/");
-  expect(await low('nav[aria-label="Topics"] a, nav[aria-label="Levels"] a, nav[aria-label="Order"] a, nav[aria-label="Pages"] a, footer a')).toEqual([]);
+  expect(await low('[data-page="catalog"] summary, nav[aria-label="Topics"] a, footer a')).toEqual([]);
+  // The lists of level and order, once they are open.
+  for (const filter of ["Levels", "Order"]) {
+    await page.locator("details").filter({ has: page.locator(`nav[aria-label="${filter}"]`) }).locator("summary").click();
+    await expect(page.getByRole("navigation", { name: filter })).toBeVisible();
+    expect(await low(`nav[aria-label="${filter}"] a`)).toEqual([]);
+    await page.keyboard.press("Escape");
+  }
+  await page.goto("/?page=2");
+  expect(await low('nav[aria-label="Pages"] a')).toEqual([]);
   // Below 16 px, Safari on an iPhone zooms in on the field.
   await expect(page.getByRole("searchbox")).toHaveCSS("font-size", "17px");
 
@@ -175,7 +185,7 @@ test("on a phone everything to tap is big enough, and a long title leaves room f
   expect(await low('summary, nav[aria-label="Lessons"] li a, nav[aria-label="Previous and next lesson"] a')).toEqual([]);
 
   await page.goto("/?q=pneumono");
-  await page.locator("article a").click();
+  await page.locator("article h3 a").click();
   await page.getByRole("link", { name: "Start course" }).click();
   await expect(page.locator('[data-page="lesson"]')).toBeVisible();
   expect((await page.getByRole("navigation", { name: "Breadcrumb" }).boundingBox())!.height).toBeLessThan(80);

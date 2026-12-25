@@ -18,7 +18,7 @@ export type SearchBoxProps = {
 };
 
 /** A plain form: pressing Enter searches, with or without JavaScript. */
-export function SearchBox({ action = "/", name = "q", defaultValue, label = "Search courses", placeholder = label, keep }: SearchBoxProps) {
+export function SearchBox({ action = "/", name = "q", defaultValue, label = "Search courses and lessons", placeholder = label, keep }: SearchBoxProps) {
   const form = useRef<HTMLFormElement>(null);
   // Back can show the page as it was left, with the next search already typed over this one.
   useEffect(() => {

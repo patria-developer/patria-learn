@@ -105,8 +105,8 @@ Rules:
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
 - A cover picture is always its author's own. It is placed by `across` and `down` (0 to 100: which part shows) and `zoom` (1 to 3). A trigger in the database keeps a picture that a course shows as its cover from being removed, also by the previous version after going back.
 - A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
-- The catalog shows the newest published course first, 12 a page. It can also sort them by title or by the number of lessons.
-- Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses. The filters count them in a second question, at the same time. Each course found comes with the lesson its card can name (server built, not on the card yet): the first lesson readers see whose title has a word that the card doesn't, and otherwise the first with any word of the search.
+- With nothing asked, the catalog shows the newest published course and the newest four of each topic. Any filter, search, member or order gives a list, the newest first, 12 a page. It can also sort by title or by the number of lessons.
+- Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses. The filters count them in a second question, at the same time. Each course found comes with the lesson its card can name: the first lesson readers see whose title has a word that the card doesn't, and otherwise the first with any word of the search.
 - A card shows the course's `author_name`, a copy of the member's name. When a member signs in with a new name, the copies change too.
 - On your PC, `bun run sample` puts "Intro to Git" and the made-up courses of `packages/web/sample-data.sql` into an empty database.
 - A database change follows the migration rules in [decision 6](decisions/006-releases-only-add.md).
@@ -133,7 +133,7 @@ State: built. A public page reads only published courses, an author only their o
 
 | Address | Page | State |
 |---|---|---|
-| `/` | Catalog. `?author=` keeps one member's courses (server built, not on the page yet), `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
+| `/` | Catalog: with nothing asked, the newest course and a shelf for each topic. `?author=` keeps one member's courses, `?topic=` takes a topic's number, `?level=` is `beginner`, `intermediate` or `advanced`, `?q=` searches, `?sort=` is `title`, `short`, or `newest` for a search, `?page=` turns pages | Built |
 | `/kit` | Live preview of every part of the kit. Search engines are told to skip it | Built |
 | `/sign-in` | Sign in with Google. `?next=` says where to go afterwards | Built |
 | `/privacy` | What the site keeps about people, and how to have it deleted. Linked from every footer | Built |
@@ -155,7 +155,7 @@ State: built. A public page reads only published courses, an author only their o
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 
-`?author=` takes the member's id from `members`, such as `/?author=k3JdP0qLmZ9xVbN2sT7yWcR4hF8gA1eU`. The id is made of random letters when the member first signs in, so it says nothing about them and it stays when their name or email changes. A name can't do it: two members may share one. The id opens nothing, because permissions go by the session. A course that no member wrote, such as a sample course, has no such link. The server side is built; no page reads `?author=` yet.
+`?author=` takes the member's id from `members`, such as `/?author=k3JdP0qLmZ9xVbN2sT7yWcR4hF8gA1eU`. The id is made of random letters when the member first signs in, so it says nothing about them and it stays when their name or email changes. A name can't do it: two members may share one. The id opens nothing, because permissions go by the session. A course that no member wrote, such as a sample course, has no such link. An author's name on the catalog leads there.
 
 Only the numbers find the page, so a link keeps working after a rename. [Decision 9](decisions/009-addresses.md)
 
