@@ -514,10 +514,12 @@ type Asking =
 const titles = (asking?: Asking) =>
   !asking ? "" : asking.kind === "video" ? "Add a YouTube video" : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
 
-// No box: the text stands as it will be read. A line at its left shows where the cursor is.
+// No box: the text stands as it will be read. A line at its left shows where the cursor is. It takes no room, so nothing
+// moves when the focus leaves for a button under a picture.
 const textClasses = cn(
   lessonBodyClasses,
-  "min-h-[40dvh] cursor-text py-4 outline-hidden focus-visible:-ml-4 focus-visible:border-l-[3px] focus-visible:border-ring focus-visible:pl-[13px] focus-visible:outline-hidden [&_pre]:whitespace-pre-wrap",
+  "relative min-h-[40dvh] cursor-text py-4 outline-hidden focus-visible:outline-hidden [&_pre]:whitespace-pre-wrap",
+  "focus-visible:before:absolute focus-visible:before:inset-y-0 focus-visible:before:-left-4 focus-visible:before:border-l-[3px] focus-visible:before:border-ring",
   "[&_.is-editor-empty]:before:pointer-events-none [&_.is-editor-empty]:before:float-left [&_.is-editor-empty]:before:h-0 [&_.is-editor-empty]:before:text-muted-foreground [&_.is-editor-empty]:before:content-[attr(data-placeholder)]",
   "[&_.ProseMirror-gapcursor]:after:border-foreground!",
 );
