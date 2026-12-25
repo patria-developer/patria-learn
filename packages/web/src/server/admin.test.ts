@@ -51,7 +51,7 @@ async function seed(values: Partial<typeof courses.$inferInsert> = {}) {
 const row = async (id: number) => (await db.select().from(courses).where(eq(courses.id, id)))[0]!;
 const takenOff = { status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
 /** What a row of an admin's list shows of a seeded course, besides its title, author and dates. */
-const shownWith = { topic: { id: 1, name: "Backend" }, cover: "indigo" };
+const shownWith = { topic: { id: 1, name: "Backend" }, cover: "indigo", picture: null };
 
 describe("only admins", () => {
   type Who = Member | undefined;

@@ -29,6 +29,13 @@
       "when": 1798037514537,
       "tag": "0003_picture_last_used",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798159723684,
+      "tag": "0004_cover_picture",
+      "breakpoints": true
     }
   ]
 }

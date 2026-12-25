@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNotNull, max, ne, or, sql, type SQL } from
 import { limits } from "../limits";
 import { cleanLine } from "../text";
 import { byName, has, searchable, wordsOf } from "./courses";
+import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
 import { courses, topics } from "./db/schema";
 import { adminOnly, type Member } from "./permissions";
@@ -36,6 +37,8 @@ function rows(list: AdminList, search: string, order: AdminOrder, limit: number,
       author: courses.authorName,
       topic: { id: topics.id, name: topics.name },
       cover: courses.cover,
+      // Only a published course's own picture can be loaded by someone who is not its author, so only that list names it.
+      picture: sql<CoverPicture | null>`case when ${courses.status} = 'published' then ${coverPicture} end`,
       publishedAt: courses.publishedAt,
       takenOffAt: courses.takenOffAt,
     })

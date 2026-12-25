@@ -41,7 +41,7 @@ In the app's image with a 2 GB limit, on a 12-core processor. Peak is the whole 
 
 ## Who may see one
 
-Everyone, when a lesson of a published course by the same member shows it. Otherwise only that member. The answer says `private, no-cache` with an ETag, so a browser asks each time and an unpublished picture is gone at once.
+Everyone, when a published course by the same member shows it, in a lesson or as its cover. Otherwise only that member. The answer says `private, no-cache` with an ETag, so a browser asks each time and an unpublished picture is gone at once.
 
 With 10,000 lessons in Postgres 18, this question took under 0.4 ms through the index on `lessons.images`. The `offset 0` in it is what makes Postgres use that index.
 
@@ -49,4 +49,4 @@ With 10,000 lessons in Postgres 18, this question took under 0.4 ms through the 
 
 The member's row is locked while the space is counted and the picture's row is added. On a real Postgres, 10 uploads at the same moment with room for 3 stored exactly 3, in 5 of 5 rounds. Without the lock, 2 of 5 rounds stored 4. The quick tests can't show this, because their database has one connection.
 
-When a picture doesn't fit, the member's unused pictures older than 24 hours go first. Younger ones may be in a text that isn't saved yet. Every night, pictures that no lesson has used for 7 days go. Those days count from the upload, or from when the picture was taken out of a lesson, so one that was cut yesterday can still be pasted today.
+When a picture doesn't fit, the member's unused pictures older than 24 hours go first. Younger ones may be in a text that isn't saved yet. Every night, pictures that no lesson or cover has used for 7 days go. Those days count from the upload, or from when the picture was taken out of a lesson or off a cover, so one that was cut yesterday can still be pasted today.

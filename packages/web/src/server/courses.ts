@@ -6,6 +6,7 @@ import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizz
 import { cache } from "react";
 import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanLine } from "../text";
+import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
 import { chapters, courses, lessons, topics } from "./db/schema";
 
@@ -29,6 +30,7 @@ const summary = {
   level: courses.level,
   topic: { id: topics.id, name: topics.name },
   cover: courses.cover,
+  picture: coverPicture,
   author: courses.authorName,
   /** Names the author in an address: `catalogPath({ author: authorId })`. Null for a course that no member wrote. */
   authorId: courses.authorId,
@@ -254,6 +256,7 @@ type Card = {
   level: Level;
   topic: { id: number; name: string };
   cover: string;
+  picture: CoverPicture | null;
   author: string;
   authorId: string | null;
   lessonCount: number;
@@ -301,7 +304,7 @@ export async function catalogFront() {
       from placed
     ), cards as (
       select ${courses.id} as id, ${courses.title} as title, ${courses.description} as description, ${courses.level} as level,
-        json_build_object('id', ${topics.id}, 'name', ${topics.name}) as topic, ${courses.cover} as cover,
+        json_build_object('id', ${topics.id}, 'name', ${topics.name}) as topic, ${courses.cover} as cover, ${coverPicture} as picture,
         ${courses.authorName} as author, ${courses.authorId} as "authorId", ${lessonCount} as "lessonCount",
         ranked.shelf, ranked.place, ranked.newness, ranked.total, ranked."inTopic"
       from ranked join ${courses} on ${courses.id} = ranked.id join ${topics} on ${topics.id} = ${courses.topicId}

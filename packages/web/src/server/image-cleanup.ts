@@ -1,9 +1,12 @@
 /**
- * Which pictures a lesson shows, and removing the ones nobody uses. Kept apart from `images.ts`, because `ops.mjs` has
- * this and must not have sharp.
+ * Which pictures a lesson or a course's cover shows, and removing the ones nobody uses. Kept apart from `images.ts`,
+ * because `ops.mjs` has this and must not have sharp.
  *
  * A lesson only counts when it is in a course of the member who uploaded the picture. Pasting another member's picture
  * doesn't publish it, and doesn't keep it.
+ *
+ * A course's cover picture is always its author's own. What keeps it from being removed is a trigger in the database
+ * (migration 0004), so nothing here has to.
  */
 import { and, eq, lt, notExists, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -11,18 +14,20 @@ import { chapters, courses, images, lessons } from "./db/schema";
 import { storage } from "./storage";
 
 /**
- * True when a lesson of a published course of this member shows the picture.
+ * True when a published course of this member shows the picture, in a lesson or as its cover.
  *
  * `@>` is what the GIN index on `lessons.images` answers. `offset 0` makes Postgres find those lessons first: without
  * it, it starts from the member's courses and reads every lesson they have, and never uses the index.
  */
 export function shownToReaders(id: string, memberId: string) {
-  return sql`exists (
+  return sql`(exists (
     select 1 from (select ${lessons.chapterId} from ${lessons} where ${lessons.images} @> array[${id}]::text[] offset 0) as showing
     join ${chapters} on ${chapters.id} = showing.chapter_id
     join ${courses} on ${courses.id} = ${chapters.courseId}
     where ${courses.authorId} = ${memberId} and ${courses.status} = 'published'
-  )`;
+  ) or exists (
+    select 1 from ${courses} where ${courses.coverImage} = ${id} and ${courses.authorId} = ${memberId} and ${courses.status} = 'published'
+  ))`;
 }
 
 /**

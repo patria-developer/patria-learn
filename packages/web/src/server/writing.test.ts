@@ -6,7 +6,7 @@ import { chapters, courses, images, lessons, members, topics } from "./db/schema
 import type { Member } from "./permissions";
 import { publishedCourse, publishedLesson } from "./courses";
 import * as writing from "./writing";
-import { createCourse, deleteCourse, myCourse, myCourses, myLesson, publish, saveCourse, saveLesson, unpublish, type CourseDetails, type Outline } from "./writing";
+import { createCourse, deleteCourse, myCourse, myCourses, myLesson, publish, saveCourse, saveCover, saveLesson, unpublish, type CourseDetails, type Outline } from "./writing";
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 beforeAll(async () => {
@@ -105,6 +105,8 @@ describe("someone else's course", () => {
     "saveCourse with the author's last save id": (who, course, last) => saveCourse(who, course.id, input(course, last)),
     saveLesson: (who, course) => saveLesson(who, course.id, course.lessonIds[0]!, page()),
     "saveLesson with the author's last save id": (who, course, last) => saveLesson(who, course.id, course.lessonIds[0]!, page({ save: last })),
+    saveCover: (who, course) => saveCover(who, course.id, { cover: "sky", picture: null, revision: 0, save: saveId(), by: "hand" }),
+    "saveCover with the author's last save id": (who, course, last) => saveCover(who, course.id, { cover: "sky", picture: null, revision: 0, save: last, by: "hand" }),
     publish: (who, course) => publish(who, course.id),
     unpublish: (who, course) => unpublish(who, course.id),
     deleteCourse: (who, course) => deleteCourse(who, course.id),
@@ -178,9 +180,9 @@ describe("myCourses, myCourse and myLesson", () => {
     const taken = await seed(ana, { title: "Taken", status: "unpublished", takenOffAt: new Date("2026-02-01"), updatedAt: new Date("2026-03-01") });
     const same = await seed(ana, { title: "Same time, made later", status: "published", updatedAt: new Date("2026-03-01") });
     expect(await myCourses(ana)).toEqual([
-      { id: same.id, title: "Same time, made later", status: "published", takenOff: false, updatedAt: new Date("2026-03-01") },
-      { id: taken.id, title: "Taken", status: "unpublished", takenOff: true, updatedAt: new Date("2026-03-01") },
-      { id: old.id, title: "Old", status: "draft", takenOff: false, updatedAt: new Date("2026-01-01") },
+      { id: same.id, title: "Same time, made later", status: "published", takenOff: false, updatedAt: new Date("2026-03-01"), cover: "indigo", picture: null },
+      { id: taken.id, title: "Taken", status: "unpublished", takenOff: true, updatedAt: new Date("2026-03-01"), cover: "indigo", picture: null },
+      { id: old.id, title: "Old", status: "draft", takenOff: false, updatedAt: new Date("2026-01-01"), cover: "indigo", picture: null },
     ]);
   });
 
@@ -191,6 +193,7 @@ describe("myCourses, myCourse and myLesson", () => {
     expect(await myCourse(ana, course.id)).toEqual({
       id: course.id,
       details: { title: "Git", description: "", level: "Beginner", topicId: backend, cover: "indigo" },
+      picture: null,
       outline: [
         { id: one, title: "One", lessons: [{ id: a, title: "a", empty: false }, { id: b, title: "b", empty: true }] },
         { id: two, title: "Two", lessons: [{ id: c, title: "c", empty: false }] },

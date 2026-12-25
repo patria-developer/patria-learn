@@ -94,15 +94,16 @@ On a PC there are separate copies of the whole setup, each with its own database
 | Table | What it holds | State |
 |---|---|---|
 | `topics` | The topic list an admin edits: name, position, hidden | Built. Starts with six topics |
-| `courses` | What authors write: title, description, level, topic, cover, author's name, status (draft, published, unpublished), when it was first published, and whether an admin took it off | Built |
+| `courses` | What authors write: title, description, level, topic, default cover, the author's own cover picture and where it sits, author's name, status (draft, published, unpublished), when it was first published, and whether an admin took it off | Built |
 | `chapters` | A course's chapters: title and position | Built |
 | `lessons` | A chapter's lessons: title, position and body | Built |
 | `members`, `sessions`, `accounts`, `verifications` | Who signed in, and their sessions. Better Auth's own tables. No IP address, browser or Google token is stored, and an email address is never shown | Built |
-| `images` | Who uploaded what, its size, and when it was last taken out of a lesson. The files are in the image storage, always a WebP the server made. [Decision 12](decisions/012-images.md) | Built |
+| `images` | Who uploaded what, its size, and when it was last taken out of a lesson or off a cover. Lessons and covers share it. The files are in the image storage, always a WebP the server made. [Decision 12](decisions/012-images.md) | Built |
 
 Rules:
 
 - Lessons are stored as blocks (JSON) and shown by one renderer. Raw HTML is never stored or shown.
+- A cover picture is always its author's own. It is placed by `across` and `down` (0 to 100: which part shows) and `zoom` (1 to 3). A trigger in the database keeps a picture that a course shows as its cover from being removed, also by the previous version after going back.
 - A public page reads courses only through one shared "published courses" query, which can't return a draft. It is `packages/web/src/server/courses.ts`.
 - The catalog shows the newest published course first, 12 a page. It can also sort them by title or by the number of lessons.
 - Search looks at the title, description, level, author's name and topic, and at the titles of the lessons that readers see. Every word has to be in one of them. Signs around a word don't count, except the ones names have, as in "C#", "C++", "100%" and ".NET". "css-grid" also finds "css" and "grid". Accents and typing mistakes do count. First come courses whose title has words that start like these, then the rest that have them on their card, then those with only a lesson about it. It reads the words of every published course for each search: about 110 ms with 5,000 courses. The filters count them in a second question, at the same time. Each course found comes with the lesson its card can name (server built, not on the card yet): the first lesson readers see whose title has a word that the card doesn't, and otherwise the first with any word of the search.
@@ -148,9 +149,9 @@ State: built. A public page reads only published courses, an author only their o
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
 | `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |
-| `/images/<id>` | A picture: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
+| `/images/<id>` | A picture, of a lesson or a cover: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
-| `/api/my-courses`, `…/12`, `…/12/34`, `…/12/published` | Make, save, delete, publish and unpublish. Only for the site's own pages | Built |
+| `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 

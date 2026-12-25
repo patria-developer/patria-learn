@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** For saving: a page says which revision it started from, so it never overwrites a newer one without knowing. */
 const saved = {
@@ -96,6 +96,16 @@ export const courses = pgTable(
     topicId: integer("topic_id").notNull().references(() => topics.id),
     /** One of the kit's covers. A name the kit doesn't know shows the first one. */
     cover: text().notNull().default("indigo"),
+    /**
+     * The author's own picture, shown in place of the cover above. A trigger on `images` (migration 0004) keeps a
+     * picture that is here from being removed.
+     */
+    coverImage: text("cover_image").references(() => images.id),
+    /** Which part of the picture shows: 0 is its left or top edge, 100 its right or bottom one. */
+    coverAcross: doublePrecision("cover_across").notNull().default(50),
+    coverDown: doublePrecision("cover_down").notNull().default(50),
+    /** 1 is as large as it has to be to fill the card. */
+    coverZoom: doublePrecision("cover_zoom").notNull().default(1),
     /** The name readers see, also in search. A copy of the member's name, which changes with it. */
     authorName: text("author_name").notNull(),
     /** Who may edit it. Nobody, when it's empty. */
@@ -113,6 +123,8 @@ export const courses = pgTable(
   },
   (table) => [
     index("courses_author").on(table.authorId),
+    index("courses_cover_image").on(table.coverImage),
+    check("courses_cover_placed", sql`${table.coverAcross} between 0 and 100 and ${table.coverDown} between 0 and 100 and ${table.coverZoom} between 1 and 3`),
     check("courses_level_known", sql`${table.level} in ('Beginner', 'Intermediate', 'Advanced')`),
     check("courses_status_known", sql`${table.status} in ('draft', 'published', 'unpublished')`),
     check("courses_taken_off_not_published", sql`${table.takenOffAt} is null or ${table.status} <> 'published'`),

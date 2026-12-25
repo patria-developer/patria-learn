@@ -3,11 +3,12 @@
  * someone else is the same as one that isn't there. Who may do what: `permissions.ts`.
  */
 import { coverKinds } from "@patria/platform-kit/parts/course-cover";
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { emptyLesson, storable } from "../lesson-json";
+import { emptyLesson, isImageId, storable } from "../lesson-json";
 import { limits } from "../limits";
 import { cleanLine } from "../text";
+import { coverPicture, placing } from "./cover";
 import { db } from "./db";
 import { chapters, courses, images, lessons, members, topics } from "./db/schema";
 import { isMine, mayPublish, type Member } from "./permissions";
@@ -69,6 +70,14 @@ const outline = z
 /** How a page saves. `revision` is the one it started from, and `save` is a new id for each try to save something new. */
 const saving = z.object({ revision: z.int().nonnegative(), save: z.string().regex(/^[\w-]{8,64}$/), by: z.enum(["itself", "hand"]) });
 
+/** Any finite number, brought inside the limits. */
+const within = ([least, most]: readonly [number, number]) => z.number().transform((number) => Math.min(most, Math.max(least, number)));
+const coverChoice = z.object({
+  cover: details.shape.cover,
+  picture: z.object({ id: z.string().refine(isImageId), across: within(placing.across), down: within(placing.down), zoom: within(placing.zoom) }).nullable(),
+});
+
+export type CoverChoice = z.input<typeof coverChoice>;
 export type CourseDetails = z.input<typeof details>;
 export type Outline = z.input<typeof outline>;
 export type Saving = z.input<typeof saving>;
@@ -136,7 +145,7 @@ const stateOf = (course: { status: (typeof courses.$inferSelect)["status"]; take
 /** The member's courses, the last changed first. */
 export async function myCourses(member: Member) {
   const all = await db()
-    .select({ id: courses.id, title: courses.title, status: courses.status, takenOffAt: courses.takenOffAt, updatedAt: courses.updatedAt })
+    .select({ id: courses.id, title: courses.title, status: courses.status, takenOffAt: courses.takenOffAt, updatedAt: courses.updatedAt, cover: courses.cover, picture: coverPicture })
     .from(courses)
     .where(isMine(member))
     .orderBy(desc(courses.updatedAt), desc(courses.id));
@@ -146,10 +155,10 @@ export async function myCourses(member: Member) {
 /** One of the member's courses with all its chapters and lessons, or undefined. */
 export async function myCourse(member: Member, courseId: number) {
   if (!id.safeParse(courseId).success) return undefined;
-  const [course] = await db().select().from(courses).where(and(isMine(member), eq(courses.id, courseId)));
+  const [course] = await db().select({ ...getTableColumns(courses), picture: coverPicture }).from(courses).where(and(isMine(member), eq(courses.id, courseId)));
   if (!course) return undefined;
   const { title, description, level, topicId, cover, revision } = course;
-  return { id: course.id, details: { title, description, level, topicId, cover }, outline: withoutPositions(await outlineOf(db(), course.id)), revision, missing: await missing(db(), course), ...stateOf(course) };
+  return { id: course.id, details: { title, description, level, topicId, cover }, picture: course.picture, outline: withoutPositions(await outlineOf(db(), course.id)), revision, missing: await missing(db(), course), ...stateOf(course) };
 }
 
 /** A lesson of one of the member's courses, or undefined. */
@@ -258,6 +267,34 @@ export const saveLesson = (member: Member, courseId: number, lessonId: number, i
     return { revision: revision + 1 };
   });
 
+/**
+ * Saves the cover: which default one, and the author's own picture with where it sits, or `null` for none. The picture was
+ * uploaded before, like one for a lesson. Readers of a published course see nothing of it until this, and it saves such a
+ * course only by hand.
+ */
+export const saveCover = (member: Member, courseId: number, input: Saving & CoverChoice) =>
+  change(async (tx) => {
+    const { revision, save, by } = valid(saving, input);
+    const course = await take(tx, member, courseId);
+    const now = async () => (await tx.select({ picture: coverPicture }).from(courses).where(eq(courses.id, course.id)))[0]!.picture;
+    // Saved before, and only the answer got lost.
+    if (course.lastSave === save && course.revision === revision + 1) return { revision: course.revision, picture: await now() };
+    if (course.status === "published" && by !== "hand") throw new Refused("published");
+    if (course.revision !== revision) throw new Refused("changed");
+    const { cover, picture } = valid(coverChoice, input);
+    if (picture) {
+      // Their own, and held so the clean-up can't remove it before the course says that it shows it.
+      const [own] = await tx.select({ id: images.id }).from(images).where(and(eq(images.id, picture.id), eq(images.memberId, member.id))).for("update");
+      if (!own) throw new Refused("invalid");
+    }
+    if (course.coverImage && course.coverImage !== picture?.id) await leaving(tx, member, [course.coverImage]);
+    await tx
+      .update(courses)
+      .set({ cover, coverImage: picture?.id ?? null, coverAcross: picture?.across ?? 50, coverDown: picture?.down ?? 50, coverZoom: picture?.zoom ?? 1, revision: course.revision + 1, lastSave: save, updatedAt: new Date() })
+      .where(eq(courses.id, course.id));
+    return { revision: course.revision + 1, picture: await now() };
+  });
+
 /** Puts a course in the catalog. The date is that of the first time, so nobody can bring an old course back to the top. */
 export const publish = (member: Member, courseId: number) =>
   change(async (tx) => {
@@ -281,6 +318,7 @@ export const deleteCourse = (member: Member, courseId: number) =>
   change(async (tx) => {
     const course = await take(tx, member, courseId);
     await leaving(tx, member, inArray(lessons.chapterId, tx.select({ id: chapters.id }).from(chapters).where(eq(chapters.courseId, course.id))));
+    if (course.coverImage) await leaving(tx, member, [course.coverImage]);
     await tx.delete(courses).where(eq(courses.id, course.id));
     return {};
   });
