@@ -56,8 +56,6 @@ export function CourseHeader({ id, title, description, topic, level, author, les
       <bdi className="min-w-0 pt-1 font-semibold text-foreground wrap-anywhere">{author.name}</bdi>
     </>
   );
-  // A CourseCover is given more than it takes today, so it can show the picture once it knows how.
-  const art: { kind: CoverKind; picture?: CourseHeaderProps["picture"] } = { kind: cover, picture };
 
   return (
     <div className="grid min-w-0 content-start grid-cols-1 gap-5 min-[40rem]:max-[64rem]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] min-[40rem]:max-[64rem]:items-start min-[40rem]:max-[64rem]:gap-8">
@@ -67,12 +65,12 @@ export function CourseHeader({ id, title, description, topic, level, author, les
       >
         {picture ? (
           <div className="h-full *:h-full">
-            <CourseCover {...art} />
+            <CourseCover kind={cover} picture={picture} />
           </div>
         ) : (
           // The card's own cover, made as large as the frame: the ratio of the two widths, worked out by the style sheet.
           <div className="absolute top-0 left-0 h-[9.5rem] w-[19rem] origin-top-left [scale:tan(atan2(100cqw,19rem))] [&>[aria-hidden]]:h-full">
-            <CourseCover {...art} />
+            <CourseCover kind={cover} picture={picture} />
             {lessonCount !== undefined && (
               <span className={cn("absolute bottom-3 rounded-[4px_10px_10px_10px] px-2.5 py-0.5 text-meta font-semibold whitespace-nowrap text-brand-ink", counts[cover])}>
                 {lessonsSaid(lessonCount)}
