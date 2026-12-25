@@ -180,7 +180,7 @@ export const file = async (name: string) => (await docker(["exec", `${project}-w
 const port = async (name: string, inner: number) => (await docker(["port", `${project}-${name}`, String(inner)])).out.trim().split(":").at(-1)!;
 
 /** The environment of the scripts that run on the owner's PC. */
-export const owner = () => ({ PATRIA_SSH_CONFIG: join(temp, "ssh_config"), CURL_HOME: temp, PATRIA_ONLINE_FILE: "" });
+export const owner = () => ({ PATRIA_SSH_CONFIG: join(temp, "ssh_config"), CURL_HOME: temp, PATRIA_ONLINE_FILE: "", PATRIA_IMAGES: "" });
 
 const slashes = (path: string) => path.replaceAll("\\", "/");
 
@@ -250,6 +250,23 @@ export async function copy(change: (folder: string) => void) {
 }
 
 export const built = (version: string) => images.push(`patria-learn:${version}`);
+
+/**
+ * A registry of the rehearsal's own, in the place of GitHub's. On 127.0.0.1 Docker talks to it without HTTPS.
+ * Returns what stands before `:<version>`, and `keep` puts an image of this PC there.
+ */
+export async function registry() {
+  await container("registry", [...small("128m"), "--publish", "127.0.0.1::5000"], "registry:2");
+  const at = `127.0.0.1:${await port("registry", 5000)}/patria-developer/patria-learn`;
+  const keep = async (version: string) => {
+    const name = `${at}:${version}`;
+    images.push(name);
+    await docker(["tag", `patria-learn:${version}`, name]);
+    // The registry may still be starting.
+    await until("the registry", 60, async () => (await docker(["push", "--quiet", name], { mayFail: true })).code === 0);
+  };
+  return { at, keep };
+}
 
 /** Stops what still runs, and removes what this rehearsal made. */
 export async function remove() {

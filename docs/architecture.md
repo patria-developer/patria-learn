@@ -26,7 +26,7 @@ Visitor -> Cloudflare -> nginx -> app (Next.js) -> Postgres
 - On a server (`SITE_ADDRESS` starts with `https://`), `compose.server.yml` and `nginx.server.conf` in `deploy/server/` add port 443, which passes visits on to nginx.conf's port 80, and port 80, which only sends to `https://`. It lets in only visits with Cloudflare's certificate, and answers only the name in `SITE_ADDRESS`. [Decision 14](decisions/014-server.md)
 - nginx logs no visitor addresses and nothing behind the `?` of an address.
 - The server's size is chosen in R6. With the 32 sample courses, everything together used about 290 MB of memory when idle, and 530 MB after 3,000 pages (catalog, search, topic, course and lesson) at 117 a second. The system itself and a release come on top, and weren't measured on a server.
-- The PC builds the app image (the packed-up site that Docker runs), tests it and sends it to the server over SSH. No image store. [Decision 14](decisions/014-server.md)
+- The app image (the packed-up site that Docker runs) reaches the server from the PC, over SSH. The server signs in to no image store. An image that the PC doesn't have is first fetched from where GitHub keeps it. [Decision 14](decisions/014-server.md), [decision 16](decisions/016-version-then-online.md)
 
 ## Built with
 
@@ -76,7 +76,15 @@ A version is made first and put online separately. [Decision 16](decisions/016-v
 
 ### Putting a version online
 
-`bun run release 0.1.0` puts a version that is made online, and `bun run release latest` the newest one. A number without a tag is refused. It tests nothing and records nothing. It uses the image `patria-learn:<version>` when the PC has it, and builds it from the tag when not. Then:
+`bun run release 0.1.0` puts a version that is made online, and `bun run release latest` the newest one. A number without a tag is refused. It tests nothing and records nothing.
+
+The image that goes online is the one that was tested when the version was made:
+
+- When the PC has `patria-learn:<version>`, it uses that one.
+- When not, it fetches `ghcr.io/<owner>/<repository>:<version>`, where GitHub keeps the image of a version it made, and gives it that name. The owner and repository come from the address of `origin`, in small letters. The package has to be public: the PC signs in nowhere for it. The setting `PATRIA_IMAGES` names another place, such as `127.0.0.1:5000/owner/repository`.
+- When it can't be fetched, the release stops and changes nothing. `bun run release 0.1.0 --build-here` builds the image on the PC from the version's tag instead: the same source, but not the build that was tested. It is for when GitHub can't be reached, and for a version whose image GitHub doesn't have, such as one made on another PC.
+
+Then:
 
 1. `deploy/server/release.sh` takes over. It needs only bash and Docker, so a server can run it too. It asks the new version whether every setting is there, and nginx, through its image's start script, whether it can read its files. On a server it first checks the certificate.
 2. **Back up** the database, and read the whole backup back. No backup, no release. Only after this may a new `compose.yml` replace the database or the image storage.
@@ -91,7 +99,7 @@ A version is made first and put online separately. [Decision 16](decisions/016-v
 
 **Without it** the release stays on the PC, in the copy that stands in for the server. There the setup files are those of the folder, not of the tag.
 
-**How the server is tested:** `bun run test:server` rehearses the way to a server, and removes everything afterwards, also after Ctrl+C. The server is a small virtual machine with Ubuntu 24.04's own server image (2 GB, 2 processors), started by qemu in a container that gets `/dev/kvm` and no other rights, so the firewall, SSH, systemd's timers and a real restart behave as on a server. A copy of the repo plays the owner's PC and runs the real setup, release, nightly and restore scripts over SSH. That copy makes each version with `bun run cut` and puts it online with `bun run release`. In it the checks and tests of `bun run cut` are skipped, and the app image also trusts a test certificate. A second storage, a pretend alert service and a pretend Cloudflare stand around the server. A run takes about 14 minutes. On Windows it stops when the drive that holds Docker's data has less than 1.5 GB free. `--plant all` plants one mistake per step, and each step has to fail: all 8 did. Not covered: the real Cloudflare, R2, healthchecks.io, Google and Docker Hub, IPv6, and Ubuntu's updates over time.
+**How the server is tested:** `bun run test:server` rehearses the way to a server, and removes everything afterwards, also after Ctrl+C. The server is a small virtual machine with Ubuntu 24.04's own server image (2 GB, 2 processors), started by qemu in a container that gets `/dev/kvm` and no other rights, so the firewall, SSH, systemd's timers and a real restart behave as on a server. A copy of the repo plays the owner's PC and runs the real setup, release, nightly and restore scripts over SSH. That copy makes each version with `bun run cut` and puts it online with `bun run release`. A registry of its own stands in for GitHub's image store, for the releases that fetch an image. In it the checks and tests of `bun run cut` are skipped, and the app image also trusts a test certificate. A second storage, a pretend alert service and a pretend Cloudflare stand around the server. A run takes about 14 minutes. On Windows it stops when the drive that holds Docker's data has less than 1.5 GB free. `--plant all` plants one mistake per step, and each step has to fail: all 8 did. Not covered: the real Cloudflare, R2, healthchecks.io, Google, Docker Hub and GitHub's image store, IPv6, and Ubuntu's updates over time.
 
 ## Backups
 

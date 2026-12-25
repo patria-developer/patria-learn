@@ -108,7 +108,14 @@ async function cut(wanted: string) {
   const tags = (await run(["git", "tag", "--list", `v${wanted}`], { cwd: folder })).out.trim();
   expect(`version ${wanted} is made: tested, built and tagged`, made.code === 0 && made.out.includes(`Version ${wanted} is made.`) && tags === `v${wanted}`, `${tags}\n${made.out}`);
 }
-const release = (wanted: string, options: Options = {}) => pc(["bun", "run", "release", wanted, "--yes"], { timeout: 900_000, ...options });
+const release = (wanted: string, options: Options = {}, ...flags: string[]) => pc(["bun", "run", "release", wanted, "--yes", ...flags], { timeout: 900_000, ...options });
+/** The owner's PC when it fetches images from `at`. */
+const fetchingFrom = (at: string): Options => ({ env: { ...rig.owner(), PATRIA_IMAGES: at } });
+/** Nothing listens on port 1. */
+const nowhere = "127.0.0.1:1/patria-developer/patria-learn";
+const imageId = async (name: string) => (await docker(["image", "inspect", "--format", "{{.Id}}", name], { mayFail: true })).out.trim();
+/** What a release changes on a server: the files that are there, what is online and the containers that run. */
+const whatRuns = "find . -type f -print0 | sort -z | xargs -0 sha256sum; cat state/patria-learn/current; docker ps --no-trunc --format '{{.Names}} {{.ID}} {{.Image}}' | sort; docker images --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' | sort";
 
 interface Visit {
   signedIn: boolean;
@@ -180,6 +187,9 @@ async function noAddresses(machine: typeof first) {
 }
 
 let timeA = "";
+/** The registry that stands in for GitHub's, and the ID of the tested 71.3.0 image that it holds. */
+let kept: Awaited<ReturnType<typeof rig.registry>>;
+let tested = "";
 let snapshot: Awaited<ReturnType<typeof everything>>;
 
 async function rehearse() {
@@ -287,6 +297,29 @@ async function rehearse() {
 
     result = await pc(["bun", "run", "release", "back", "--yes"]);
     expect("going back brings 71.2.0", result.code === 0 && (await version()) === "71.2.0", `${await version()}\n${result.out}`);
+
+    // From here the PC doesn't have the image of 71.3.0: GitHub keeps it, as when GitHub made the version.
+    kept = await rig.registry();
+    await kept.keep("71.3.0");
+    tested = await imageId("patria-learn:71.3.0");
+    const forget = () => docker(["rmi", "patria-learn:71.3.0", `${kept.at}:71.3.0`], { mayFail: true });
+    await forget();
+
+    const before = (await first(whatRuns, { quiet: true })).out;
+    result = await release("71.3.0", fetchingFrom(nowhere));
+    expect("when the image can't be fetched, the release stops, says why and names --build-here", result.code !== 0 && result.out.includes(`Couldn't fetch ${nowhere}:71.3.0. That address can't be reached. Nothing was changed.`) && result.out.includes("bun run release 71.3.0 --build-here"), result.out);
+    const after = (await first(whatRuns, { quiet: true })).out;
+    expect("and nothing changed on the server, nor on the PC", before === after && (await version()) === "71.2.0" && !(await imageId("patria-learn:71.3.0")).startsWith("sha256:"), `${await version()}\n${after.split("\n").filter((line) => !before.includes(line)).join("\n")}`);
+
+    result = await release("71.3.0", fetchingFrom(kept.at));
+    expect("the image is fetched and 71.3.0 is released", result.code === 0 && result.out.includes(`Fetching it from ${kept.at}:71.3.0`) && !result.out.includes("Building it") && result.out.includes("Released 71.3.0"), result.out);
+    expect("visitors get the fetched 71.3.0, the very image that was tested", (await version()) === "71.3.0" && (await imageId("patria-learn:71.3.0")) === tested && (await first("docker image inspect --format '{{.Id}}' patria-learn:71.3.0")).out.includes(tested), `${await version()}\n${tested}`);
+
+    // The other way: built here from the tag, without asking the registry.
+    await pc(["bun", "run", "release", "back", "--yes"]);
+    await forget();
+    result = await release("71.3.0", fetchingFrom(nowhere), "--build-here");
+    expect("with --build-here it is built from the tag and released, without fetching", result.code === 0 && result.out.includes("Building it from the tag") && !result.out.includes("Fetching") && result.out.includes("Released 71.3.0") && (await version()) === "71.3.0", result.out);
   });
 
   await step("ports", "3. A port scan from outside", () => scan("machine"));
@@ -405,14 +438,18 @@ async function rehearse() {
     expect("a new, empty server is set up from the owner's files", setup.code === 0 && setup.out.includes("Ready."), setup.out);
     await prepareImages("machine2");
     // The newest version again: the way to put a site on a new server, without a new version. This PC lost its
-    // image too, so it is built again from the tag.
+    // image too, so it is fetched again.
     await docker(["rmi", "patria-learn:71.3.0"]);
-    const released = await release("71.3.0");
-    expect("releasing the last version again builds it from its tag", released.out.includes("Building it from the tag"), released.out);
+    // The owner's copy has a folder as its "origin", so without PATRIA_IMAGES there is no place to fetch from.
+    const nowhereToFetch = await release("71.3.0");
+    expect("without an origin on GitHub, the release says so and names --build-here", nowhereToFetch.code !== 0 && nowhereToFetch.out.includes('no "origin" on GitHub') && nowhereToFetch.out.includes("--build-here"), nowhereToFetch.out);
+    const released = await release("71.3.0", fetchingFrom(kept.at));
+    expect("releasing the last version again fetches its image", released.out.includes(`Fetching it from ${kept.at}:71.3.0`), released.out);
     expect("and puts an empty site on the new server", released.code === 0 && released.out.includes("Released 71.3.0"), released.out);
     const restored = await pc(["bun", "run", "server", "restore", timeA], { timeout: 600_000 });
     expect("restore brings back the night before the deletion", restored.code === 0 && restored.out.includes("Restored dumps/"), restored.out);
     expect("the site answers through Cloudflare again", (await version()) === "71.3.0", await version());
+    expect("with the tested image, which the empty server got from the PC", (await second("docker image inspect --format '{{.Id}}' patria-learn:71.3.0")).out.includes(tested), tested);
     const now = await everything(second);
     const lost = snapshot.rows.filter((row) => !now.rows.includes(row));
     const extra = now.rows.filter((row) => !snapshot.rows.includes(row));

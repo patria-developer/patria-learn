@@ -26,7 +26,7 @@ Every script works from this folder, wherever it lies itself: `server.env`, `cer
 
 | File | What it is for | Who runs it |
 |---|---|---|
-| `release.sh` | Puts a version online, or goes back to the one before | `bun run release`, `backup/restore.sh` |
+| `release.sh` | Puts a version online, or goes back to the one before. The image is on the machine already: `bun run release` takes it there from the PC, which fetches it first when it doesn't have it | `bun run release`, `backup/restore.sh` |
 | `setup-server.sh` | Makes a fresh Ubuntu server ready | `bun run server setup` |
 | `status.sh` | How the server is doing, in one screen | `bun run server status` |
 | `ops.sh` | Runs one of the site's own commands with the version that is online | `bun run server forget-member` |
