@@ -244,8 +244,7 @@ test("the outline says when a title is typed but not added", async ({ page }) =>
   await expect(note).toHaveCount(0);
 
   const rename = async () => {
-    await outline.getByRole("button", { name: "Options for lesson “What Git is”" }).click();
-    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await outline.getByRole("button", { name: "Rename lesson “What Git is”" }).click();
     return outline.getByRole("textbox", { name: "New title for lesson “What Git is”" });
   };
   const title = await rename();
@@ -261,8 +260,7 @@ test("the outline says when a title is typed but not added", async ({ page }) =>
 
   // Renaming the chapter as well doesn't throw away what is typed in the lesson.
   await (await rename()).fill("What Git does");
-  await outline.getByRole("button", { name: "Options for chapter “Getting started”" }).click();
-  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await outline.getByRole("button", { name: "Rename chapter “Getting started”" }).click();
   await outline.getByRole("textbox", { name: "New title for chapter “Getting started”" }).press("Escape");
   await expect(title).toHaveValue("What Git does");
   await expect(note).toBeVisible();
@@ -270,8 +268,7 @@ test("the outline says when a title is typed but not added", async ({ page }) =>
 
   // The chapter goes with the title typed in it.
   await lesson.fill("Undo");
-  await outline.getByRole("button", { name: "Options for chapter “Getting started”" }).click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await outline.getByRole("button", { name: "Delete chapter “Getting started”" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(note).toHaveCount(0);
 });
