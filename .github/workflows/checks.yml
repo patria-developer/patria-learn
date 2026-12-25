@@ -1,27 +1,21 @@
-# Every pull request and every push to main: what Git runs before a commit, on a clean machine. About 3 minutes.
-#
-# The click-through tests take about 20 minutes, so they don't run for each change. They run every night when
-# main changed that day, and from the button. Neither holds a merge back: a version is only made after all of
-# them passed, because `bun run cut` runs them itself.
+# Every pull request and every push to main, on a clean machine: what Git runs before a commit (about 3 minutes),
+# and beside it the click-through tests (about 20 minutes). Neither holds a merge back.
 name: Checks
 on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 19 * * *"
-  # The button: everything, now.
+  # The button.
   workflow_dispatch:
 # A newer push to the same branch makes the older run pointless.
 concurrency:
-  group: checks-${{ github.ref }}-${{ github.event_name }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   quick:
     name: Checks and quick tests
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,32 +39,22 @@ jobs:
         run: bun run test:migrations
   site:
     name: Click-through tests
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Did main change since last night?
-        id: changed
-        run: |
-          if [[ $GITHUB_EVENT_NAME == workflow_dispatch || -n $(git log --since="25 hours ago" --format=%h) ]]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing new on main, so nothing to test."; fi
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: oven-sh/setup-bun@v2
-        if: steps.changed.outputs.run == 'yes'
         with:
           bun-version: 1.4.3
       - uses: actions/setup-node@v4
-        if: steps.changed.outputs.run == 'yes'
         with:
           node-version: 24
       - run: bun install --frozen-lockfile
-        if: steps.changed.outputs.run == 'yes'
       - name: A browser
-        if: steps.changed.outputs.run == 'yes'
         run: bunx playwright install chromium --only-shell --with-deps
       - name: The click-through tests
-        if: steps.changed.outputs.run == 'yes'
         run: bun run test:site
       - name: Keep what the tests saw when they fail
         if: failure()
