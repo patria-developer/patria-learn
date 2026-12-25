@@ -29,5 +29,5 @@ if (!["id_ed25519", "id_rsa", "id_ecdsa"].some((name) => existsSync(join(homedir
 console.log(
   blocking.length
     ? "\nThe site can't go online yet. docs/going-online.md has the steps in order."
-    : `\nEnough is filled in to go online: bun run server setup, then bun run release <version>.${empty.length ? " The empty ones can follow." : ""}`,
+    : `\nEnough is filled in to go online: bun run server setup, then bun run release latest.${empty.length ? " The empty ones can follow." : ""}`,
 );

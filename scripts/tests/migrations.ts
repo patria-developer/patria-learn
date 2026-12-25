@@ -1,6 +1,6 @@
 /**
  * `bun run test:migrations`: runs the migrations for real, twice.
- * Once on an empty database, and once on a copy of the last release's database with sample data in it.
+ * Once on an empty database, and once on a copy of the last version's database with sample data in it.
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +45,7 @@ function sharedColumns(one: string, other: string) {
   return Object.fromEntries(Object.entries(columnsOf(one)).flatMap(([table, names]) => (now[table] ? [[table, names.filter((name) => now[table]!.includes(name))]] : [])));
 }
 
-/** Copies a file or folder out of a release. */
+/** Copies a file or folder out of a version. */
 function fromRelease(tag: string, path: string) {
   for (const file of git("ls-tree", "-r", "--name-only", tag, path).stdout.trim().split("\n").filter(Boolean)) {
     const target = join(temporary, file);
@@ -69,7 +69,7 @@ try {
 
   const tag = git("describe", "--tags", "--match", "v*", "--abbrev=0").stdout.trim();
   if (!tag) {
-    console.log("\nNothing was released yet, so there is no older database to try them on.");
+    console.log("\nThere is no version yet, so there is no older database to try them on.");
   } else {
     console.log(`\nOn the database of ${tag}, with sample data:`);
     fromRelease(tag, "packages/web/drizzle");

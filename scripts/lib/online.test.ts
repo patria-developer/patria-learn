@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { beforeAll, describe, expect, test } from "vitest";
-import { checkOnline, diagnose, makeOnline, quote, reachProblem, releasedAgain, serverFiles, siteHost, stopsServer, type Certificates } from "./online";
+import { checkOnline, diagnose, makeOnline, quote, reachProblem, serverFiles, siteHost, stopsServer, type Certificates } from "./online";
 import { root } from "./stack";
 
 const example = readFileSync(join(root, "deploy/settings.example.env"), "utf8");
@@ -130,14 +130,6 @@ describe("what can be checked without sending anything", () => {
     const text = set(full(), { POSTGRES_PASSWORD: "hush$7", AUTH_SECRET: "hush-8", ALIVE_URL: "hush-9", SERVER: "hush-10" });
     expect(JSON.stringify(checkOnline(text, example, { certificate: "hush-11", key: "hush-12" }))).not.toContain("hush");
   });
-});
-
-test("a released version goes to the server again, also after going back to an older one", () => {
-  const tags = ["v0.3.0", "v0.2.0"];
-  expect(releasedAgain("0.2.0", tags, true)).toBe(true);
-  expect(releasedAgain("0.3.0", tags, true)).toBe(true);
-  expect(releasedAgain("0.4.0", tags, true)).toBe(false);
-  expect(releasedAgain("0.2.0", tags, false)).toBe(false);
 });
 
 test("the setup stops on anything wrong, the other commands only when the server can't be reached as written", () => {

@@ -19,7 +19,7 @@ const isReason = (text: string) => /\p{L}{3,}/u.test(text);
 /**
  * The same rule for commits already made. One that broke it can't be changed safely,
  * so a later commit can make up for it with `no note for <id>: <reason>`.
- * `messages` are the messages of all commits since the last release.
+ * `messages` are the messages of all commits since the last version.
  */
 export function historyProblems(commits: Commit[], messages: string): string[] {
   const repaired = [...messages.matchAll(/^no note for ([0-9a-f]{7,40}):(.*)$/gim)]

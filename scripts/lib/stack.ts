@@ -129,3 +129,16 @@ export const sleepyLinux = inLinux.length > 0;
 export function buildFromFolder(version: string) {
   linux(["docker", "build", "--quiet", "--file", "Dockerfile", "--build-arg", `APP_VERSION=${version}`, "--tag", `patria-learn:${version}`, ".."]);
 }
+
+/**
+ * Builds the app image of a version from what Git holds at `commit`, not from the folder. The label says which
+ * commit or tag it was. `folder` is the repository.
+ */
+export function buildFromCommit(version: string, commit: string, folder = root) {
+  const archive = spawnSync("git", ["archive", "--format=tar", commit], { cwd: folder, maxBuffer: 1e9 });
+  if (archive.status !== 0) throw new Error(`git archive ${commit} failed: ${archive.stderr}`);
+  linux(["docker", "build", "--quiet", "--file", "deploy/Dockerfile", "--build-arg", `APP_VERSION=${version}`, "--label", `commit=${commit}`, "--tag", `patria-learn:${version}`, "-"], {
+    input: archive.stdout,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+}

@@ -230,7 +230,7 @@ export async function copy(change: (folder: string) => void) {
   // The site has to trust the rehearsal's public authority, for the practice sign-in.
   writeFileSync(join(folder, "deploy/test-ca.pem"), await file("public-ca.pem"));
   appendFileSync(join(folder, "deploy/Dockerfile"), "\n# Only in the rehearsal.\nCOPY deploy/test-ca.pem /etc/patria-test-ca.pem\nENV NODE_EXTRA_CA_CERTS=/etc/patria-test-ca.pem\n");
-  // The checks and tests before a release have their own gates, and test:site would use another project.
+  // The checks and tests that making a version runs have their own gates, and test:site would use another project.
   const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
   for (const script of ["check", "test", "test:migrations", "test:site"]) manifest.scripts[script] = "echo skipped in the rehearsal";
   writeFileSync(join(folder, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);

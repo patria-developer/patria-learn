@@ -8,7 +8,7 @@ Every script works from this folder, wherever it lies itself: `server.env`, `cer
 
 | File | What it is for | Who runs it |
 |---|---|---|
-| `Dockerfile` | Builds the app image: the site, plus `ops.mjs` | `bun run up`, `bun run release` |
+| `Dockerfile` | Builds the app image: the site, plus `ops.mjs` | `bun run up`, `bun run cut` |
 | `compose.yml` | nginx, the app, the database and the image storage | `bun run up`, `server/release.sh` |
 | `nginx.conf` | What nginx serves and how | nginx, through `compose.yml` |
 | `settings.example.env` | Every setting, with what it means. The settings files are made from it | `bun run up`, `bun run online` |

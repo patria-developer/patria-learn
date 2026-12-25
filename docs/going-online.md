@@ -74,7 +74,7 @@ This keeps a second copy of the code. Going online doesn't wait for it: your PC 
 
 Choose the account, whether the repository is private or public (private is the safe start), and which name and email the commits carry. Everyone who can open the repository sees those, and every old version of every file, so look through the history before you make it public. Sign in with `gh auth login`, check the account with `gh auth status`, then make the repository and push.
 
-After each release, send it there too, with its tag: `git push --follow-tags`. A plain `git push` leaves the tags behind, and a new server is built from them. The release reminds you.
+After you make a version, send it there too, with its tag: `git push --follow-tags`. A plain `git push` leaves the tags behind, and a new server is built from them. `bun run cut` reminds you.
 
 ### 8. Go online
 
@@ -83,7 +83,8 @@ On your PC:
 ```
 bun run online           nothing under "Wrong", and nothing missing to go online
 bun run server setup     makes the server ready. Running it again changes nothing
-bun run release 0.1.0    tests the version, sends it to the server and starts it. It asks you to type the number again
+bun run cut patch        makes the first version, 0.1.0: tests it, builds it and tags it. Nothing goes online yet
+bun run release 0.1.0    sends that version to the server and starts it. It asks you to type the number again
 bun run server nightly   the first backup, at once and not only at night
 ```
 
@@ -106,7 +107,7 @@ Reading works without this. Do it any time after step 4, and not long before you
    - JavaScript origins can stay empty. Press **Create**.
 4. **Copy the Client ID and the Client secret now**, or download the file. Google shows the whole secret only this once.
 5. In `online.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and your own Google email in `ADMIN_EMAILS`.
-6. Release the version that is online once more, so the server reads them: `bun run release 0.1.0` with its number. The release presses the sign-in button itself and checks that it leads to Google.
+6. Release the version that is online once more, so the server reads them: `bun run release <its number>`, such as `bun run release 0.1.0`. The release presses the sign-in button itself and checks that it leads to Google.
 7. Open `/sign-in`, sign in, and check that your name is in the account menu and that **Admin** is there.
 
 Everyone can sign in at once, also while Google says "Testing": the site only asks for name, email and picture, and for those Google needs no list of test users.
@@ -144,7 +145,7 @@ You need: `deploy/online.env`, `deploy/certificates/`, your SSH key and this rep
 2. Put its address into `SERVER` in `online.env`, and into the A record at Cloudflare.
 3. If the new server has the old one's address, tell your PC to forget the old server: `ssh-keygen -R <address>`.
 4. `bun run server setup`
-5. `bun run release <the number that was online>`. `git tag --list "v*"` shows the numbers. If you had gone back from a version, take the one you went back to. The site is now up, but empty. **Don't sign in yet.** The nightly backup refuses to run, so the empty site can't cover your backups.
+5. `bun run release <the number that was online>`. `git tag --list "v*"` shows the versions that exist; not every one of them was online. If you had gone back from a version, take the one you went back to. The site is now up, but empty. **Don't sign in yet.** The nightly backup refuses to run, so the empty site can't cover your backups.
 6. `bun run server restore latest`. (`bun run server restore` alone lists the backups, to take an older one.) If it says there is data here because someone already signed in, add `--replace`.
 7. `bun run server nightly`, and look that both checks are green.
 

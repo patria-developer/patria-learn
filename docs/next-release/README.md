@@ -1,11 +1,11 @@
 # Next release
 
-One small note per change that isn't released yet. Read this folder before you start, so you know what landed since the last release.
+One small note per change that isn't in a version yet. Read this folder before you start, so you know what landed since the last version.
 
 1. Every change adds its own file, named after its feature: `R1-catalog.md`. Two people never edit the same one.
 2. The note says what's new, what changed in the database, and how other builders use it. Leave out a line that has nothing to say.
 3. If the change affects a main doc, such as `architecture.md`, update that doc in the same change.
-4. A release moves the notes to [changes.md](../changes.md) under a version number and empties this folder.
+4. Making a version (`bun run cut`) moves the notes to [changes.md](../changes.md) under its number and empties this folder.
 
 ```
 # R1. Catalog

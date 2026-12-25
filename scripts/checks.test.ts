@@ -117,7 +117,7 @@ test("refuses what each check refuses", () => {
   });
   const before = head();
   const result = commit("Bad");
-  for (const words of ["a.css is a style sheet", "calls fetch", "packages/platform-kit/src/a.css", "was released", 'no "Proof:" line', "doesn't exist", "has 150 lines", "TS2322"]) {
+  for (const words of ["a.css is a style sheet", "calls fetch", "packages/platform-kit/src/a.css", "is in a version", 'no "Proof:" line', "doesn't exist", "has 150 lines", "TS2322"]) {
     expect(result.out).toContain(words);
   }
   expect(result.status).not.toBe(0);

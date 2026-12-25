@@ -1,0 +1,18 @@
+# 16. A version is made first, and put online separately
+
+**Decision.** `bun run cut` makes a version: it tests the commit, builds the image, clicks through it, moves the notes to `docs/changes.md` and sets the tag. It puts nothing online. `bun run release` puts a version that has its tag online, and does nothing else: no tests, no notes, no tag.
+
+**Why.**
+
+- What is online is chosen, not a side effect. Making a version never touches the server, and putting one online never changes the repository.
+- Every time a version goes online it takes the same way: the first time, after a changed setting, after going back, on a new server.
+- Making a version needs no settings of the server, no key and no person to answer a question. So another machine can make versions later, and the PC only chooses which one runs.
+
+**What follows.**
+
+- A tag and an entry in `docs/changes.md` say that a version exists. They don't say that it is or ever was online. The server knows what runs there: `bun run server status`.
+- The image is built from the commit before the notes move, and the tag goes on the commit that moves them. That commit changes only files in `docs/`, and the image holds none, so the image is the one of the tag. A test holds this.
+- A PC that doesn't have the image builds it again from the tag. That is the same source, but not the build that was clicked through.
+- A version can be skipped: the server can go from 0.1.0 to 0.3.0. The migration check compares each version with the one made before it ([decision 6](006-releases-only-add.md)). After such a jump, going back lands on a version the newest migrations were never checked against. Before a migration removes something with `-- safe because:`, think of every older version that may still be online.
+- A version that turns out bad is not taken back out of Git. Make the next one.
+- The first version is 0.1.0.
