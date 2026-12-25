@@ -88,6 +88,8 @@ bun run release 0.1.0    sends that version to the server and starts it. It asks
 bun run server nightly   the first backup, at once and not only at night
 ```
 
+A release sends the image that was tested when the version was made, and when your PC doesn't have it, it first fetches it from where GitHub keeps it (ghcr.io). If GitHub can't be reached, or doesn't have that version's image, add `--build-here`, as in `bun run release 0.1.0 --build-here`: your PC then builds it from the version's tag.
+
 Then open your address, and look at healthchecks.io: **both checks must be green**. **Site** turns green with the setup, **Backup** only with a backup that worked. A check that never got a call never mails you.
 
 ### 9. Google, so members can sign in
