@@ -33,7 +33,8 @@ test("a member who isn't an admin is refused, and nobody signed in is asked to",
   expect((await page.goto("/admin"))?.status()).toBe(403);
   await expect(page.getByRole("heading", { level: 1, name: "Only admins can open this page" })).toBeVisible();
   await expect(page).toHaveTitle("Only admins · Patria Learn");
-  await expect(page.locator("body")).not.toContainText("Newest courses");
+  await expect(page.locator("body")).not.toContainText("Published courses");
+  await expect(page.locator("body")).not.toContainText("Taken off by an admin");
   await isSound(page, errors.filter((error) => !error.includes("403")));
 });
 
@@ -43,25 +44,25 @@ test("an admin finds a published course by its title or its author", async ({ pa
   await box.fill("rina grid");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/admin\?q=rina(\+|%20)grid$/);
-  await expect(page.getByRole("list", { name: "Newest courses" }).getByRole("heading")).toHaveText([course]);
-  const [newest, topics] = [(await page.getByRole("list", { name: "Newest courses" }).boundingBox())!, (await page.getByRole("list", { name: "Topics" }).boundingBox())!];
+  await expect(page.getByRole("list", { name: "Published courses" }).getByRole("heading")).toHaveText([course]);
+  const [newest, topics] = [(await page.getByRole("list", { name: "Published courses" }).boundingBox())!, (await page.getByRole("list", { name: "Topics" }).boundingBox())!];
   expect(newest.x + newest.width).toBeLessThan(topics.x);
   await isSound(page, errors);
   await box.fill("zzzz");
   await box.press("Enter");
   await expect(page.getByRole("heading", { name: "No published course matches “zzzz”" })).toBeVisible();
   await page.getByRole("link", { name: "Clear search" }).click();
-  await expect(item(page, "Newest courses", course)).toBeVisible();
+  await expect(item(page, "Published courses", course)).toBeVisible();
   // Another page keeps the words.
   await page.goto("/admin?q=e");
-  await expect(page.getByRole("navigation", { name: "Pages of the newest courses" }).getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/admin?q=e&page=2");
+  await expect(page.getByRole("navigation", { name: "Pages of the published courses" }).getByRole("link", { name: "Page 2" })).toHaveAttribute("href", "/admin?q=e&page=2");
 });
 
 test("nobody, a member and another site change nothing through /api/admin", async ({ page, browser, baseURL, request }) => {
   const origin = new URL(baseURL!).origin;
   await signIn(page, "Admin Sari");
   await page.goto("/admin");
-  const published = await numberIn(page, "Newest courses", course);
+  const published = await numberIn(page, "Published courses", course);
   const rina = await visitor(browser, baseURL, "Rina");
   await rina.goto("/my-courses");
   const off = await numberIn(rina, "My courses", "Learn all of CSS in one hour");
@@ -77,7 +78,7 @@ test("nobody, a member and another site change nothing through /api/admin", asyn
   ] as const;
   const shown = async () => {
     await page.goto("/admin");
-    const lists = await page.getByRole("list", { name: /^(Newest courses|Taken off by an admin|Topics)$/ }).getByRole("heading").allTextContents();
+    const lists = await page.getByRole("list", { name: /^(Published courses|Taken off by an admin|Topics)$/ }).getByRole("heading").allTextContents();
     return [lists, await page.getByRole("list", { name: "Topics" }).getByText("Hidden", { exact: true }).count()];
   };
   const before = await shown();
@@ -96,18 +97,19 @@ test("a course an admin unpublishes is gone for readers at once, and its author 
   const origin = new URL(baseURL!).origin;
   await signIn(page, "Admin Sari");
   await page.goto("/admin");
-  const address = (await item(page, "Newest courses", course).getByRole("link", { name: course }).getAttribute("href"))!;
+  const address = (await item(page, "Published courses", course).getByRole("link", { name: course }).getAttribute("href"))!;
   const reader = await visitor(browser, baseURL);
   expect((await reader.goto(address))?.status()).toBe(200);
 
   // Still the same page afterwards: nothing was loaded again.
   await page.evaluate(() => Object.assign(window, { stayed: true }));
-  await item(page, "Newest courses", course).getByRole("button", { name: "Unpublish" }).click();
+  await item(page, "Published courses", course).getByRole("button", { name: "Take off" }).click();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("until an admin allows it");
-  await dialog.getByRole("button", { name: "Unpublish" }).click();
+  await expect(dialog).toContainText("only after an admin allows it");
+  await dialog.getByRole("button", { name: "Take off" }).click();
   await expect(item(page, "Taken off by an admin", course)).toBeVisible();
-  await expect(item(page, "Newest courses", course)).toHaveCount(0);
+  await expect(item(page, "Published courses", course)).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: `“${course}” is off the catalog. Rina can publish it again only after you allow it.` })).toBeVisible();
   expect(await page.evaluate(() => "stayed" in window)).toBe(true);
 
   expect((await reader.goto(address))?.status()).toBe(404);
@@ -129,7 +131,7 @@ test("a course an admin unpublishes is gone for readers at once, and its author 
   await expect(item(page, "Taken off by an admin", course)).toHaveCount(0);
   // Nobody has read what its author changed since, so this publishes nothing.
   expect((await reader.goto(address))?.status()).toBe(404);
-  await expect(item(page, "Newest courses", course)).toHaveCount(0);
+  await expect(item(page, "Published courses", course)).toHaveCount(0);
   const allowed = await rina.request.put(`/api/my-courses/${await numberIn(rina, "My courses", course)}/published`, { headers: { origin } });
   expect(allowed.status()).toBe(200);
   expect((await reader.goto(address))?.status()).toBe(200);
@@ -165,15 +167,21 @@ test("topics an admin changes are changed in the catalog's filter", async ({ pag
   await expect(page.getByLabel("New topic")).toHaveValue("");
   expect(await readerSees()).toContain("Testing");
 
-  await item(page, "Topics", "Testing").getByRole("button", { name: "Rename" }).click();
-  // A toast is a dialog too.
-  const dialog = page.getByRole("dialog", { name: /^Rename / });
-  await dialog.getByLabel("New name").fill("Design");
-  await dialog.getByRole("button", { name: "Rename" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("There is a topic with that name already.");
-  await dialog.getByLabel("New name").fill("Quality");
-  await dialog.getByRole("button", { name: "Rename" }).click();
-  await expect(dialog).toBeHidden();
+  const renameButton = item(page, "Topics", "Testing").getByRole("button", { name: "Rename" });
+  await renameButton.click();
+  // The row turns into a field, with the cursor in it. Escape leaves it and goes back to the button.
+  const field = page.getByLabel("New name for Testing");
+  await expect(field).toBeFocused();
+  await field.press("Escape");
+  await expect(renameButton).toBeFocused();
+  await renameButton.click();
+  await field.fill("Design");
+  await field.press("Enter");
+  const row = page.getByRole("list", { name: "Topics" }).getByRole("listitem").filter({ has: field });
+  await expect(row.getByRole("alert")).toContainText("There is a topic with that name already.");
+  await field.fill("Quality");
+  await row.getByRole("button", { name: "Save" }).click();
+  await expect(field).toHaveCount(0);
   await expect(item(page, "Topics", "Quality")).toBeVisible();
   expect(await readerSees()).toContain("Quality");
 
@@ -201,7 +209,7 @@ test("the admin page and its refusal are sound in light, in dark and on a phone"
     await page.goto("/admin");
     await expect(page.locator('[data-page="admin"]')).toBeVisible();
     await isSound(page, errors);
-    await page.getByRole("button", { name: "Unpublish" }).first().click();
+    await page.getByRole("button", { name: "Take off" }).first().click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     // Still fading in, its colors are too pale.
     await page.waitForTimeout(600);
@@ -212,16 +220,21 @@ test("the admin page and its refusal are sound in light, in dark and on a phone"
   await member.close();
 });
 
-test("by keyboard, the focus goes to the section a course was in", async ({ page }) => {
+test("by keyboard, the focus goes to the answer about the course", async ({ page }) => {
   await signIn(page, "Admin Sari");
   await page.goto("/admin");
-  await item(page, "Newest courses", course).getByRole("button", { name: "Unpublish" }).press("Enter");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }).press("Enter");
-  await expect(item(page, "Newest courses", course)).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 2, name: "Newest courses" })).toBeFocused();
+  /** The line that says what happened, which takes the focus. */
+  const answer = (says: string) => page.locator("main [tabindex='-1']").filter({ hasText: says });
+  await item(page, "Published courses", course).getByRole("button", { name: "Take off" }).press("Enter");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Take off" }).press("Enter");
+  await expect(item(page, "Published courses", course)).toHaveCount(0);
+  await expect(answer("is off the catalog")).toBeFocused();
+  // The next Tab is on "Allow again" in the answer: the way to take it back.
+  await page.keyboard.press("Tab");
+  await expect(answer("is off the catalog").getByRole("button", { name: "Allow again" })).toBeFocused();
   await item(page, "Taken off by an admin", course).getByRole("button", { name: "Allow again" }).press("Enter");
   await expect(item(page, "Taken off by an admin", course)).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 2, name: "Taken off by an admin" })).toBeFocused();
+  await expect(answer(`Rina can publish “${course}” again`)).toBeFocused();
   // Allowed, not put back: its author publishes it again.
   await page.context().clearCookies();
   await signIn(page, "Rina");
@@ -237,7 +250,7 @@ test("a long list of courses that were taken off has pages, and turning one leav
   try {
     await signIn(page, "Admin Sari", "/admin?page=1");
     const titles = () => page.getByRole("list", { name: "Taken off by an admin", exact: true }).getByRole("heading").allTextContents();
-    const newest = () => page.getByRole("list", { name: "Newest courses", exact: true }).getByRole("heading").allTextContents();
+    const newest = () => page.getByRole("list", { name: "Published courses", exact: true }).getByRole("heading").allTextContents();
     const before = await newest();
     expect(await titles()).toEqual(Array.from({ length: 20 }, (_, index) => `Many taken off ${41 - index}`));
     await page.getByRole("navigation", { name: "Pages of courses that were taken off" }).getByRole("link", { name: "Page 3" }).click();

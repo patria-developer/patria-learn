@@ -202,7 +202,7 @@ export function ImageForm({ file: given, note, editing, maxCaption, onUpload, st
       </Field>
       <p role="status" className="text-ui font-semibold empty:hidden">{uploading ? "Uploading the picture…" : ""}</p>
       {problem && <p role="alert" className="text-ui font-semibold text-destructive">{problem}</p>}
-      <Buttons onCancel={onCancel} confirm={editing ? "Change picture" : "Add picture"} busy={uploading} />
+      <Buttons onCancel={onCancel} confirm={editing ? "Change description and caption" : "Add picture"} busy={uploading} />
     </Form>
   );
 }

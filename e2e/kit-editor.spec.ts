@@ -369,7 +369,7 @@ test("a picture's caption is shown, changed in its dialog, and copied with the p
   const dialog = page.getByRole("dialog", { name: "Change the description and caption" });
   await expect(dialog.getByRole("textbox", { name: "Caption" })).toHaveValue("Before");
   await dialog.getByRole("textbox", { name: "Caption" }).fill("  Two   branches ");
-  await dialog.getByRole("button", { name: "Change picture" }).click();
+  await dialog.getByRole("button", { name: "Change description and caption" }).click();
   await expect(caption).toHaveText("Two branches");
 
   const copied = await editor.evaluate((element) => {

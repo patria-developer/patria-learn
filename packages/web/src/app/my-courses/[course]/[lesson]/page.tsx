@@ -1,4 +1,3 @@
-import { Page } from "@patria/platform-kit/parts/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -18,7 +17,8 @@ const load = cache(async (coursePart: string, lessonPart: string) => {
   if (courseId === undefined || lessonId === undefined) notFound();
   const [found, course] = await Promise.all([myLesson(member, courseId, lessonId), myCourse(member, courseId)]);
   if (!found || !course) notFound();
-  return { member, ...found, outline: course.outline };
+  const { id, status, takenOff } = course;
+  return { member, lesson: found.lesson, course: { id, title: found.course.title, status, takenOff, details: course.details, revision: course.revision, outline: course.outline } };
 });
 const at = async ({ params }: Props) => {
   const part = await params;
@@ -31,23 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function MyLessonPage(props: Props) {
-  const { member, course, lesson, outline } = await at(props);
-  const all = outline.flatMap((chapter) => chapter.lessons.map((each) => ({ ...each, chapter: chapter.title })));
-  const index = all.findIndex((each) => each.id === lesson.id);
-  const link = (to: (typeof all)[number] | undefined) => to && { title: to.title, href: `/my-courses/${course.id}/${to.id}` };
-  return (
-    <Page name="my-lesson" width="narrow">
-      <LessonForm
-        // Another lesson gets an editor of its own.
-        key={lesson.id}
-        memberId={member.id}
-        course={course}
-        lesson={lesson}
-        eyebrow={all[index] && `Lesson ${index + 1} of ${all.length}`}
-        chapter={all[index]?.chapter}
-        previous={link(all[index - 1])}
-        next={link(all[index + 1])}
-      />
-    </Page>
-  );
+  const { member, course, lesson } = await at(props);
+  // Another lesson gets an editor of its own.
+  return <LessonForm key={lesson.id} memberId={member.id} course={course} lesson={lesson} />;
 }

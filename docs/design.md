@@ -33,7 +33,9 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
 | A picture or a YouTube video inside a lesson | `LessonImage` (give it `caption` for a line under the picture that everyone reads), `Video` |
-| Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get |
+| Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get, and `above` for the lesson's title, which stands between the toolbar and the text. It has no box: the text looks as it will be read |
+| The page where a lesson is written | `WritingLayout` with a `WritingOutline` beside a `TitleInput` and the `LessonEditor`, and a `TypingHelp`. Its `end` holds the `SaveState` and the buttons |
+| The admin page | `AdminDesk` with a `DeskSection` for each list, `CourseRows` for courses and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |
 | Something true about the whole page, such as "This course is a draft" | `Alert`, a banner: tint for news, `tone="danger"` for a block |
 | What happened after a press, and where to go next | `Answer`, a line of words and links. Keep it on the page while it has nothing to say |
 | Nothing here, an error, not allowed, or not found | `StateMessage`. With `headingLevel={1}` it is the whole page: the words at the left, the logo's shapes at the right. Below that it is the one look of an empty list, with no box |
@@ -52,7 +54,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which |
 | Picking a course's cover | `CoverPicker` |
 | Whether the page's changes are saved | `SaveState`, with words that are true. Give it `onRetry` when "Try again" can help |
-| The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen |
+| The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen. On the page where a lesson is written, the `end` of `WritingLayout` does this |
 
 ## Buttons
 

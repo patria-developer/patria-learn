@@ -18,6 +18,8 @@ type Parts =
   & typeof import("../src/parts/results")
   & typeof import("../src/parts/shelf")
   & typeof import("../src/parts/view-switch")
+  & typeof import("../src/parts/admin-desk")
+  & typeof import("../src/parts/answer-line")
   & typeof import("../src/parts/badge")
   & typeof import("../src/parts/breadcrumb")
   & typeof import("../src/parts/button")
@@ -26,6 +28,7 @@ type Parts =
   & typeof import("../src/parts/code-block")
   & typeof import("../src/parts/confirm-dialog")
   & typeof import("../src/parts/cover-picker")
+  & typeof import("../src/parts/course-rows")
   & typeof import("../src/parts/course-card")
   & typeof import("../src/parts/course-cover")
   & typeof import("../src/parts/course-grid")
@@ -54,6 +57,7 @@ type Parts =
   & typeof import("../src/parts/mode-scope")
   & typeof import("../src/parts/mode-switch")
   & typeof import("../src/parts/name-form")
+  & typeof import("../src/parts/moving")
   & typeof import("../src/parts/outline-editor")
   & typeof import("../src/parts/page")
   & typeof import("../src/parts/page-header")
@@ -78,8 +82,13 @@ type Parts =
   & typeof import("../src/parts/text")
   & typeof import("../src/parts/text-link")
   & typeof import("../src/parts/textarea")
+  & typeof import("../src/parts/title-input")
+  & typeof import("../src/parts/typing-help")
   & typeof import("../src/parts/toast")
-  & typeof import("../src/parts/video");
+  & typeof import("../src/parts/writing-layout")
+  & typeof import("../src/parts/writing-outline")
+  & typeof import("../src/parts/video")
+  & typeof import("../src/parts/topic-rows");
 
 /** Each member of a union of props is looked at: keyof on the union itself sees only shared names. */
 type Keys<P> = P extends unknown ? Extract<keyof P, "className" | "style"> : never;

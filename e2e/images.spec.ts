@@ -64,7 +64,7 @@ test("a picture goes from the editor to a reader, and is gone for readers once t
   await page.getByRole("button", { name: "Description and caption" }).click();
   await expect(dialog.getByRole("textbox", { name: "Caption" })).toHaveValue("Noise in many colors");
   await dialog.getByRole("textbox", { name: "Caption" }).fill("ضوضاء ملونة");
-  await dialog.getByRole("button", { name: "Change picture" }).click();
+  await dialog.getByRole("button", { name: "Change description and caption" }).click();
   await expect(page.locator("figcaption")).toHaveText("ضوضاء ملونة");
   await expect.poll(caption, { timeout: 20_000 }).toBe("ضوضاء ملونة");
 

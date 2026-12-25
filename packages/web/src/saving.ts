@@ -27,7 +27,7 @@ const quiet = 1_000;
 const latest = 5_000;
 const retries = [2_000, 5_000, 10_000, 30_000];
 /** Not `randomUUID`: a browser only has that on https and on this PC, and the site can also be opened over a home network. */
-const newSave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+export const newSave = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 const final: ReadonlySet<SaveProblem> = new Set(["gone", "changed"]);
 

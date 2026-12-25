@@ -13,7 +13,7 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import Suggestion, { exitSuggestion, SuggestionPluginKey } from "@tiptap/suggestion";
 import { Bold, Code, Italic, Link, Plus, Redo2, Undo2, X, type LucideIcon } from "lucide-react";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject, type MouseEvent } from "react";
 import { buttonClasses } from "#lib/button-classes";
 import { itemClasses, popupClasses } from "#lib/control-classes";
 import { itemsFor, lessonItems, type LessonItem } from "#lib/lesson-items";
@@ -54,6 +54,8 @@ export type LessonEditorProps = {
   maxCaption: number;
   /** The video in a YouTube address, or undefined. */
   videoIdFrom: (address: string) => string | undefined;
+  /** What stands between the toolbar and the text, such as the lesson's title. */
+  above?: ReactNode;
   /** The lesson has something this editor doesn't know. It shows read-only, and onChange is never called. */
   onCantEdit?: () => void;
 };
@@ -113,8 +115,12 @@ const Around = createContext<{ imageSrc: (id: string) => string; describe: (pos:
 
 function Atom({ editor, selected, getPos, deleteNode, children, more }: ReactNodeViewProps & { children: ReactNode; more?: ReactNode }) {
   const chosen = selected && editor.isEditable && editor.state.selection instanceof NodeSelection && editor.state.selection.from === getPos();
+  // A lesson can open with its first block already taken as selected; the first click on a picture there would miss it.
+  const choose = (event: MouseEvent) => {
+    if (editor.isEditable && !(event.target as Element).closest("button")) editor.chain().setNodeSelection(getPos()!).focus(undefined, { scrollIntoView: false }).run();
+  };
   return (
-    <NodeViewWrapper data-drag-handle="" className={cn("flex flex-col gap-2 rounded-lg", chosen && "outline-2 outline-offset-4 outline-ring outline-solid")}>
+    <NodeViewWrapper onClick={choose} data-drag-handle="" className={cn("flex flex-col gap-2 rounded-lg", chosen && "outline-2 outline-offset-4 outline-ring outline-solid")}>
       {children}
       {chosen && (
         <div contentEditable={false} className="flex flex-wrap gap-2">
@@ -383,6 +389,10 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
     </button>
   );
 
+  // "Add a block" comes last, after Undo and Redo.
+  const block = before.length + after.length;
+  const divider = <span aria-hidden="true" className="mx-1.5 h-5 w-px self-center bg-border" />;
+
   function arrows(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") return editor.view.focus();
     const buttons = [...event.currentTarget.querySelectorAll("button")];
@@ -394,14 +404,17 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
   }
 
   return (
-    <div role="toolbar" aria-label={`${label}: formatting`} onKeyDown={arrows} className="flex flex-wrap gap-0.5 rounded-t-[inherit] border-b bg-card p-1 text-card-foreground">
+    <div role="toolbar" aria-label={`${label}: formatting`} onKeyDown={arrows} className="-ml-2 flex flex-wrap gap-0.5 border-b py-1">
       {before.map(button)}
+      {divider}
+      {after.map((tool, index) => button(tool, before.length + index))}
+      {divider}
       <Menu.Root
         onOpenChange={(open) => {
           if (open) picked.current = false;
         }}
       >
-        <Menu.Trigger aria-label="Add a block" title="Add a block" tabIndex={current === before.length ? 0 : -1} onFocus={() => setCurrent(before.length)} className={toolClasses}>
+        <Menu.Trigger aria-label="Add a block" title="Add a block" tabIndex={current === block ? 0 : -1} onFocus={() => setCurrent(block)} className={toolClasses}>
           <Plus aria-hidden="true" className="size-[18px]" />
         </Menu.Trigger>
         <Menu.Portal container={container ?? frame}>
@@ -424,7 +437,6 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
-      {after.map((tool, index) => button(tool, before.length + 1 + index))}
     </div>
   );
 }
@@ -502,16 +514,17 @@ type Asking =
 const titles = (asking?: Asking) =>
   !asking ? "" : asking.kind === "video" ? "Add a YouTube video" : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
 
+// No box: the text stands as it will be read. A line at its left shows where the cursor is.
 const textClasses = cn(
   lessonBodyClasses,
-  "min-h-60 max-w-none px-4 py-4 outline-hidden focus-visible:outline-hidden [&_pre]:whitespace-pre-wrap",
+  "min-h-[40dvh] cursor-text py-4 outline-hidden focus-visible:-ml-4 focus-visible:border-l-[3px] focus-visible:border-ring focus-visible:pl-[13px] focus-visible:outline-hidden [&_pre]:whitespace-pre-wrap",
   "[&_.is-editor-empty]:before:pointer-events-none [&_.is-editor-empty]:before:float-left [&_.is-editor-empty]:before:h-0 [&_.is-editor-empty]:before:text-muted-foreground [&_.is-editor-empty]:before:content-[attr(data-placeholder)]",
   "[&_.ProseMirror-gapcursor]:after:border-foreground!",
 );
 
-const frameClasses = "relative flex w-full max-w-[calc(62ch+2rem+2px)] min-w-0 flex-col rounded-lg border border-input bg-background";
+const frameClasses = "relative flex w-full min-w-0 flex-col";
 
-function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption }: LessonEditorProps & { content: Json; editable: boolean }) {
+function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above }: LessonEditorProps & { content: Json; editable: boolean }) {
   const menuId = `${useId()}-blocks`;
   const hooks = useRef<Hooks>(null as unknown as Hooks);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -549,7 +562,16 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   // Around the cursor, for the toolbar above it and the bar with "Save" below it. Both grow with the browser's letters.
   const [room] = useState(() => {
     const letter = typeof document === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize);
-    return { top: 5 * letter, bottom: 5 * letter, left: 0, right: 0 };
+    return {
+      top: 5 * letter,
+      // A bar that stays at the bottom of the screen can be taller than that: its buttons wrap on a narrow one.
+      get bottom() {
+        const bar = document.querySelector("[data-form-bar]");
+        return bar && getComputedStyle(bar).position === "sticky" ? Math.max(5 * letter, bar.getBoundingClientRect().height + letter) : 5 * letter;
+      },
+      left: 0,
+      right: 0,
+    };
   });
 
   const editor = useEditor({
@@ -701,7 +723,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   return (
     <div
       ref={frame}
-      className={cn(frameClasses, editable && "has-[[contenteditable=true]:focus]:outline-2 has-[[contenteditable=true]:focus]:outline-offset-2 has-[[contenteditable=true]:focus]:outline-ring")}
+      className={frameClasses}
       // Leaving the field puts the menu away.
       onBlur={(event) => {
         const to = event.relatedTarget as HTMLElement | null;
@@ -709,7 +731,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
       }}
     >
       {/* The messages stay in sight too: what they are about can be far down in a long lesson. */}
-      <div className="sticky top-0 z-10 rounded-t-[inherit]">
+      <div className="sticky top-0 z-10 bg-background">
         {editable &&
           (editor ? (
             <Toolbar
@@ -724,7 +746,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
               }}
             />
           ) : (
-            <div className="h-[2.8125rem] rounded-t-[inherit] border-b bg-card pointer-coarse:h-[3.3125rem]" />
+            <div className="h-[2.8125rem] border-b pointer-coarse:h-[3.3125rem]" />
           ))}
         {offer && (
           <Message onClose={() => editor!.view.dispatch(pasteComes(editor!.state))}>
@@ -736,8 +758,9 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
         )}
         {leftOut && <Message onClose={() => setLeftOut(undefined)}>{leftOut}</Message>}
       </div>
+      {above && <div className="pt-4">{above}</div>}
       <Around value={{ imageSrc, describe }}>{editor ? <EditorContent editor={editor} /> : <div aria-busy="true" className="min-h-60" />}</Around>
-      <p role="status" className="border-t bg-muted px-4 py-2 text-ui [overflow-wrap:anywhere] empty:hidden">
+      <p role="status" className="rounded-lg bg-muted px-4 py-2 text-ui [overflow-wrap:anywhere] empty:hidden">
         {misleading === undefined ? "" : `Readers will see “${misleading}” without the link, because it names another site.`}
       </p>
       {editor && slash && !slash.loading && <SlashMenu editor={editor} slash={slash} active={active} onActive={pickActive} id={menuId} />}

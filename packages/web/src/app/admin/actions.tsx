@@ -1,11 +1,11 @@
 "use client";
 
+import { useAnswer } from "@patria/platform-kit/parts/answer-line";
 import { Button } from "@patria/platform-kit/parts/button";
 import { ConfirmDialog } from "@patria/platform-kit/parts/confirm-dialog";
-import { Dialog } from "@patria/platform-kit/parts/dialog";
 import { NameForm } from "@patria/platform-kit/parts/name-form";
 import { Text } from "@patria/platform-kit/parts/text";
-import { useToast } from "@patria/platform-kit/parts/toast";
+import { TopicRows } from "@patria/platform-kit/parts/topic-rows";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { change } from "../../change";
@@ -27,29 +27,39 @@ function useChange() {
   return { send, busy: sending || refreshing };
 }
 
-/** The course leaves the list and takes its buttons along, so the focus goes to that section's heading. */
-const focusSection = (title: string) => focusSoon(() => [...document.querySelectorAll("h2")].find((heading) => heading.textContent === title));
+/** Lets the author of a course publish it again, and says so. Both the row's button and the answer's use it. */
+function useAllow() {
+  const router = useRouter();
+  const { say } = useAnswer();
+  return async (id: number, title: string, author: string) => {
+    const answer = await change("DELETE", `/api/admin/courses/${id}/taken-off`);
+    router.refresh();
+    if (answer.ok) return say({ text: `${author} can publish “${title}” again. It is not back on the catalog until they do.` });
+    if (answer.why === "gone") return say({ text: allowRefused(answer.why), bad: true });
+    say({ text: `“${title}” is still taken off. ${allowRefused(answer.why)}`, bad: true });
+  };
+}
 
-export function Unpublish({ id, title }: { id: number; title: string }) {
+export function TakeOff({ id, title, author }: { id: number; title: string; author: string }) {
   const { send } = useChange();
-  const toast = useToast();
+  const { say } = useAnswer();
+  const allow = useAllow();
   const [problem, setProblem] = useState<string>();
 
   return (
     <ConfirmDialog
-      trigger={{ label: "Unpublish", variant: "outline", size: "sm" }}
-      title={`Unpublish “${title}”?`}
-      description="Readers can't open it from now on. Its author can't publish it again until an admin allows it."
-      confirmLabel="Unpublish"
-      busyLabel="Unpublishing"
+      trigger={{ label: "Take off", variant: "outline", size: "sm" }}
+      title={`Take “${title}” off the catalog?`}
+      description="Readers can't open it from now on. Its author can publish it again only after an admin allows it."
+      confirmLabel="Take off"
+      busyLabel="Taking off"
       tone="danger"
       errorMessage={problem}
       onConfirm={async () => {
         const answer = await send("PUT", `/api/admin/courses/${id}/taken-off`);
-        if (answer.ok || answer.why === "changed" || answer.why === "gone") focusSection("Newest courses");
-        if (answer.ok) return toast({ title: `Unpublished “${title}”`, description: "It's under Taken off by an admin." });
+        if (answer.ok) return say({ text: `“${title}” is off the catalog. ${author} can publish it again only after you allow it.`, act: { label: "Allow again", run: () => allow(id, title, author) } });
         // The list is new by now, and the course may have left it with this dialog.
-        if (answer.why === "changed" || answer.why === "gone") return toast({ title: unpublishRefused(answer.why), tone: "error" });
+        if (answer.why === "changed" || answer.why === "gone") return say({ text: unpublishRefused(answer.why), bad: true });
         setProblem(unpublishRefused(answer.why));
         throw new Error(answer.why);
       }}
@@ -57,37 +67,29 @@ export function Unpublish({ id, title }: { id: number; title: string }) {
   );
 }
 
-export function AllowAgain({ id, title }: { id: number; title: string }) {
-  const { send, busy } = useChange();
-  const toast = useToast();
-  const [problem, setProblem] = useState<string>();
-
-  async function allow() {
-    setProblem(undefined);
-    const answer = await send("DELETE", `/api/admin/courses/${id}/taken-off`);
-    if (answer.ok || answer.why === "gone") focusSection("Taken off by an admin");
-    if (answer.ok) toast({ title: `The author of “${title}” can publish it again` });
-    else if (answer.why === "gone") toast({ title: allowRefused(answer.why), tone: "error" });
-    else setProblem(allowRefused(answer.why));
-  }
+export function AllowAgain({ id, title, author }: { id: number; title: string; author: string }) {
+  const allow = useAllow();
+  const [busy, setBusy] = useState(false);
 
   return (
-    <>
-      <Button size="sm" loading={busy} busyLabel="Allowing" onClick={allow}>
-        Allow again
-      </Button>
-      {problem && (
-        <Text size="sm" tone="danger">
-          {problem}
-        </Text>
-      )}
-    </>
+    <Button
+      size="sm"
+      loading={busy}
+      busyLabel="Allowing"
+      onClick={async () => {
+        setBusy(true);
+        await allow(id, title, author);
+        setBusy(false);
+      }}
+    >
+      Allow again
+    </Button>
   );
 }
 
 export function AddTopic() {
   const { send, busy } = useChange();
-  const toast = useToast();
+  const { say } = useAnswer();
   const [problem, setProblem] = useState<string>();
 
   return (
@@ -95,31 +97,87 @@ export function AddTopic() {
       label="New topic"
       submitLabel="Add topic"
       busyLabel="Adding"
-      primary
       busy={busy}
       error={problem}
       onSubmit={async (name) => {
         const answer = await send("POST", "/api/admin/topics", { name });
         setProblem(answer.ok ? undefined : topicRefused(answer.why));
-        if (answer.ok) toast({ title: "Topic added" });
+        if (answer.ok) say({ text: `${name.trim()} is a topic now. Authors can pick it, and the catalog shows it.` });
         return answer.ok;
       }}
     />
   );
 }
 
-export function TopicActions({ id, name, hidden }: { id: number; name: string; hidden: boolean }) {
+type Topic = { id: number; name: string; hidden: boolean; courses: number };
+
+/** The topics, each with "Rename", which turns its row into a field, and "Hide" or "Show". */
+export function Topics({ topics }: { topics: Topic[] }) {
+  const [renaming, setRenaming] = useState<number>();
+
+  /** Leaves the field and puts the cursor back on "Rename". */
+  const leave = (name: string) => {
+    setRenaming(undefined);
+    focusSoon(() => [...document.querySelectorAll<HTMLElement>('[role="group"] button')].find((button) => button.textContent === "Rename" && button.closest('[role="group"]')?.getAttribute("aria-label") === name));
+  };
+
+  return (
+    <TopicRows
+      label="Topics"
+      rows={topics.map((topic) => ({
+        id: topic.id,
+        name: topic.name,
+        hidden: topic.hidden,
+        meta: topic.courses === 1 ? "1 published course" : `${topic.courses} published courses`,
+        actions: <TopicActions {...topic} onRename={() => setRenaming(topic.id)} />,
+        editing: renaming === topic.id ? <Rename {...topic} onLeave={() => leave(topic.name)} onDone={() => setRenaming(undefined)} /> : undefined,
+      }))}
+    />
+  );
+}
+
+function Rename({ id, name, onLeave, onDone }: Topic & { onLeave: () => void; onDone: () => void }) {
   const { send, busy } = useChange();
-  const toast = useToast();
-  const [renaming, setRenaming] = useState(false);
+  const { say } = useAnswer();
   const [problem, setProblem] = useState<string>();
-  const [hideProblem, setHideProblem] = useState<string>();
+
+  return (
+    <NameForm
+      label={`New name for ${name}`}
+      submitLabel="Save"
+      busyLabel="Saving"
+      defaultValue={name}
+      autoFocus
+      busy={busy}
+      error={problem}
+      onCancel={onLeave}
+      onSubmit={async (wanted) => {
+        if (wanted.trim() === name) {
+          onLeave();
+          return false;
+        }
+        const answer = await send("PUT", `/api/admin/topics/${id}`, { name: wanted });
+        setProblem(answer.ok ? undefined : topicRefused(answer.why));
+        if (answer.ok) {
+          onDone();
+          say({ text: `${name} is now called ${wanted.trim()}. Its courses keep the topic, under the new name.` });
+        }
+        return false;
+      }}
+    />
+  );
+}
+
+function TopicActions({ id, name, hidden, onRename }: Topic & { onRename: () => void }) {
+  const { send, busy } = useChange();
+  const { say, quiet } = useAnswer();
+  const [problem, setProblem] = useState<string>();
 
   async function show() {
-    setHideProblem(undefined);
+    setProblem(undefined);
     const answer = await send(hidden ? "DELETE" : "PUT", `/api/admin/topics/${id}/hidden`);
-    if (answer.ok) toast({ title: hidden ? `${name} is shown again` : `${name} is hidden` });
-    else setHideProblem(topicRefused(answer.why));
+    if (answer.ok) say({ text: hidden ? `${name} is shown again.` : `${name} is hidden.` });
+    else setProblem(topicRefused(answer.why));
   }
 
   return (
@@ -127,8 +185,8 @@ export function TopicActions({ id, name, hidden }: { id: number; name: string; h
       <Button
         size="sm"
         onClick={() => {
-          setProblem(undefined);
-          setRenaming(true);
+          quiet();
+          onRename();
         }}
       >
         Rename
@@ -136,28 +194,11 @@ export function TopicActions({ id, name, hidden }: { id: number; name: string; h
       <Button size="sm" loading={busy} busyLabel={hidden ? "Showing" : "Hiding"} onClick={show}>
         {hidden ? "Show" : "Hide"}
       </Button>
-      {hideProblem && (
+      {problem && (
         <Text size="sm" tone="danger">
-          {hideProblem}
+          {problem}
         </Text>
       )}
-      <Dialog title={`Rename ${name}`} description="Its courses keep the topic, under the new name." open={renaming} onOpenChange={setRenaming}>
-        <NameForm
-          label="New name"
-          submitLabel="Rename"
-          busyLabel="Renaming"
-          defaultValue={name}
-          busy={busy}
-          error={problem}
-          onSubmit={async (wanted) => {
-            const answer = await send("PUT", `/api/admin/topics/${id}`, { name: wanted });
-            setProblem(answer.ok ? undefined : topicRefused(answer.why));
-            if (answer.ok) setRenaming(false);
-            // The field is made anew when the dialog opens again.
-            return false;
-          }}
-        />
-      </Dialog>
     </>
   );
 }

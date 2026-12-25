@@ -280,9 +280,14 @@ test("far down in a long lesson, what the editor says about pasted text is in si
       clipboardData.setData("text/plain", "## The end\n\n- first\n- second");
       element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
     });
-    // Above the bar at the bottom, which covers a part of the window.
-    const under = () => editor.getByText("- second").evaluate((line) => line.getBoundingClientRect().bottom - document.querySelector("[data-form-bar]")!.getBoundingClientRect().top);
-    await expect.poll(under).toBeLessThanOrEqual(0);
+    // Not under the buttons: narrow, they are a bar at the bottom of the window; wide, they stand beside the text.
+    const covered = () =>
+      editor.getByText("- second").evaluate((line) => {
+        const [text, bar] = [line.getBoundingClientRect(), document.querySelector("[data-form-bar]")!.getBoundingClientRect()];
+        const beside = text.right <= bar.left || text.left >= bar.right;
+        return text.top < 0 || text.bottom > innerHeight || (!beside && text.bottom > bar.top);
+      });
+    await expect.poll(covered).toBe(false);
     const offer = page.getByRole("button", { name: "Turn it into blocks" });
     await expect(offer).toBeInViewport({ ratio: 1 });
     await offer.click();

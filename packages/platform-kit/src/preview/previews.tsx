@@ -86,6 +86,15 @@ import { TextLink } from "#parts/text-link";
 import { Textarea } from "#parts/textarea";
 import { Toaster, useToast } from "#parts/toast";
 import { Video } from "#parts/video";
+import { AdminDesk, DeskSection } from "#parts/admin-desk";
+import { AnswerLine, Answers, useAnswer } from "#parts/answer-line";
+import { CourseRows } from "#parts/course-rows";
+import { Moving } from "#parts/moving";
+import { TopicRows } from "#parts/topic-rows";
+import { TitleInput } from "#parts/title-input";
+import { TypingHelp } from "#parts/typing-help";
+import { WritingLayout } from "#parts/writing-layout";
+import { WritingOutline } from "#parts/writing-outline";
 
 const SITE = "Patria Learn";
 const HERE = "#top";
@@ -292,7 +301,101 @@ function VideoPreview() {
   return <Video videoId="aqz-KE-bpKQ" title={mode ? `Big Buck Bunny, ${mode} preview` : "Big Buck Bunny"} />;
 }
 
+const writingChapters = [
+  { id: 1, title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: "Your first commit", href: HERE, current: true }] },
+  { id: 2, title: "Branches", lessons: [{ id: 3, title: LONG, href: HERE, empty: true }] },
+];
+
+function TitlePreview() {
+  const named = useNamed();
+  const [title, setTitle] = useState("Your first commit");
+  return <TitleInput label={named("Lesson title")} value={title} maxLength={120} under="Lesson 2 of 3" within="Getting started" error={title.trim() ? undefined : "Give the lesson a title. Readers find the lesson by it."} onValueChange={setTitle} />;
+}
+
+function Speaks() {
+  const { say } = useAnswer();
+  return <Button onClick={() => say({ text: "“Intro to Git” is off the catalog.", act: { label: "Allow again", run: () => {} } })}>Say what happened</Button>;
+}
+
+function MovingPreview() {
+  const [swapped, setSwapped] = useState(false);
+  return (
+    <Stack align="start">
+      <Button onClick={() => setSwapped(!swapped)}>Swap</Button>
+      <Moving>
+        <Text>{swapped ? "Second, then first." : "First, then second."}</Text>
+      </Moving>
+    </Stack>
+  );
+}
+
+const previewRows = [
+  { id: 1, title: "Intro to Git", href: HERE, author: "Rina", topic: "Backend", when: "published 3 days ago", cover: "sky" as const, actions: <Button size="sm">Take off</Button> },
+  { id: 2, title: LONG, author: LONG, topic: LONG, when: "published 2 months ago", picture: { src: PICTURE, across: 50, down: 50, zoom: 1 }, actions: <Button size="sm">Take off</Button> },
+];
+
 export const previews: Record<string, ComponentType> = {
+  "admin-desk": () => {
+    const named = useNamed();
+    const list = (id: string, title: string) => (
+      <DeskSection id={named(id)} title={named(title)} count="1" note="What the list is about.">
+        <Text>The list.</Text>
+      </DeskSection>
+    );
+    return <AdminDesk title="Admin" jumpLabel={named("On this page")} jump={[{ href: HERE, label: named("Published"), count: 1 }]} first={list("published", "Published courses")} second={list("off", "Taken off by an admin")} third={list("topics", "Topics")} />;
+  },
+
+  "answer-line": () => (
+    <Answers>
+      <Stack align="start">
+        <AnswerLine />
+        <Speaks />
+      </Stack>
+    </Answers>
+  ),
+
+  "course-rows": () => {
+    const named = useNamed();
+    return <CourseRows label={named("Published courses")} rows={previewRows} more={{ shown: "Showing 2 of 57", next: { href: HERE, label: named("Show 20 more") } }} />;
+  },
+
+  moving: () => <MovingPreview />,
+
+  "topic-rows": () => {
+    const named = useNamed();
+    return <TopicRows label={named("Topics")} rows={[{ id: 1, name: "Frontend", hidden: false, meta: "3 published courses", actions: <Button size="sm">Hide</Button> }, { id: 2, name: LONG, hidden: true, meta: "0 published courses", actions: <Button size="sm">Show</Button> }]} />;
+  },
+
+  "title-input": () => <TitlePreview />,
+
+  "typing-help": () => {
+    const named = useNamed();
+    return (
+      <TypingHelp title={named("What you can type")} items={[{ keys: ["/"], does: "On an empty line: a block." }, { keys: ["Ctrl", "B"], does: "Bold." }]}>A picture can also be dropped on the text.</TypingHelp>
+    );
+  },
+
+  "writing-outline": () => {
+    const named = useNamed();
+    return <WritingOutline label={named("Lessons of a course")} courseTitle="Intro to Git" courseHref={HERE} state={<Badge tone="muted">Draft</Badge>} chapters={writingChapters} onAddLesson={() => {}} />;
+  },
+
+  "writing-layout": () => {
+    const named = useNamed();
+    return (
+      <WritingLayout
+        embedded
+        title="Your first commit"
+        foldLabel={named("Lessons and what you can type")}
+        outline={<WritingOutline label={named("Outline")} courseTitle="Intro to Git" courseHref={HERE} chapters={writingChapters} />}
+        help={<TypingHelp title={named("What you can type here")} items={[{ keys: ["/"], does: "On an empty line: a block." }]} />}
+        end={<SaveState state="saved">Saved</SaveState>}
+      >
+        <Text>The title and the text of the lesson.</Text>
+      </WritingLayout>
+    );
+  },
+
   "lesson-editor": () => <EditorPreview />,
 
   "lesson-image": () => (
