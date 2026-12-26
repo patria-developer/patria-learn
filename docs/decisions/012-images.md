@@ -17,7 +17,7 @@ A member's file is never served as it came. `packages/web/src/server/images.ts` 
 | Pixels, all frames of an animation together | 40 megapixels |
 | Frames | 1000 |
 | Width after | 1600 px (and at most 16,383 px tall, a WebP's longest side) |
-| One member | 100 MB |
+| One member | 100 MB, together with the files readers download ([decision 17](017-files.md)) |
 | Worked on at once | 1 picture, 1 thread, no cache. At most 8 uploads are held, 2 of one member, and the next gets "try again" |
 | Time for one | 60 s |
 

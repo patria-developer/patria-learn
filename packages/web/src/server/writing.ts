@@ -3,7 +3,7 @@
  * someone else is the same as one that isn't there. Who may do what: `permissions.ts`.
  */
 import { coverKinds } from "@patria/platform-kit/parts/course-cover";
-import { and, asc, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { emptyLesson, isImageId, storable } from "../lesson-json";
 import { limits } from "../limits";
@@ -292,8 +292,8 @@ export const saveCover = (member: Member, courseId: number, input: Saving & Cove
     if (course.revision !== revision) throw new Refused("changed");
     const { cover, picture } = valid(coverChoice, input);
     if (picture) {
-      // Their own, and held so the clean-up can't remove it before the course says that it shows it.
-      const [own] = await tx.select({ id: images.id }).from(images).where(and(eq(images.id, picture.id), eq(images.memberId, member.id))).for("update");
+      // Their own, a picture and not a file, and held so the clean-up can't remove it before the course says that it shows it.
+      const [own] = await tx.select({ id: images.id }).from(images).where(and(eq(images.id, picture.id), eq(images.memberId, member.id), isNull(images.kind))).for("update");
       if (!own) throw new Refused("invalid");
     }
     if (course.coverImage && course.coverImage !== picture?.id) await leaving(tx, member, [course.coverImage]);

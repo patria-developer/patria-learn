@@ -10,12 +10,15 @@ export type SchemaOptions = {
   imageSrc: (id: string) => string;
   safeLink: (address: string) => string | undefined;
   videoIdFrom: (address: string) => string | undefined;
-  /** How a picture and a video are drawn while writing. Without them they are drawn as copied HTML is. */
+  /** How a picture, a video and a file are drawn while writing. Without them they are drawn as copied HTML is. */
   imageView?: NodeViewRenderer;
   youtubeView?: NodeViewRenderer;
+  fileView?: NodeViewRenderer;
+  /** The largest file a lesson takes, in bytes. A pasted card that says more could never be saved. */
+  maxFileBytes?: number;
 };
 
-/** The server saves no other shape of picture id. */
+/** The server saves no other shape of id, for a picture or a file. */
 const imageId = /^[0-9a-f]{32}$/;
 
 const number = (value: string | null) => (value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : null);
@@ -54,6 +57,40 @@ function youtube({ videoIdFrom, youtubeView }: SchemaOptions) {
     parseHTML: () => [{ tag: "div[data-youtube]", getAttrs: (element) => (isId(element.getAttribute("data-youtube")) ? null : false) }],
     renderHTML: ({ HTMLAttributes }) => ["div", HTMLAttributes],
     ...(youtubeView && { addNodeView: () => youtubeView }),
+  });
+}
+
+/** A file readers download. The server saves no other kinds, and no size that isn't a whole number above 0. */
+const fileKinds = ["pdf", "docx", "txt", "md", "csv"];
+const wholeNumber = (value: string | null) => (value && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null);
+
+function file({ fileView, maxFileBytes = Infinity }: SchemaOptions) {
+  const fileBytes = (value: string | null) => {
+    const bytes = wholeNumber(value);
+    return bytes && bytes <= maxFileBytes ? bytes : null;
+  };
+  const data = (name: string) => ({ parseHTML: (element: HTMLElement) => element.getAttribute(`data-${name}`), renderHTML: (attributes: Record<string, unknown>) => ({ [`data-${name}`]: attributes[name] }) });
+  return Node.create({
+    name: "file",
+    group: "block",
+    atom: true,
+    draggable: true,
+    addAttributes: () => ({
+      id: { default: null, parseHTML: (element) => element.getAttribute("data-lesson-file"), renderHTML: (attributes) => ({ "data-lesson-file": attributes.id }) },
+      // The name readers see.
+      name: { default: "", parseHTML: (element) => element.getAttribute("data-name") ?? "", renderHTML: (attributes) => ({ "data-name": attributes.name }) },
+      kind: { default: null, ...data("kind") },
+      bytes: { default: null, parseHTML: (element) => fileBytes(element.getAttribute("data-bytes")), renderHTML: (attributes) => ({ "data-bytes": attributes.bytes }) },
+    }),
+    // Only our own files, copied from a lesson.
+    parseHTML: () => [
+      {
+        tag: "div[data-lesson-file]",
+        getAttrs: (element) => (imageId.test(element.getAttribute("data-lesson-file") ?? "") && fileKinds.includes(element.getAttribute("data-kind") ?? "") && fileBytes(element.getAttribute("data-bytes")) ? null : false),
+      },
+    ],
+    renderHTML: ({ HTMLAttributes }) => ["div", HTMLAttributes],
+    ...(fileView && { addNodeView: () => fileView }),
   });
 }
 
@@ -132,5 +169,5 @@ export function lessonExtensions(options: SchemaOptions): Extensions {
     }
   });
 
-  return [...changed, Callout, image(options), youtube(options)];
+  return [...changed, Callout, image(options), youtube(options), file(options)];
 }

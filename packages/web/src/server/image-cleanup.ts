@@ -1,6 +1,7 @@
 /**
- * Which pictures a lesson or a course's cover shows, and removing the ones nobody uses. Kept apart from `images.ts`,
- * because `ops.mjs` has this and must not have sharp.
+ * Which pictures and files a lesson or a course's cover shows, and removing the ones nobody uses. A file readers
+ * download is a row of `images` like a picture, so where this says "picture" it holds for both. Kept apart from
+ * `images.ts`, because `ops.mjs` has this and must not have sharp.
  *
  * A lesson only counts when it is in a course of the member who uploaded the picture. Pasting another member's picture
  * doesn't publish it, and doesn't keep it.

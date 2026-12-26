@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { emptyLesson, isImageId, isKnownBlock, isVideoId, isVisible, safeLink, storable, videoIdFrom } from "./lesson-json";
+import { emptyLesson, fileNameOf, isFileSize, isImageId, isKnownBlock, isVideoId, isVisible, safeLink, storable, videoIdFrom } from "./lesson-json";
 import { limits } from "./limits";
 import { introToGit } from "./ops/intro-to-git";
 
@@ -11,6 +11,8 @@ const id = "0123456789abcdef0123456789abcdef";
 const other = "ffffffffffffffffffffffffffffffff";
 const image = (attrs: object = {}) => ({ type: "image", attrs: { id, alt: "A cat", width: 800, height: 600, ...attrs } });
 const video = (videoId: unknown = "dQw4w9WgXcQ") => ({ type: "youtube", attrs: { videoId } });
+const fileId = "abcdef0123456789abcdef0123456789";
+const file = (attrs: object = {}) => ({ type: "file", attrs: { id: fileId, name: "Lembar kerja", kind: "pdf", bytes: 2048, ...attrs } });
 /** What goes into the database. */
 const stored = (body: unknown) => {
   const result = storable(body);
@@ -37,6 +39,12 @@ test("every block and mark of the editor passes unchanged", () => {
     image({ alt: "", caption: "قطة على السطح" }),
     image({ caption: "" }),
     video(),
+    file(),
+    file({ kind: "docx", name: "الواجب الأول", bytes: 1 }),
+    file({ kind: "txt", name: "" }),
+    file({ kind: "md", bytes: limits.fileBytes }),
+    file({ kind: "csv", name: "nilai 🎉.csv" }),
+    node("bulletList", node("listItem", file())),
   );
   expect(kept(sent(body))).toEqual(body);
 });
@@ -79,7 +87,38 @@ describe("what is not a lesson", () => {
     expect(storable(deep(image({ id: wrong })))).toBe("not-a-lesson");
   });
 
-  test.each(["image", "youtube"])("an %s without attrs", (type) => {
+  test.each(["", "../" + fileId, fileId.toUpperCase(), fileId.slice(1), `${fileId}0`, `g${fileId.slice(1)}`, `${fileId}\n`, `${fileId}?name=x`, "https://evil.example/x.pdf", 5, null, undefined, [fileId], { toString: () => fileId }])(
+    "a file with id %j",
+    (wrong) => {
+      expect(storable(deep(file({ id: wrong })))).toBe("not-a-lesson");
+      expect(storable(doc(file({ id: wrong })))).toBe("not-a-lesson");
+    },
+  );
+
+  test.each(["", "PDF", "Pdf", " pdf", "pdf ", ".pdf", "doc", "docm", "pptx", "xlsx", "exe", "html", "svg", "zip", "epub", "image", "__proto__", "constructor", "toString", "hasOwnProperty", 5, true, null, undefined, ["pdf"], { pdf: 1 }])(
+    "a file of kind %j",
+    (kind) => {
+      expect(storable(deep(file({ kind })))).toBe("not-a-lesson");
+      expect(storable(doc(file({ kind })))).toBe("not-a-lesson");
+    },
+  );
+
+  test.each([0, -1, -2048, 0.5, 1.5, 2048.000001, limits.fileBytes + 1, limits.fileBytes * 2, 1e21, Number.MAX_SAFE_INTEGER, NaN, Infinity, -Infinity, "2048", "", true, null, undefined, [2048], { valueOf: () => 2048 }])(
+    "a file of %j bytes",
+    (bytes) => {
+      expect(storable(deep(file({ bytes })))).toBe("not-a-lesson");
+      expect(storable(doc(file({ bytes })))).toBe("not-a-lesson");
+    },
+  );
+
+  test("a file whose id, kind or size is missing", () => {
+    for (const missing of ["id", "kind", "bytes"]) {
+      const { [missing]: _, ...attrs } = file().attrs as Record<string, unknown>;
+      expect(storable(doc({ type: "file", attrs })), missing).toBe("not-a-lesson");
+    }
+  });
+
+  test.each(["image", "youtube", "file"])("an %s without attrs", (type) => {
     expect(storable(doc({ type }))).toBe("not-a-lesson");
     expect(storable(doc({ type, attrs: null }))).toBe("not-a-lesson");
   });
@@ -136,6 +175,7 @@ describe("only what is needed is kept", () => {
         image({ src: "https://evil.example/x.png", onerror: "x" }),
         { type: "youtube", attrs: { videoId: "dQw4w9WgXcQ", src: "https://evil.example" } },
         p(text("b", { type: "link", attrs: { href: "https://a.example/", target: "_self", rel: "", onclick: "x" } })),
+        { ...file({ href: "https://evil.example/x.exe", src: "x", type: "text/html", download: "x.exe", width: 1, height: 1, alt: "x", caption: "x", onclick: "x" }), content: [], text: "x", marks: [] },
       ],
     };
     expect(kept(body)).toEqual(
@@ -147,6 +187,7 @@ describe("only what is needed is kept", () => {
         image(),
         video(),
         p(text("b", { type: "link", attrs: { href: "https://a.example/" } })),
+        { ...file(), content: [], marks: [] },
       ),
     );
   });
@@ -209,6 +250,66 @@ describe("a picture's caption", () => {
   });
 });
 
+describe("a file", () => {
+  const attrsAfter = (attrs: object) => (kept(doc(file(attrs))) as { content: { attrs: Record<string, unknown> }[] }).content[0]!.attrs;
+
+  test("exactly its id, name, kind and size are stored", () => {
+    expect(attrsAfter({ extra: 1, href: "https://evil.example" })).toEqual({ id: fileId, name: "Lembar kerja", kind: "pdf", bytes: 2048 });
+    expect(Object.keys(attrsAfter({})).sort()).toEqual(["bytes", "id", "kind", "name"]);
+  });
+
+  test.each(["pdf", "docx", "txt", "md", "csv"])("a %s is stored as one", (kind) => {
+    expect(attrsAfter({ kind }).kind).toBe(kind);
+  });
+
+  test.each([1, 2, 999, 2048, 19_999_999, limits.fileBytes])("%i bytes is a size a file can have", (bytes) => {
+    expect(attrsAfter({ bytes }).bytes).toBe(bytes);
+    expect(isFileSize(bytes)).toBe(true);
+  });
+
+  test("the size is a whole number above nothing and up to the largest file", () => {
+    expect(limits.fileBytes).toBe(20_000_000);
+    for (const wrong of [0, -1, 0.5, limits.fileBytes + 1, NaN, Infinity, "2048", null, undefined, [1], true]) expect(isFileSize(wrong), String(wrong)).toBe(false);
+  });
+
+  test.each([
+    ["  Lembar \n\r\t kerja\u2028satu\u0007dua ", "Lembar kerja satu dua"],
+    ["a\0b\ud83d😀", "ab😀"],
+    [" \n\u200b ", ""],
+    ["", ""],
+    ["<script>alert(1)</script>.pdf", "<script>alert(1)</script>.pdf"],
+    ["../../etc/passwd", "../../etc/passwd"],
+    ["الواجب الأول", "الواجب الأول"],
+    ["e\u0301", "é"],
+  ])("the name %j is stored as %j", (name, stored) => {
+    expect(attrsAfter({ name }).name).toBe(stored);
+    expect(fileNameOf(name)).toBe(stored);
+  });
+
+  test.each([undefined, null, 3, true, ["a"], { toString: () => "a" }])("a name of %j is stored as an empty one, and the file stays", (name) => {
+    expect(attrsAfter({ name })).toEqual({ id: fileId, name: "", kind: "pdf", bytes: 2048 });
+    expect(fileNameOf(name)).toBeUndefined();
+  });
+
+  test("a file without a name gets an empty one", () => {
+    expect(kept(doc({ type: "file", attrs: { id: fileId, kind: "csv", bytes: 9 } }))).toEqual(doc(file({ name: "", kind: "csv", bytes: 9 })));
+  });
+
+  test("120 letters fit in a name, and what is over is cut off without leaving half an emoji or a space", () => {
+    expect(limits.title).toBe(120);
+    expect(attrsAfter({ name: "x".repeat(120) }).name).toBe("x".repeat(120));
+    expect(attrsAfter({ name: "x".repeat(150_000) }).name).toBe("x".repeat(120));
+    expect(attrsAfter({ name: `${"x".repeat(119)}😀` }).name).toBe("x".repeat(119));
+    expect(attrsAfter({ name: `${"x".repeat(119)} y` }).name).toBe("x".repeat(119));
+    expect(attrsAfter({ name: `${" ".repeat(500)}${"x".repeat(121)}` }).name).toBe("x".repeat(120));
+  });
+
+  test("storing what was stored changes nothing", () => {
+    const once = kept(doc(file({ name: `  ${"x".repeat(119)}😀\n`, extra: 1 })));
+    expect(kept(sent(once))).toEqual(once);
+  });
+});
+
 describe("empty and images", () => {
   test.each<[string, unknown, boolean]>([
     ["no content", { type: "doc" }, true],
@@ -217,12 +318,30 @@ describe("empty and images", () => {
     ["a word deep down", doc(node("bulletList", node("listItem", p(text("x"))))), false],
     ["a picture", doc(image()), false],
     ["a video", doc(video()), false],
+    ["a file", doc(file()), false],
+    ["a file without a name", doc(file({ name: "" })), false],
+    ["a file deep down", doc(node("bulletList", node("listItem", file({ kind: "csv" })))), false],
   ])("%s", (_, body, empty) => {
     expect(stored(body)?.empty).toBe(empty);
   });
 
   test("each picture once, in reading order", () => {
     expect(stored(doc(node("callout", image({ id: other })), image(), image({ id: other })))?.images).toEqual([other, id]);
+  });
+
+  test("a lesson with only a file shows that file", () => {
+    expect(storable(doc(file()))).toEqual({ body: doc(file()), empty: false, images: [fileId] });
+    expect(isVisible(doc(file()))).toBe(true);
+    expect(isVisible(doc(p(), file({ name: "" })))).toBe(true);
+  });
+
+  test("each file once, together with the pictures, in reading order", () => {
+    const body = doc(file(), image(), node("bulletList", node("listItem", file({ id: other, kind: "docx" }))), file({ name: "The same file again" }), image({ id: other }), image());
+    expect(stored(body)?.images).toEqual([fileId, id, other]);
+  });
+
+  test("an id in a block that is neither a picture nor a file shows nothing", () => {
+    expect(stored(doc({ type: "paragraph", attrs: { id: fileId } }, { type: "youtube", attrs: { videoId: "dQw4w9WgXcQ", id: fileId } }, p(text(fileId))))?.images).toEqual([]);
   });
 });
 
@@ -304,7 +423,7 @@ describe("the small checks", () => {
   });
 
   test("known blocks are only the ones in the list", () => {
-    expect(["doc", "image", "youtube"].map(isKnownBlock)).toEqual([true, true, true]);
+    expect(["doc", "image", "youtube", "file"].map(isKnownBlock)).toEqual([true, true, true, true]);
     expect(["mark", "bold", "__proto__", "toString", 5].map(isKnownBlock)).toEqual([false, false, false, false, false]);
   });
 

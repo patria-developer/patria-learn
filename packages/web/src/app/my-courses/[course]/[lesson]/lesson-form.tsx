@@ -17,12 +17,14 @@ import { WritingLayout } from "@patria/platform-kit/parts/writing-layout";
 import { WritingOutline } from "@patria/platform-kit/parts/writing-outline";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { imagePath, lessonPath } from "@/address";
+import { fileEndings } from "@/file-kinds";
 import { focusSoon } from "@/focus";
 import { isVisible, safeLink, videoIdFrom } from "@/lesson-json";
 import { limits } from "@/limits";
 import { misleads } from "@/link-words";
 import { cleanLine } from "@/text";
 import { findUnsaved } from "@/unsaved";
+import { uploadFile } from "@/upload-file";
 import { uploadImage } from "@/upload-image";
 import { FoundOffer } from "../../found-offer";
 import { LeaveGuard } from "../../leave-guard";
@@ -36,7 +38,7 @@ type Props = { memberId: string; course: Course; lesson: { id: number; title: st
 
 /** What can be typed in the text. Each was tried in the editor. */
 const typing = [
-  { keys: ["/"], does: "On an empty line: a heading, a list, code, a picture, a YouTube video or a callout." },
+  { keys: ["/"], does: "On an empty line: a heading, a list, code, a picture, a YouTube video, a file or a callout." },
   { keys: ["-", "Space"], does: "A list with dots." },
   { keys: ["1.", "Space"], does: "A numbered list." },
   { keys: ["Ctrl", "Enter"], does: "Leaves a code block and starts a new line under it." },
@@ -200,7 +202,7 @@ export function LessonForm({ memberId, course, lesson }: Props) {
             adding={place?.from === "outline" ? { chapter: place.chapter, form: addForm } : undefined}
           />
         }
-        help={<TypingHelp items={typing}>A picture can also be dropped on the text.</TypingHelp>}
+        help={<TypingHelp items={typing}>A picture or a file can also be dropped on the text.</TypingHelp>}
         end={
           <Hold when={found !== undefined && !cantEdit}>
             <Stack gap="sm" align="start">
@@ -262,7 +264,7 @@ export function LessonForm({ memberId, course, lesson }: Props) {
             // The next thing to do with an empty lesson is to write it. Not once something was put back into the page.
             autoFocus={opened.round === 0 && !isVisible(opened.body)}
             label="Text of the lesson"
-            placeholder="Write the lesson. Type / for a heading, code, a picture, a video or a callout."
+            placeholder="Write the lesson. Type / for a heading, code, a picture, a video, a file or a callout."
             above={
               <TitleInput
                 label="Lesson title"
@@ -285,6 +287,10 @@ export function LessonForm({ memberId, course, lesson }: Props) {
             }}
             onUpload={uploadImage}
             imageSrc={imagePath}
+            onUploadFile={uploadFile}
+            fileTypes={fileEndings}
+            maxFileName={limits.title}
+            maxFileBytes={limits.fileBytes}
             safeLink={safeLink}
             namesAnotherSite={misleads}
             videoIdFrom={videoIdFrom}

@@ -1,6 +1,6 @@
 # 15. Backups
 
-**Decision.** `deploy/backup/nightly.sh` sends the database and the pictures to S3-compatible storage outside the server, and `deploy/backup/restore.sh` brings them back. Both need only bash and Docker, run rclone in its own container, and take the same lock as a release.
+**Decision.** `deploy/backup/nightly.sh` sends the database and the pictures to S3-compatible storage outside the server, and `deploy/backup/restore.sh` brings them back. A file readers download is a row of `images` with its bytes in the same storage ([decision 17](017-files.md)), so wherever this says pictures, files are among them. Both need only bash and Docker, run rclone in its own container, and take the same lock as a release.
 
 ## What a night does, in this order
 

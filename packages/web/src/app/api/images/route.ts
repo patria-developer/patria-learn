@@ -3,6 +3,7 @@ import { limits } from "../../../limits";
 import { fromThisSite } from "../../../server/api";
 import { addImage, type ImageProblem } from "../../../server/images";
 import { currentMember } from "../../../server/member";
+import { readUpTo } from "../../../server/upload-body";
 import { whatWentWrong } from "../../../server/what-went-wrong";
 
 type Problem = ImageProblem | "signed-out" | "failed";
@@ -19,24 +20,6 @@ export const mostHeld = 8;
 export const mostHeldEach = 2;
 /** The member of each picture that is held. */
 const held: string[] = [];
-
-/** The body, or undefined once it's longer than `most`. Counts what arrives: the length a request claims can be wrong. */
-async function readUpTo(request: Request, most: number) {
-  const parts: Uint8Array[] = [];
-  let length = 0;
-  if (request.body) {
-    const reader = request.body.getReader();
-    for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      length += part.value.byteLength;
-      if (length > most) {
-        await reader.cancel();
-        return undefined;
-      }
-      parts.push(part.value);
-    }
-  }
-  return Buffer.concat(parts, length);
-}
 
 export async function POST(request: Request) {
   try {

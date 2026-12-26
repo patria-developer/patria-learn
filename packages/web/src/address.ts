@@ -75,3 +75,5 @@ export function signInPath(next?: unknown) {
 
 /** An uploaded picture. */
 export const imagePath = (id: string) => `/images/${id}`;
+/** An uploaded file, to download. `name` is what the download is called: the name readers see on its card. */
+export const filePath = (id: string, name = "") => `/files/${id}${name ? `?name=${encodeURIComponent(name)}` : ""}`;

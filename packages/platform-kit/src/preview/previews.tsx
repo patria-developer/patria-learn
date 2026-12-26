@@ -58,6 +58,7 @@ import { Input } from "#parts/input";
 import { ItemList } from "#parts/item-list";
 import { NameForm } from "#parts/name-form";
 import { BulletList, LessonBody } from "#parts/lesson-body";
+import { LessonFile } from "#parts/lesson-file";
 import { LessonImage } from "#parts/lesson-image";
 import { LessonAside } from "#parts/lesson-aside";
 import { LessonHeader } from "#parts/lesson-header";
@@ -282,6 +283,8 @@ const written = {
     { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Saving a snapshot" }] },
     { type: "paragraph", content: [{ type: "text", text: "A commit saves a snapshot. Type / on an empty line for blocks." }] },
     { type: "callout", content: [{ type: "text", text: "Save often." }] },
+    { type: "file", attrs: { id: "0123456789abcdef0123456789abcdef", name: "Git cheat sheet", kind: "pdf", bytes: 184_320 } },
+    { type: "paragraph" },
   ],
 };
 
@@ -300,6 +303,18 @@ function EditorPreview() {
           return { problem: "This is only a preview, so nothing is uploaded." };
         }}
         imageSrc={() => PICTURE}
+        onUploadFile={async (file, { signal, onProgress }) => {
+          // A slow connection, so the progress and "Stop" can be seen.
+          for (let sent = 0; sent < file.size && !signal.aborted; sent += file.size / 20) {
+            onProgress(sent);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+          }
+          if (signal.aborted) return { problem: "Adding the file was stopped." };
+          return /\.pdf$/i.test(file.name) ? { id: "0123456789abcdef0123456789abcdef", kind: "pdf" as const, bytes: file.size || 1 } : { problem: "This is only a preview: it takes a file whose name ends in .pdf, and uploads nothing." };
+        }}
+        fileTypes=".pdf,.docx,.txt,.md,.csv"
+        maxFileName={120}
+        maxFileBytes={20_000_000}
         safeLink={(address) => (/^(https?:\/\/|mailto:)\S+$/.test(address) ? address : undefined)}
         namesAnotherSite={(words, href) => words.includes("example.com") && !href.includes("example.com")}
         maxCaption={500}
@@ -426,6 +441,16 @@ export const previews: Record<string, ComponentType> = {
       <LessonImage src={PICTURE} alt="The outline of a person" caption="صورة لشخص، مع شرح تحتها." width={40} height={40} />
       <LessonImage src="data:image/png;base64,AAAA" alt="A diagram of two branches" />
     </Stack>
+  ),
+
+  "lesson-file": () => (
+    <LessonBody>
+      <LessonFile href={HERE} name="Git cheat sheet" kind="pdf" bytes={184_320} />
+      <LessonFile href={HERE} name="Practice tasks for the whole course, to print and fill in by hand before the next meeting" kind="docx" bytes={3_200_000} />
+      <LessonFile href={HERE} name="ملاحظات الدرس" kind="txt" bytes={420} />
+      <LessonFile href={HERE} name="Notes" kind="md" bytes={12_300} />
+      <LessonFile href={HERE} name="" kind="csv" bytes={19_999_999} />
+    </LessonBody>
   ),
 
   video: () => <VideoPreview />,

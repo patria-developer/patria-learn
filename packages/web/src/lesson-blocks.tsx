@@ -7,14 +7,16 @@ import { CodeBlock, InlineCode } from "@patria/platform-kit/parts/code-block";
 import { Heading } from "@patria/platform-kit/parts/heading";
 import { Emphasis, LineBreak, Strong } from "@patria/platform-kit/parts/inline-text";
 import { BulletList, LessonBody } from "@patria/platform-kit/parts/lesson-body";
+import { LessonFile } from "@patria/platform-kit/parts/lesson-file";
 import { LessonImage } from "@patria/platform-kit/parts/lesson-image";
 import { Text } from "@patria/platform-kit/parts/text";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { Video } from "@patria/platform-kit/parts/video";
 import { Fragment, type ReactNode } from "react";
-import { imagePath } from "./address";
+import { filePath, imagePath } from "./address";
+import { isFileKind } from "./file-kinds";
 import { misleads } from "./link-words";
-import { captionOf, everything, inside, isImageId, isNode, isVideoId, isVisible, safeLink, type LessonNode as Node } from "./lesson-json";
+import { captionOf, everything, fileNameOf, inside, isFileSize, isImageId, isNode, isVideoId, isVisible, safeLink, type LessonNode as Node } from "./lesson-json";
 
 /** No real lesson nests this far. Deeper down only the text is shown, so rendering never runs out of stack. */
 const deepest = 100;
@@ -135,8 +137,15 @@ function Block({ node, depth, id }: { node: Node; depth: number; id?: string }):
       if (!isVideoId(videoId)) break;
       return <Video videoId={videoId} />;
     }
+    case "file": {
+      const { id, name, kind, bytes } = node.attrs ?? {};
+      if (!isImageId(id) || !isFileKind(kind) || !isFileSize(bytes)) break;
+      const shown = fileNameOf(name) ?? "";
+      // The download is called what its card says.
+      return <LessonFile href={filePath(id, shown)} name={shown} kind={kind} bytes={bytes} />;
+    }
   }
-  // A block we don't know, or a picture or video without a good id.
+  // A block we don't know, or a picture, video or file without a good id.
   return (
     <>
       {unknown}

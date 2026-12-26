@@ -121,9 +121,12 @@ interface Visit {
   signedIn: boolean;
   sent?: number;
   image?: string;
+  file?: { id: string; kind: string; bytes: number };
+  fileRefused?: number;
+  by?: string;
 }
-async function visitor(who: string, side: number): Promise<Visit> {
-  const { out } = await inside("world", `python3 /files/visitor.py ${who} ${side}`, { timeout: 180_000 });
+async function visitor(who: string, side: number, file = 0): Promise<Visit> {
+  const { out } = await inside("world", `python3 /files/visitor.py ${who} ${side} ${file}`, { timeout: 180_000 });
   return JSON.parse(out.trim().split("\n").at(-1)!);
 }
 
@@ -327,10 +330,12 @@ async function rehearse() {
   await step("visit", "4. Visits through Cloudflare, and around it", async () => {
     const home = await curl(`https://${site}/`);
     expect("the catalog arrives through Cloudflare", home.out.includes('data-page="catalog"'), home.out);
-    const signedIn = await visitor("rina", 1500);
+    const signedIn = await visitor("rina", 1500, 20_000_000);
     expect("signing in with the practice server works", signedIn.signedIn, JSON.stringify(signedIn));
     expect(`a picture of ${((signedIn.sent ?? 0) / 1e6).toFixed(1)} MB gets through HTTPS`, !!signedIn.image && signedIn.sent! > 5e6, JSON.stringify(signedIn));
-    await visitor("dimas", 300);
+    expect("a file of 20 MB for readers to download gets through HTTPS", signedIn.file?.kind === "pdf" && signedIn.file.bytes === 20_000_000, JSON.stringify(signedIn));
+    const tooLarge = await visitor("dimas", 300, 22_500_000);
+    expect("one of 22.5 MB is refused by nginx, before it reaches the app", tooLarge.fileRefused === 413 && tooLarge.by === "nginx" && !!tooLarge.image, JSON.stringify(tooLarge));
     await curl(`-o /dev/null "https://${site}/?q=${searched}"`);
     const www = await curl(`-o /dev/null -w '%{http_code} %{redirect_url}' "https://www.${site}/kit"`);
     expect("www. is sent to the name without it", www.out.trim() === `301 https://${site}/kit`, www.out);
@@ -406,7 +411,7 @@ async function rehearse() {
   });
 
   await step("restore", "7. A night, and then everything on a second, empty server", async () => {
-    // Courses with every kind of awkward title, and one that shows the pictures.
+    // Courses with every kind of awkward title, and one that shows the two pictures and the file.
     const sql = (text: string) => guest("machine", `${psql} --single-transaction <<'SQL'\n${text}\nSQL`, { mayFail: true });
     const made = await sql(readFileSync(join(root, "packages/web/sample-data.sql"), "utf8"));
     const intro = await first("bash server/ops.sh sample </dev/null");
@@ -416,7 +421,7 @@ async function rehearse() {
       UPDATE lessons SET images = (SELECT array_agg(id) FROM images) WHERE id = (SELECT min(id) FROM lessons);`);
     expect("the server has courses, members and pictures", [made, intro, filled].every((each) => each.code === 0), `${made.out}\n${intro.out}\n${filled.out}`);
     snapshot = await everything(first);
-    expect(`${snapshot.rows.length} rows and ${snapshot.pictures.length} pictures to keep`, snapshot.rows.length > 30 && snapshot.pictures.length === 2, snapshot.pictures.join("\n"));
+    expect(`${snapshot.rows.length} rows, and ${snapshot.pictures.length} pictures and files to keep`, snapshot.rows.length > 30 && snapshot.pictures.length === 3, snapshot.pictures.join("\n"));
 
     const nights = await pings("backup");
     let night = await first("systemctl start patria-nightly.service; echo $?; journalctl --no-pager -o cat -u patria-nightly", { timeout: 300_000 });
@@ -425,7 +430,7 @@ async function rehearse() {
     expect("the night works, and its sign of life arrives", !!timeA && night.out.includes("The backup is complete.") && (await pings("backup")) === nights + 1, night.out);
 
     const forgot = await pc(["bun", "run", "server", "forget-member", "dimas@practice.example", "--yes"]);
-    expect("after it, a member and their picture are deleted", forgot.code === 0 && (await everything(first)).pictures.length === 1, forgot.out);
+    expect("after it, a member and their picture are deleted", forgot.code === 0 && (await everything(first)).pictures.length === 2, forgot.out);
     night = await pc(["bun", "run", "server", "nightly"], { timeout: 300_000 });
     expect("the next night moves that picture to the deleted ones", night.code === 0 && /moved to deleted\/\d{8}: 1\./.test(night.out), night.out);
 
@@ -454,7 +459,7 @@ async function rehearse() {
     const lost = snapshot.rows.filter((row) => !now.rows.includes(row));
     const extra = now.rows.filter((row) => !snapshot.rows.includes(row));
     expect(`every one of the ${snapshot.rows.length} rows is back, and no other`, !lost.length && !extra.length, `missing:\n${lost.slice(0, 3).join("\n")}\nextra:\n${extra.slice(0, 3).join("\n")}`);
-    expect(`every one of the ${snapshot.pictures.length} pictures is back, byte for byte`, now.pictures.join() === snapshot.pictures.join(), `${now.pictures.join("\n")}\nwanted:\n${snapshot.pictures.join("\n")}`);
+    expect(`every one of the ${snapshot.pictures.length} pictures and files is back, byte for byte`, now.pictures.join() === snapshot.pictures.join(), `${now.pictures.join("\n")}\nwanted:\n${snapshot.pictures.join("\n")}`);
     expect("the deleted member can sign in again", (await visitor("dimas", 0)).signedIn);
 
     // Over data that is there now, to the newest backup, and the owner's connection is lost on the way.
@@ -468,7 +473,7 @@ async function rehearse() {
     await until("the server to finish the restore on its own", 300, async () => (await restores()) === restoredBefore + 1);
     expect("it finished without the connection, and the site is up", (await version()) === "71.3.0", `${await version()}\n${(await second("tail -n 30 restore.log")).out}`);
     const newest = await everything(second);
-    expect(`it holds the newest backup: ${after.rows.length} rows and ${after.pictures.length} picture`, newest.rows.join("\n") === after.rows.join("\n") && newest.pictures.join() === after.pictures.join(), `missing:\n${after.rows.filter((row) => !newest.rows.includes(row)).slice(0, 3).join("\n")}\nextra:\n${newest.rows.filter((row) => !after.rows.includes(row)).slice(0, 3).join("\n")}\n${newest.pictures.join()}`);
+    expect(`it holds the newest backup: ${after.rows.length} rows and ${after.pictures.length} pictures and files`, newest.rows.join("\n") === after.rows.join("\n") && newest.pictures.join() === after.pictures.join(), `missing:\n${after.rows.filter((row) => !newest.rows.includes(row)).slice(0, 3).join("\n")}\nextra:\n${newest.rows.filter((row) => !after.rows.includes(row)).slice(0, 3).join("\n")}\n${newest.pictures.join()}`);
   });
 
   await step("logs", "8. No visitor address in any log", async () => {

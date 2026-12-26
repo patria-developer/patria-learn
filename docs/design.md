@@ -33,6 +33,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
 | A tip inside a lesson | `Callout` |
 | A picture or a YouTube video inside a lesson | `LessonImage` (give it `caption` for a line under the picture that everyone reads), `Video` |
+| A file to download inside a lesson | `LessonFile`: a card with the kind on a sheet, the name, the size and "Download". On a narrow card the button goes under the name. `FileCard` is the card alone: the editor builds the writer's card from it |
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get, and `above` for the lesson's title, which stands between the toolbar and the text. `autoFocus` puts the cursor in the text of a lesson that is still empty. It has no box: the text looks as it will be read |
 | The page where a lesson is written | `WritingLayout` with a `WritingOutline` beside a `TitleInput` and the `LessonEditor`, and a `TypingHelp`. Its `end` holds the `SaveState` and the buttons |
 | The admin page | `AdminDesk` with an `AdminFind` beside its title, a `DeskSection` for each list, `CourseRows` for courses and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |

@@ -39,7 +39,7 @@ const commands: Record<string, (...args: string[]) => Promise<string>> = {
   async "clean-up"() {
     const ended = await removeEndedSignIns();
     const { removed, bytes, filesLeft } = await cleanImages({ unusedSince: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) });
-    const did = `Removed ${removed} unused picture${removed === 1 ? "" : "s"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
+    const did = `Removed ${removed} unused ${removed === 1 ? "picture or file" : "pictures and files"}, ${(bytes / 1_000_000).toFixed(1)} MB, and ${ended} sign-in${ended === 1 ? "" : "s"} that ended.`;
     return filesLeft ? `${did} ${filesLeft} of their files couldn't be deleted and are still in the image storage.` : did;
   },
   "forget-member": (email, flag, ...rest) => forgetMember(email, rest.length ? "too many" : flag),

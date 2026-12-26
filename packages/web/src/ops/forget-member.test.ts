@@ -19,6 +19,12 @@ beforeAll(async () => {
 afterAll(() => storage.stop());
 
 const picture = (id: string, memberId: string) => ({ id, memberId, width: 1, height: 1, bytes: 1_500_000 });
+const file = (id: string, memberId: string, kind: string, bytes: number) => ({ id, memberId, width: 0, height: 0, bytes, kind });
+/** Files of both members. One is of a kind this version doesn't know. */
+async function withFiles() {
+  await db.insert(images).values([file("a3", "ana", "pdf", 2_000_000), file("a4", "ana", "docx", 400_000), file("a5", "ana", "zip", 60_000), file("b2", "budi", "csv", 7_000_000)]);
+  for (const id of ["a3", "a4", "a5", "b2"]) storage.files.set(id, Buffer.from(id));
+}
 
 beforeEach(async () => {
   storage.reset();
@@ -60,6 +66,7 @@ test("without --yes it shows what would go and deletes nothing", async () => {
   expect(said).toContain("- Colour (published)");
   expect(said).toContain("- Type (draft)");
   expect(said).toContain("Pictures: 2, 3.0 MB");
+  expect(said).toContain("Files: 0, 0.0 MB");
   expect(said).toContain("Nothing was deleted");
   expect(said).toContain("up to 30 days");
   expect(await everything()).toEqual(before);
@@ -98,9 +105,43 @@ test("files go after the rows, and running it again after a failure finishes it"
   await expect(forgetMember("ana@example.com", "--yes")).rejects.toThrow("No member");
 });
 
+test("files are listed apart from pictures, and each member's own", async () => {
+  await withFiles();
+  const before = await everything();
+  const said = await forgetMember("ana@example.com");
+  expect(said.split("\n").filter((line) => /^(Pictures|Files):/.test(line))).toEqual(["Pictures: 2, 3.0 MB", "Files: 3, 2.5 MB"]);
+  expect((await forgetMember("budi@example.com")).split("\n").filter((line) => /^(Pictures|Files):/.test(line))).toEqual(["Pictures: 1, 1.5 MB", "Files: 1, 7.0 MB"]);
+  expect(await everything()).toEqual(before);
+});
+
+test("with --yes a member's files go too, rows and stored files, and nobody else's", async () => {
+  await withFiles();
+  const said = await forgetMember("ana@example.com", "--yes");
+  expect(said).toContain("Files: 3, 2.5 MB");
+  expect(said).toContain("Deleted.");
+  expect(await everything()).toEqual({ ...onlyBudi, images: ["b1", "b2"], files: ["b1", "b2"] });
+  expect(storage.asked.filter((one) => one.startsWith("DELETE")).sort()).toEqual(["DELETE a1", "DELETE a2", "DELETE a3", "DELETE a4", "DELETE a5"]);
+  expect(await db.select().from(verifications)).toEqual([]);
+});
+
+test("a member with only files, one of them in a published lesson", async () => {
+  await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
+  await db.insert(images).values([file("c1", "cita", "md", 1_000), file("c2", "cita", "txt", 149_000)]);
+  for (const id of ["c1", "c2"]) storage.files.set(id, Buffer.from(id));
+  const [course] = await db.insert(courses).values({ title: "Notes", level: "Beginner", topicId: 1, authorId: "cita", authorName: "Cita", status: "published", publishedAt: new Date() }).returning();
+  const [chapter] = await db.insert(chapters).values({ courseId: course!.id, title: "One", position: 1 }).returning();
+  await db.insert(lessons).values({ chapterId: chapter!.id, title: "First", position: 1, body: {}, images: ["c1"] });
+  const said = await forgetMember("cita@example.com", "--yes");
+  expect(said).toContain("Pictures: 0, 0.0 MB");
+  expect(said).toContain("Files: 2, 0.1 MB");
+  expect(await everything()).toMatchObject({ members: ["ana", "budi"], images: ["a1", "a2", "b1"], files: ["a1", "a2", "b1"] });
+});
+
 test("a member without courses or pictures", async () => {
   await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
   const said = await forgetMember("cita@example.com", "--yes");
   expect(said).toContain("Courses: 0");
+  expect(said).toContain("Pictures: 0, 0.0 MB");
+  expect(said).toContain("Files: 0, 0.0 MB");
   expect((await everything()).members).toEqual(["ana", "budi"]);
 });

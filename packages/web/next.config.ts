@@ -25,6 +25,8 @@ const config: NextConfig = {
     },
     // The last match wins, also over what the address itself sends. A picture opened on its own page runs nothing.
     { source: "/images/:id", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; sandbox" }] },
+    // The same for a file, should a browser show it after all.
+    { source: "/files/:id", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; sandbox" }] },
   ],
 };
 

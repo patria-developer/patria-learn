@@ -163,6 +163,27 @@ describe("what is refused", () => {
     await nothingChanged(made, { picture: picture as never }, "invalid");
   });
 
+  test.each(["pdf", "docx", "txt", "md", "csv", "zip", ""])("a file of their own for a picture, here a %j", async (kind) => {
+    await there(id("a"));
+    await db.insert(images).values({ id: id("c"), memberId: ana.id, width: 0, height: 0, bytes: 100, kind });
+    storage.files.set(id("c"), Buffer.from("%PDF-1.4"));
+    const made = await course();
+    await nothingChanged(made, { picture: placed(id("c")) }, "invalid");
+    // Also not in place of a picture that is the cover already, and the picture stays the cover.
+    expect(await cover(made)).toMatchObject({ ok: true });
+    await nothingChanged(made, { picture: placed(id("c")) }, "invalid");
+    expect((await row(made)).coverImage).toBe(id("a"));
+  });
+
+  test("a file never becomes a cover that readers are shown", async () => {
+    await db.insert(images).values({ id: id("c"), memberId: ana.id, width: 0, height: 0, bytes: 100, kind: "pdf" });
+    storage.files.set(id("c"), Buffer.from("%PDF-1.4"));
+    const made = await course(ana, "published");
+    expect(await cover(made, { picture: placed(id("c")) })).toEqual({ ok: false, why: "invalid" });
+    expect((await publishedCourse(made))!.picture).toBeNull();
+    expect(await seenBy(id("c"))).toEqual([false, false, false, false]);
+  });
+
   test("a default cover the kit doesn't have", async () => {
     await there(id("a"));
     await nothingChanged(await course(), { cover: "rainbow" as never }, "invalid");

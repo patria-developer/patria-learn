@@ -55,6 +55,7 @@ type Parts =
   & typeof import("../src/parts/input")
   & typeof import("../src/parts/lesson-body")
   & typeof import("../src/parts/lesson-editor")
+  & typeof import("../src/parts/lesson-file")
   & typeof import("../src/parts/lesson-image")
   & typeof import("../src/parts/lesson-list")
   & typeof import("../src/parts/lesson-nav")
