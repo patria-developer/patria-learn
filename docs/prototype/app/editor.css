@@ -190,5 +190,5 @@ html[data-mode="dark"] .ed-text .video { box-shadow: inset 0 0 0 1px var(--line)
 }
 
 /* ---------- After the review ---------- */
-/* Where the cursor is: a line beside the title or the text, since neither has a box. */
-#title:focus-visible, #text:focus-visible { outline: none; margin-left: -1rem; padding-left: calc(1rem - 3px); border-left: 3px solid var(--ring); }
+/* No mark beside the title or the text, as on the site: the text cursor shows where the focus is. */
+#title:focus-visible, #text:focus-visible { outline: none; }

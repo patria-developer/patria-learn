@@ -1,0 +1,81 @@
+/* Files in a course: a PDF as a card in a lesson, or in a list on the course page.
+   Everything of the prototype's own bar starts with pf-, and everything of a file with file. */
+
+/* ---------- The prototype's bar: not part of the site ---------- */
+.pf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.5rem var(--pad); background: var(--note-soft); border-bottom: 1px dashed var(--note); color: var(--note); font-size: var(--t-meta); }
+.pf-bar strong { font-weight: 800; }
+.pf-seg { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.pf-seg button { min-height: 2rem; padding: 0.25rem 0.75rem; border: 1px solid currentColor; border-radius: var(--r); background: none; font-weight: 600; cursor: pointer; }
+.pf-seg button[aria-pressed="true"] { background: var(--note); color: var(--page); border-color: var(--note); }
+.pf-try { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.pf-try select { min-height: 2rem; padding: 0.125rem 0.5rem; border: 1px solid currentColor; border-radius: var(--r); background: var(--page); color: var(--ink); }
+@media (max-width: 40rem) { .pf-try { margin-left: 0; } }
+
+/* ---------- A file ---------- */
+/* A filled box with a sheet of paper in the site's own blue at its start and one button at its end, so it stands in a
+   lesson as firmly as a callout or a code block does. */
+.file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.625rem 1rem; padding: 1rem 1.25rem 1rem 1rem; border-radius: var(--leaf); background: var(--soft); font-size: var(--t-ui); line-height: 1.4; }
+html[data-mode="dark"] .file { box-shadow: inset 0 0 0 1px var(--line); }
+/* The sheet: its top corner is folded over, and the kind of file is written on it. */
+.file-kind { position: relative; display: grid; place-items: end center; flex: none; width: 2.75rem; height: 3.5rem; padding-bottom: 0.5rem; background: var(--indigo); color: #fff; border-radius: 6px; clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 0.875rem, 100% 100%, 0 100%); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1; }
+.file-kind::before { content: ""; position: absolute; top: 0; right: 0; width: 0.875rem; height: 0.875rem; background: var(--sky); border-radius: 0 0 0 4px; }
+.file-words { display: grid; gap: 0.1875rem; min-width: 0; }
+.file-words b { font-size: var(--t-read); font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; overflow-wrap: anywhere; }
+.file-words small, .file-words label { color: var(--grey); font-size: var(--t-meta); overflow-wrap: anywhere; }
+.file-words label { font-weight: 600; }
+.file-do { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.file-do .button { white-space: nowrap; }
+.file-do .button:not(.primary) { background: var(--page); }
+.file-do .button:not(.primary):hover { background: var(--tint); }
+.file-do .primary { min-height: 2.75rem; padding-inline: 1.125rem; font-weight: 800; }
+.file .input { min-height: 2.5rem; padding: 0.25rem 0.75rem; font-size: var(--t-read); font-weight: 800; letter-spacing: -0.01em; }
+/* How far an upload is. */
+.file progress { width: 100%; height: 0.5rem; margin: 0.25rem 0 0.125rem; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); appearance: none; overflow: hidden; }
+.file progress::-webkit-progress-bar { background: none; }
+.file progress::-webkit-progress-value { background: var(--primary); }
+.file progress::-moz-progress-bar { background: var(--primary); }
+/* On a phone the buttons stand under the name. */
+@media (max-width: 30rem) {
+  .file { grid-template-columns: auto minmax(0, 1fr); padding-inline-end: 1rem; }
+  .file-do { grid-column: 1 / -1; }
+  .file-do .button { flex: 1; justify-content: center; }
+}
+
+/* In a lesson: as wide as the text. */
+.lesson-body > .file, .ed-text > .file { cursor: default; }
+.ed-text > .file:focus { outline: 2px solid var(--ring); outline-offset: 4px; }
+.lesson-body > .file-view { max-width: min(100%, calc(var(--measure) + 8rem)); margin-top: -0.25rem; }
+.file-view iframe { display: block; width: 100%; height: min(75vh, 46rem); border: 1px solid var(--line); border-radius: var(--r); background: var(--soft); }
+.file-view p { padding: 0.75rem 1rem; border-radius: var(--r); background: var(--soft); color: var(--grey); font-size: var(--t-ui); }
+
+/* In a list: rows with a line between them, and no box. */
+.file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: 0 3rem; }
+.file-list .file { padding-inline: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.file-list .file-do .button:not(.primary) { background: none; }
+.file-list .file-do .button:not(.primary):hover { background: var(--soft); }
+.course-files { margin-top: 3rem; min-width: 0; }
+
+/* ---------- Writing ---------- */
+.ed-room { display: grid; gap: 0.375rem; color: var(--grey); font-size: var(--t-meta); }
+.ed-room progress { width: 100%; max-width: 16rem; height: 0.375rem; border: 0; border-radius: 99px; background: var(--line); appearance: none; overflow: hidden; }
+.ed-room progress::-webkit-progress-bar { background: var(--line); }
+.ed-room progress::-webkit-progress-value { background: var(--grey); }
+.ed-room progress::-moz-progress-bar { background: var(--grey); }
+.ed-menu button[aria-disabled="true"] { color: var(--grey); cursor: default; background: none; }
+.ed-menu button[aria-disabled="true"] small { color: inherit; }
+.ed-menu .new { margin-inline-start: 0.5rem; padding: 0.0625rem 0.375rem; border-radius: 99px; background: var(--tint); color: var(--on-tint); font-size: var(--t-meta); font-weight: 600; }
+/* The lesson page of this prototype has its next step in the page, not fixed to the window's bottom. */
+.pf-write .ed-end { position: static; display: grid; gap: 0.5rem; padding: 0; border: 0; }
+.pf-write ~ .site-footer { margin-bottom: 0; }
+.pf-write .ed-end .saving { grid-column: auto; }
+
+/* The files of a course, on the page where the course is written. */
+.course-form { display: grid; gap: 1.25rem; max-width: 60rem; padding-top: 0.5rem; }
+.course-form .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.course-form .section-head .grey { margin-right: auto; }
+.course-form .file-list { grid-template-columns: minmax(0, 1fr); }
+.drop { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 1rem; border: 1px dashed var(--edge); border-radius: var(--leaf); color: var(--grey); }
+.drop.over, .ed-text.over { outline: 3px dashed var(--ring); outline-offset: 0.25rem; }
+.course-form .none { color: var(--grey); }
+.course-form .ways { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
+.course-form .ways a:not(.button) { color: var(--primary); font-weight: 600; text-underline-offset: 3px; }
