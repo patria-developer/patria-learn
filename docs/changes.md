@@ -2,6 +2,19 @@
 
 Every version made so far, newest first. A version in this list exists; whether it is online, the server says. What's coming next is in [next-release](next-release/).
 
+## 0.2.0, 26 December 2026
+
+### D1. Files in a lesson
+
+- **New:** a lesson can hold files for readers to download: a PDF, a Word document (`.docx`), or a `.txt`, `.md` or `.csv` file of up to 20 MB. The writer picks "File" from the blocks, or drops the file on the text, and names it on its card. Readers get a card with the name, the kind, the size and "Download". A file shares the member's 100 MB with their pictures.
+- **Database:** adds the column `images.kind`: empty for a picture, the kind for a file. Nothing is removed.
+- **For builders:** a file is stored as it was sent and only handed out as a download. Why, which kinds, and what was measured is in `docs/decisions/017-files.md`. A new kind goes into `packages/web/src/file-kinds.ts` with its check in `file-check.ts`, and into `fileKinds` of the kit's `LessonFile`. The kit's `LessonEditor` takes four more props: `onUploadFile`, `fileTypes`, `maxFileName` and `maxFileBytes`. nginx lets 21 MB through on `/api/files`, and so does the server's nginx in front of it.
+
+### G4. The image of a private package
+
+- **Changed:** when the image store refuses the image of a version, `bun run release` now names both ways on: sign Docker in (`docker login ghcr.io`, with a token that may read packages), or make the package public. It used to say only that the package has to be public.
+- **For builders:** a private package works. See "Putting a version online" in `docs/architecture.md`.
+
 ## 0.1.0, 25 December 2026
 
 ### F1. Docs

@@ -1,5 +1,0 @@
-# D1. Files in a lesson
-
-- **New:** a lesson can hold files for readers to download: a PDF, a Word document (`.docx`), or a `.txt`, `.md` or `.csv` file of up to 20 MB. The writer picks "File" from the blocks, or drops the file on the text, and names it on its card. Readers get a card with the name, the kind, the size and "Download". A file shares the member's 100 MB with their pictures.
-- **Database:** adds the column `images.kind`: empty for a picture, the kind for a file. Nothing is removed.
-- **For builders:** a file is stored as it was sent and only handed out as a download. Why, which kinds, and what was measured is in `docs/decisions/017-files.md`. A new kind goes into `packages/web/src/file-kinds.ts` with its check in `file-check.ts`, and into `fileKinds` of the kit's `LessonFile`. The kit's `LessonEditor` takes four more props: `onUploadFile`, `fileTypes`, `maxFileName` and `maxFileBytes`. nginx lets 21 MB through on `/api/files`, and so does the server's nginx in front of it.
