@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files in a course · Patria Learn</title>
+<script src="../shared/base.js"></script>
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="read.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="files.css">
+<!-- The page is shown only once its script has drawn it. -->
+<link rel="expect" href="#drawn" blocking="render">
+</head>
+<body>
+<!-- Not part of the site: chooses which idea is shown, and from whose side. -->
+<div class="pf-bar" id="bar" role="region" aria-label="This prototype">
+  <strong>Files in a course</strong>
+  <div class="pf-seg" role="group" aria-label="Idea" id="ideas">
+    <button type="button" data-idea="card" aria-pressed="false">1 Download card</button>
+    <button type="button" data-idea="open" aria-pressed="false">2 Opens in the lesson</button>
+    <button type="button" data-idea="course" aria-pressed="false">3 Files on the course</button>
+  </div>
+  <div class="pf-seg" role="group" aria-label="Who looks" id="sides">
+    <button type="button" data-side="write" aria-pressed="false">Writer</button>
+    <button type="button" data-side="read" aria-pressed="false">Reader</button>
+  </div>
+  <label class="pf-try" id="try-box">Try what goes wrong
+    <select id="try">
+      <option value="">Choose one</option>
+      <option value="not-allowed">A kind that can't be added (.pptx)</option>
+      <option value="not-docx">A zip named .docx</option>
+      <option value="macros">A Word document with macros</option>
+      <option value="not-text">A .txt that is not text</option>
+      <option value="too-big">A file over 20 MB</option>
+      <option value="no-space">No room left</option>
+      <option value="offline">The connection drops</option>
+      <option value="slow">A slow upload of 15 MB</option>
+    </select>
+  </label>
+</div>
+
+<header class="site-header" id="site-header" data-current=""></header>
+<main id="content" class="page"></main>
+<footer class="site-footer" id="site-footer"></footer>
+<input type="file" id="pick" accept=".pdf,.docx,.txt,.md,.csv" hidden aria-label="Choose a file">
+
+<script src="../data/site-data.js"></script>
+<script src="../data/lessons.js"></script>
+<script src="../data/photos.js"></script>
+<script src="store.js"></script>
+<script src="covers.js"></script>
+<script src="shell.js"></script>
+<script src="files.js"></script>
+<i id="drawn" hidden></i>
+</body>
+</html>
