@@ -158,24 +158,30 @@ export const lessons = pgTable(
     body: jsonb().$type<unknown>().notNull(),
     /** Nothing in it yet, so readers don't see it. */
     empty: boolean().notNull().default(false),
-    /** The pictures its body shows. Decides who may open a picture, and which ones nobody uses any more. */
+    /** The pictures and files its body shows. Decides who may open one, and which ones nobody uses any more. */
     images: text().array().notNull().default([]),
     ...saved,
   },
   (table) => [index("lessons_chapter").on(table.chapterId), index("lessons_images").using("gin", table.images)],
 );
 
-/** A picture a member uploaded. The file is in the image storage, under the same id. */
+/**
+ * A picture or a file a member uploaded. Its bytes are in the image storage, under the same id. Both are here, so one
+ * count gives the room a member takes, and the clean-up and the backup know both. docs/decisions/017-files.md
+ */
 export const images = pgTable(
   "images",
   {
     id: text().primaryKey(),
     memberId: text("member_id").notNull().references(() => members.id),
+    /** Of a picture. A file has 0 for both. */
     width: integer().notNull(),
     height: integer().notNull(),
     bytes: integer().notNull(),
+    /** Empty for a picture. For a file readers download, what it is: one of `fileKinds`. */
+    kind: text(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** When it was uploaded, or later taken out of a lesson. An unused picture is removed some time after this. */
+    /** When it was uploaded, or later taken out of a lesson. An unused one is removed some time after this. */
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("images_member").on(table.memberId)],

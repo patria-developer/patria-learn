@@ -8,7 +8,7 @@ const light = { colorScheme: "light", viewport: { width: 1280, height: 800 } } a
 const dark = { ...light, storageState: { cookies: [], origins: [{ origin: new URL(look.baseURL).origin, localStorage: [{ name: "mode", value: "dark" }] }] } };
 const phone = { colorScheme: "light", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } as const;
 /** These run in a project of their own. */
-const alone = [/broken/, /empty/, /sign-in/, /admin\.spec/, /my-courses/, /writing/, /images/];
+const alone = [/broken/, /empty/, /sign-in/, /admin\.spec/, /my-courses/, /writing/, /images/, /files\.spec/];
 // What a page does, unlike how it looks, is the same in dark and on a phone.
 const looks = { testIgnore: [...alone, /reading/], dependencies: ["load"] };
 // Writing makes published courses, so in the test stack it runs after the tests that count them. Elsewhere it runs by itself.
@@ -34,7 +34,7 @@ export default defineConfig({
     { name: "sign-in", testMatch: /sign-in\.spec/, dependencies: ["load"], use: light },
     // Takes courses off and changes topics, so it runs after the tests that count them.
     { name: "admin", testMatch: /(admin|my-courses)\.spec/, dependencies: ["light", "dark", "phone", "sign-in"], use: light },
-    { name: "writing", testMatch: /(writing|writing-long|images)\.spec/, dependencies: afterTheCounting, use: light },
+    { name: "writing", testMatch: /(writing|writing-long|images|files)\.spec/, dependencies: afterTheCounting, use: light },
     { name: "writing-phone", testMatch: /writing/, grep: /main path|are dragged/, dependencies: afterTheCounting, use: phone },
     // Stops the database, so it runs alone and last.
     { name: "broken", testMatch: /broken/, dependencies: ["light", "dark", "phone", "sign-in", "admin", "writing", "writing-phone"] },

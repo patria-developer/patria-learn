@@ -161,9 +161,12 @@ async function withMode<T>(how: string, work: () => Promise<T>) {
   }
 }
 
-/** Adds a member with a published course that shows these pictures, and puts their files in the storage. */
+/**
+ * Adds a member with a published course that shows these pictures, and puts their files in the storage. With more than
+ * one, the last is a file for readers to download: a row with a kind, and without a width.
+ */
 function addMember(id: string, sizes: number[]) {
-  const pictures = sizes.map((size) => ({ id: randomBytes(16).toString("hex"), size }));
+  const pictures = sizes.map((size, at) => ({ id: randomBytes(16).toString("hex"), size, about: at && at === sizes.length - 1 ? "0, 0, 'pdf'" : "10, 10, null" }));
   for (const picture of pictures) rclone(["rcat", `images:${picture.id}`], randomBytes(picture.size));
   const body = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: `Lesson of ${id}: naïve ✓ 'quoted' "twice" \\ $1` }] }] });
   sql(`insert into members (id, name, email) values ('${id}', 'Member ${id}', '${id}@example.com');
@@ -174,7 +177,7 @@ function addMember(id: string, sizes: number[]) {
       values ('Course of ${id}', 'Beginner', (select min(id) from topics), '${id}', 'Member ${id}', 'published', now()) returning id),
     chapter as (insert into chapters (course_id, title, position) select id, 'One', 1 from course returning id)
     insert into lessons (chapter_id, title, position, body, images) select id, 'First', 1, $json$${body}$json$, array[${pictures.map((one) => `'${one.id}'`).join(",")}]::text[] from chapter;
-    ${pictures.map((one) => `insert into images (id, member_id, width, height, bytes) values ('${one.id}', '${id}', 10, 10, ${one.size});`).join("\n")}`);
+    ${pictures.map((one) => `insert into images (id, member_id, width, height, kind, bytes) values ('${one.id}', '${id}', ${one.about}, ${one.size});`).join("\n")}`);
   return pictures.map((one) => one.id);
 }
 
@@ -228,6 +231,8 @@ const groups: Record<string, () => Promise<void>> = {
     expect("it works and says which version the backup needs", result.status === 0 && result.text.includes(`needs version ${oldVersion} or newer`) && result.text.includes(`Restored dumps/${second}`), result.text);
     expect("every row is back", allRows() === rowsNow, `${rowsNow}\n--- now\n${allRows()}`);
     expect("every picture is back, byte for byte", pictureBytes() === bytesNow && bytesNow.split("\n").length === 5, `${bytesNow}\n--- now\n${pictureBytes()}`);
+    const kinds = sql("select kind || ' ' || count(*) from (select coalesce(kind, 'picture') as kind from images) kinds group by kind order by kind");
+    expect("the two files to download among them are files still", kinds === "pdf 2\npicture 3", kinds);
     expect("nobody is signed in", sql("select (select count(*) from sessions) + (select count(*) from verifications)") === "0");
     expect("new rows get new numbers", sql("insert into topics (name, position) values ('After', 99) returning id > (select max(id) from topics where name <> 'After')").startsWith("t"));
     sql("delete from topics where name = 'After'");
@@ -262,7 +267,7 @@ const groups: Record<string, () => Promise<void>> = {
 
     console.log("\nforget-member, as the server runs it");
     result = script("bash server/ops.sh forget-member ana@example.com");
-    expect("it shows and deletes nothing", result.status === 0 && result.text.includes("Pictures: 3") && result.text.includes("Nothing was deleted"), result.text);
+    expect("it shows and deletes nothing", result.status === 0 && result.text.includes("Pictures: 2, 0.2 MB") && result.text.includes("Files: 1, 9.5 MB") && result.text.includes("Nothing was deleted"), result.text);
     result = script("bash server/ops.sh forget-member ana@example.com --yes");
     expect("with --yes the rows and files are gone", result.status === 0 && sql("select count(*) from members where id = 'ana'") === "0" && !ana.some((id) => pictureBytes().includes(id)), result.text);
     result = script("bash server/ops.sh forget-member nobody@example.com --yes");

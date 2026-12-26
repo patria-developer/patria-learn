@@ -148,6 +148,105 @@ describe("pictures and videos", () => {
   });
 });
 
+describe("files to download", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const file = (attrs: object) => show(doc({ type: "file", attrs: { id, name: "Lembar kerja", kind: "pdf", bytes: 2048, ...attrs } }));
+  const links = (markup: string) => [...markup.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((match) => match[1]!.replace(/&amp;/g, "&"));
+
+  test("a file shows its name, what it is and how large, and a link that downloads it under that name", () => {
+    const markup = file({});
+    // The letters on the sheet, the name, what it is, and the button.
+    expect(text(markup)).toBe("PDF Lembar kerja PDF, 2 KB Download");
+    expect(links(markup)).toEqual([`/files/${id}?name=Lembar%20kerja`]);
+    expect(markup).toMatch(/<a\b[^>]*\bdownload=""/);
+    expect(markup).toContain('aria-label="Download Lembar kerja (PDF, 2 KB)"');
+    expect(tags(markup)).not.toContain("iframe");
+    expect(tags(markup)).not.toContain("img");
+  });
+
+  test.each([
+    ["pdf", 1, "PDF Lembar kerja PDF, 1 KB"],
+    ["pdf", 840_000, "PDF Lembar kerja PDF, 840 KB"],
+    ["docx", 3_200_000, "DOC Lembar kerja Word document, 3.2 MB"],
+    ["txt", 999, "TXT Lembar kerja Text, 1 KB"],
+    ["md", 20_000_000, "MD Lembar kerja Markdown, 20 MB"],
+    ["csv", 1_500_000, "CSV Lembar kerja CSV table, 1.5 MB"],
+  ])("a %s of %i bytes says %j", (kind, bytes, card) => {
+    expect(text(file({ kind, bytes }))).toBe(`${card} Download`);
+  });
+
+  test.each(["a&b=c#d?e/f", "50% done", "الواجب الأول", "宿題 🎉", "notes.exe", "../../etc/passwd", "a+b"])("the name %j is in the link so that it reads back the same", (name) => {
+    const [href, ...more] = links(file({ name }));
+    expect(more).toEqual([]);
+    const address = new URL(href!, "http://site.test");
+    expect([address.origin, address.pathname, address.hash]).toEqual(["http://site.test", `/files/${id}`, ""]);
+    expect(address.searchParams.get("name")).toBe(name);
+  });
+
+  test("the name is only words, on one line, and never over the limit", () => {
+    const markup = file({ name: ' <img src=x onerror="a">\n\tb ' });
+    expect(tags(markup)).not.toContain("img");
+    expect(markup).toContain("&lt;img src=x onerror=&quot;a&quot;&gt; b</p>");
+    expect(new URL(links(markup)[0]!, "http://site.test").searchParams.get("name")).toBe('<img src=x onerror="a"> b');
+    const long = file({ name: "x".repeat(10_000) });
+    expect(text(long)).toBe(`PDF ${"x".repeat(120)} PDF, 2 KB Download`);
+    expect(links(long)).toEqual([`/files/${id}?name=${"x".repeat(120)}`]);
+  });
+
+  test.each([undefined, null, "", "  \n ", "\u200b", 3, ["x"], { toString: 1 }])("a name of %j shows that there is none, and the link asks for none", (name) => {
+    const markup = file({ name });
+    expect(text(markup)).toBe("PDF File without a name PDF, 2 KB Download");
+    expect(links(markup)).toEqual([`/files/${id}`]);
+  });
+
+  test.each<[string, object]>([
+    ["no id", { id: undefined }],
+    ["an id that is null", { id: null }],
+    ["an empty id", { id: "" }],
+    ["an id that leads elsewhere", { id: "a/../../api" }],
+    ["an id that is too long", { id: `${id}0` }],
+    ["an id in capitals", { id: "0123456789ABCDEF0123456789ABCDEF" }],
+    ["an address for an id", { id: "https://evil.example/x.exe" }],
+    ["a script for an id", { id: "javascript:alert(1)" }],
+    ["an id that is an object", { id: { toString: 1 } }],
+    ["no kind", { kind: undefined }],
+    ["a kind in capitals", { kind: "PDF" }],
+    ["a kind lessons don't take", { kind: "exe" }],
+    ["a kind of a later version", { kind: "epub" }],
+    ["a kind that every object has", { kind: "toString" }],
+    ["a kind named __proto__", { kind: "__proto__" }],
+    ["a kind that is a list", { kind: ["pdf"] }],
+    ["no size", { bytes: undefined }],
+    ["a size of nothing", { bytes: 0 }],
+    ["a size below nothing", { bytes: -5 }],
+    ["half a byte", { bytes: 0.5 }],
+    ["a size in letters", { bytes: "2048" }],
+    ["a size over the largest file", { bytes: 20_000_001 }],
+    ["a size that isn't a number", { bytes: NaN }],
+    ["a size without end", { bytes: Infinity }],
+  ])("a file with %s is not shown, and has no link", (_, attrs) => {
+    const markup = file(attrs);
+    expect(text(markup)).toBe(notice);
+    expect(tags(markup)).not.toContain("a");
+    expect(markup).not.toContain("/files/");
+    expect(markup).not.toContain("evil.example");
+  });
+
+  test("a file without attrs, or with attrs that are no object, is not shown", () => {
+    for (const attrs of [undefined, null, "x", 7, [], true]) {
+      const markup = show(doc({ type: "file", attrs }));
+      expect(text(markup)).toBe(notice);
+      expect(tags(markup)).not.toContain("a");
+    }
+  });
+
+  test("a lesson with only a file isn't empty, and one inside a list shows too", () => {
+    expect(text(file({}))).not.toContain(empty);
+    const markup = show(doc(node("bulletList", node("listItem", { type: "file", attrs: { id, name: "In a list", kind: "csv", bytes: 5 } }))));
+    expect(text(markup)).toBe("CSV In a list CSV table, 1 KB Download");
+  });
+});
+
 describe("words that show another address", () => {
   const linked = (value: string, href: string) => tags(show(doc(p(words(value, link(href)))))).includes("a");
 

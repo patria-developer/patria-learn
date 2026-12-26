@@ -54,6 +54,7 @@ export default async function PrivacyPage() {
             "A draft or an unpublished course can be read only by you, not by other members or by admins.",
             "An admin can take a published course off the catalog, and later allow you to publish it again. Admins see its title and your name in a list.",
             "We store a new copy of each picture you add, without the place or the camera a photo remembers. Readers can see it while a published course of yours shows it. Otherwise only you can.",
+            "A file you add for readers to download is stored as you sent it, with whatever it says about itself, such as an author's name inside a document. Its card starts with the name it had on your device, without the ending. Readers see what the card says, so change it there if it tells more than you mean to. Readers can download it while a published course of yours shows it. Otherwise only you can.",
           ]}
         />
         <Text>The people who run the server can technically see everything that is stored on it.</Text>
@@ -108,7 +109,7 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "Your account and your courses: until you delete a course, or ask us to delete everything.",
-            "A picture that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures is full, it can go after a day.",
+            "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",
             "Backups: every night we copy what is stored to a place away from the server. The copy is private, but not locked with a key of our own. It is deleted after about 30 days.",
             "Each update of the site also leaves a copy of the database on the server, deleted after about 30 days.",
           ]}
@@ -118,7 +119,7 @@ export default async function PrivacyPage() {
       <Section title="Having everything deleted">
         <Text>
           You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses
-          and your pictures. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
+          and your pictures and files. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
           again.
         </Text>
       </Section>

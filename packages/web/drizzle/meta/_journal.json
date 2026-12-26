@@ -50,6 +50,13 @@
       "when": 1798189573182,
       "tag": "0006_cover_trigger_finds_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798259053129,
+      "tag": "0007_file_kind",
+      "breakpoints": true
     }
   ]
 }

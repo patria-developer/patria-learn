@@ -9,7 +9,7 @@ import { Extension, getSchema, type Editor, type Range } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
 import { closeHistory } from "@tiptap/pm/history";
 import { DOMParser as SchemaParser } from "@tiptap/pm/model";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection, type Selection, type Transaction } from "@tiptap/pm/state";
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import Suggestion, { exitSuggestion, SuggestionPluginKey } from "@tiptap/suggestion";
 import { Bold, Code, Italic, Link, Plus, Redo2, Undo2, X, type LucideIcon } from "lucide-react";
@@ -27,11 +27,15 @@ import { cn } from "#lib/utils";
 import { Alert } from "#parts/alert";
 import { Button } from "#parts/button";
 import { Dialog } from "#parts/dialog";
+import { Field } from "#parts/field";
+import { Input } from "#parts/input";
+import { FileCard, LessonFile, fileAbout, fileKinds, fileSize, type FileKind } from "#parts/lesson-file";
 import { LessonImage } from "#parts/lesson-image";
 import { Video } from "#parts/video";
 import { ImageForm, LinkForm, VideoForm, type UploadedImage } from "../lib/lesson-dialogs";
 
 export type { UploadedImage };
+export type UploadedFile = { id: string; kind: FileKind; bytes: number };
 
 export type LessonEditorProps = {
   /** The lesson as it was when the page opened. Later changes of this prop are ignored. */
@@ -43,6 +47,17 @@ export type LessonEditorProps = {
   /** Uploads a picture, or says in words why it couldn't. */
   onUpload: (file: File) => Promise<UploadedImage | { problem: string }>;
   imageSrc: (id: string) => string;
+  /**
+   * Uploads a file for readers to download, or says in words why it couldn't. `onProgress` is told how many bytes
+   * have left, and `signal` stops it.
+   */
+  onUploadFile: (file: File, how: { signal: AbortSignal; onProgress: (sent: number) => void }) => Promise<UploadedFile | { problem: string }>;
+  /** The endings of the files a lesson takes, as a file picker wants them: ".pdf,.docx". */
+  fileTypes: string;
+  /** The most letters the name of a file can have. */
+  maxFileName: number;
+  /** The largest file a lesson takes, in bytes. */
+  maxFileBytes: number;
   /** The address a link may lead to, or undefined. */
   safeLink: (address: string) => string | undefined;
   /**
@@ -112,8 +127,10 @@ function open(body: unknown, options: SchemaOptions): { content: Json; whole: bo
   return { content: blocks.length ? { type: "doc", content: blocks } : emptyDoc, whole: false };
 }
 
-/** What the drawn picture and video need from the editor around them. */
-const Around = createContext<{ imageSrc: (id: string) => string; describe: (pos: number) => void }>({ imageSrc: (id) => id, describe: () => {} });
+/** What the drawn picture, video and file need from the editor around them. */
+const Around = createContext<{ imageSrc: (id: string) => string; describe: (pos: number) => void; maxFileName: number }>({ imageSrc: (id) => id, describe: () => {}, maxFileName: 120 });
+
+const chosenClasses = "outline-2 outline-offset-4 outline-ring outline-solid";
 
 function Atom({ editor, selected, getPos, deleteNode, children, more }: ReactNodeViewProps & { children: ReactNode; more?: ReactNode }) {
   const chosen = selected && editor.isEditable && editor.state.selection instanceof NodeSelection && editor.state.selection.from === getPos();
@@ -122,7 +139,7 @@ function Atom({ editor, selected, getPos, deleteNode, children, more }: ReactNod
     if (editor.isEditable && !(event.target as Element).closest("button")) editor.chain().setNodeSelection(getPos()!).focus(undefined, { scrollIntoView: false }).run();
   };
   return (
-    <NodeViewWrapper onClick={choose} data-drag-handle="" className={cn("flex flex-col gap-2 rounded-lg", chosen && "outline-2 outline-offset-4 outline-ring outline-solid")}>
+    <NodeViewWrapper onClick={choose} data-drag-handle="" className={cn("flex flex-col gap-2 rounded-lg", chosen && chosenClasses)}>
       {children}
       {chosen && (
         <div contentEditable={false} className="flex flex-wrap gap-2">
@@ -160,6 +177,83 @@ function VideoView(props: ReactNodeViewProps) {
         <Video videoId={String(props.node.attrs.videoId)} />
       </div>
     </Atom>
+  );
+}
+
+/** A file's card while writing: the name readers will see can be typed right on it. */
+function FileView({ editor, node, selected, getPos, deleteNode, updateAttributes }: ReactNodeViewProps) {
+  const { maxFileName } = useContext(Around);
+  const { id, name, kind, bytes } = node.attrs;
+  // A lesson can hold a kind that a later version added.
+  const known: FileKind = Object.hasOwn(fileKinds, String(kind)) ? (kind as FileKind) : "txt";
+  const size = Number(bytes) || 0;
+  // Its own copy of the name: the cursor would jump to the end if it waited for the text to come back from the editor.
+  const [typed, setTyped] = useState(String(name ?? ""));
+  useEffect(() => setTyped(String(name ?? "")), [name]);
+
+  if (!editor.isEditable) {
+    return (
+      <NodeViewWrapper>
+        <div inert>
+          <LessonFile href="" name={String(name ?? "")} kind={known} bytes={size} />
+        </div>
+      </NodeViewWrapper>
+    );
+  }
+  const chosen = selected && editor.state.selection instanceof NodeSelection && editor.state.selection.from === getPos();
+  const choose = (event: MouseEvent) => {
+    if (!(event.target as Element).closest("button, input, label")) editor.chain().setNodeSelection(getPos()!).focus(undefined, { scrollIntoView: false }).run();
+  };
+  // Enter writes on under the card, Escape goes back to the card as a whole.
+  const leave = (event: ReactKeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    event.preventDefault();
+    const { view } = editor;
+    const at = getPos()!;
+    const { tr } = view.state;
+    if (event.key === "Escape") tr.setSelection(NodeSelection.create(tr.doc, at));
+    else {
+      const after = at + node.nodeSize;
+      const next = tr.doc.nodeAt(after);
+      // Under it is another card, a picture, a video or nothing: with one of those chosen, the next letter would replace it.
+      if (!next || next.isAtom) tr.insert(after, view.state.schema.nodes.paragraph!.create());
+      tr.setSelection(TextSelection.near(tr.doc.resolve(after)));
+    }
+    // At once, and not as the editor's own `focus` does it, a moment later: the next letter typed belongs to the text.
+    view.dispatch(tr);
+    view.focus();
+  };
+  return (
+    <NodeViewWrapper onClick={choose} data-drag-handle="" data-file={String(id)} className={cn("rounded-leaf", chosen && chosenClasses)}>
+      <FileCard
+        kind={known}
+        action={
+          <Button
+            size="sm"
+            onClick={() => {
+              deleteNode();
+              editor.view.focus();
+            }}
+          >
+            Remove the file
+          </Button>
+        }
+      >
+        <div onKeyDown={leave}>
+          <Field label="The name readers see" help={fileAbout(known, size)} error={typed.trim() ? undefined : "Give the file a name. Readers see it next to “Download”."}>
+            <Input
+              autoComplete="off"
+              value={typed}
+              maxLength={maxFileName}
+              onValueChange={(next) => {
+                setTyped(next);
+                updateAttributes({ name: next });
+              }}
+            />
+          </Field>
+        </div>
+      </FileCard>
+    </NodeViewWrapper>
   );
 }
 
@@ -209,10 +303,10 @@ const keys = (hooks: { current: Hooks }) =>
     },
   });
 
-/** Something about the text, under the buttons. */
-function Message({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+/** Something about the text, under the buttons. `alert` when it says that what was asked didn't happen. */
+function Message({ onClose, alert, children }: { onClose: () => void; alert?: boolean; children: ReactNode }) {
   return (
-    <div role="status" className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-ui">
+    <div role={alert ? "alert" : "status"} className="flex items-center gap-2 border-b bg-muted py-1 pr-1 pl-4 text-ui">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
       <button type="button" aria-label="Close the message" onClick={onClose} className={buttonClasses({ variant: "ghost", size: "sm", square: true }) + " pointer-coarse:min-w-11"}>
         <X aria-hidden="true" className="size-4" />
@@ -443,20 +537,25 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
   );
 }
 
-/** Puts a picture or a video where the cursor is, with a paragraph after it to write on in. */
-function insertBlock(editor: Editor, name: "image" | "youtube", attrs: Record<string, unknown>) {
+/**
+ * Puts a picture, a video or a file where the cursor is, with a paragraph after it to write on in. A file that took a
+ * while to arrive goes where it was `asked` for, and the cursor of someone who wrote on meanwhile is left alone.
+ */
+function insertBlock(editor: Editor, name: "image" | "youtube" | "file", attrs: Record<string, unknown>, asked: Selection = editor.state.selection, writeOn = true) {
   const { state } = editor;
-  const { selection, schema } = state;
-  const { $from } = selection;
+  const { schema } = state;
+  const { $from } = asked;
   const node = schema.nodes[name]!.create(attrs);
   // A list item has to begin with a paragraph, so that one stays.
   const firstInItem = $from.depth > 1 && $from.node(-1).type.name === "listItem" && $from.index(-1) === 0;
-  const empty = !(selection instanceof NodeSelection) && $from.parent.type.name === "paragraph" && !$from.parent.content.size && !firstInItem;
-  const from = empty ? $from.before() : selection instanceof NodeSelection ? selection.to : $from.after();
+  // With everything selected, or between two blocks, the cursor is in no line at all.
+  const empty = !(asked instanceof NodeSelection) && $from.depth > 0 && $from.parent.type.name === "paragraph" && !$from.parent.content.size && !firstInItem;
+  const from = empty ? $from.before() : asked instanceof NodeSelection || !$from.depth ? asked.to : $from.after();
   const tr = state.tr.replaceWith(from, empty ? $from.after() : from, node);
   const after = from + node.nodeSize;
   if (tr.doc.nodeAt(after)?.type.name !== "paragraph") tr.insert(after, schema.nodes.paragraph!.create());
-  editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView());
+  if (writeOn) tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView();
+  editor.view.dispatch(tr);
 }
 
 /** Turns the line at the cursor into the picked kind of block. */
@@ -506,6 +605,7 @@ function misleadingWords(doc: Editor["state"]["doc"], safeLink: LessonEditorProp
 }
 
 const onlyFirst = "Only the first picture was taken. Add the others one at a time.";
+const onlyFirstFile = "Only the first file was taken. Add the others one at a time.";
 const pictures = (files?: FileList) => [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
 
 type Asking =
@@ -526,7 +626,7 @@ const textClasses = cn(
 
 const frameClasses = "relative flex w-full min-w-0 flex-col";
 
-function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above, autoFocus }: LessonEditorProps & { content: Json; editable: boolean }) {
+function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, onUploadFile, fileTypes, maxFileName, maxFileBytes, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above, autoFocus }: LessonEditorProps & { content: Json; editable: boolean }) {
   const menuId = `${useId()}-blocks`;
   const hooks = useRef<Hooks>(null as unknown as Hooks);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -538,6 +638,13 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   const [leftOut, setLeftOut] = useState<string>();
   const frame = useRef<HTMLDivElement>(null);
   const last = useRef<string>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
+  /** The file that is on its way to the site. */
+  const [sending, setSending] = useState<{ name: string; sent: number; total: number }>();
+  const stopSending = useRef<AbortController>(null);
+  const [fileProblem, setFileProblem] = useState<string>();
+  /** Called by the editor's own handlers, which are made once: always the newest. */
+  const sendFile = useRef<(file: File) => void>(() => {});
 
   const ask = (next: Asking) => {
     opened.current = { n: opened.current.n + 1, open: true };
@@ -556,7 +663,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   };
 
   const [extensions] = useState(() => [
-    ...lessonExtensions({ imageSrc, safeLink, videoIdFrom, imageView: ReactNodeViewRenderer(ImageView), youtubeView: ReactNodeViewRenderer(VideoView) }),
+    ...lessonExtensions({ imageSrc, safeLink, videoIdFrom, imageView: ReactNodeViewRenderer(ImageView), youtubeView: ReactNodeViewRenderer(VideoView), fileView: ReactNodeViewRenderer(FileView), maxFileBytes }),
     keys(hooks),
     Placeholder.configure({ placeholder }),
   ]);
@@ -597,6 +704,13 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
         // HTML that already says what is a title or a list is taken at its word. A code editor's only has colors.
         const offer = !inCode && !/<(h[1-6]|li|a|b|strong|i|em|code|table|img)\b/i.test(html) && looksLikeMarkdown(text);
         view.dispatch(pasteComes(view.state, offer ? text : undefined));
+        // A file copied in a folder comes with no words at all.
+        const [other, ...more] = [...(event.clipboardData?.files ?? [])];
+        if (!file && other && !html && !text && !inCode) {
+          setLeftOut(more.length ? onlyFirstFile : undefined);
+          sendFile.current(other);
+          return true;
+        }
         // Word sends a picture of the text along with the text. Then the text is what was meant.
         if (!file || new DOMParser().parseFromString(html, "text/html").body.textContent?.trim() || inCode) return false;
         setLeftOut(undefined);
@@ -609,13 +723,14 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
         event.preventDefault();
         const [file, ...others] = pictures(event.dataTransfer?.files);
         if (!view.editable) return true;
-        if (!file) {
-          setLeftOut("Only pictures can be dropped into a lesson.");
-          return true;
-        }
         const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
         if (at) view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(at.pos))));
-        ask({ kind: "image", file, more: others.length > 0 });
+        if (file) ask({ kind: "image", file, more: others.length > 0 });
+        else {
+          // Whether a lesson takes this kind of file is for the upload to say.
+          setLeftOut(files.length > 1 ? onlyFirstFile : undefined);
+          sendFile.current(files[0]!);
+        }
         return true;
       },
     },
@@ -674,8 +789,57 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   const run = (id: LessonItem["id"]) => {
     if (id === "image") ask({ kind: "image" });
     else if (id === "youtube") ask({ kind: "video" });
+    else if (id === "file") filePicker.current?.click();
     else turnInto(editor!, id);
   };
+
+  sendFile.current = async (file) => {
+    if (!editor || !editable) return;
+    if (stopSending.current) return setFileProblem("Another file is still on its way. Wait until it is there, or stop it.");
+    const stop = new AbortController();
+    stopSending.current = stop;
+    // The card goes where it was asked for, also when the text around that place changes while the file is on its way.
+    const before = editor.state;
+    let asked = before.selection;
+    const follow = ({ transaction }: { transaction: Transaction }) => {
+      asked = asked.map(transaction.doc, transaction.mapping);
+    };
+    editor.on("transaction", follow);
+    setFileProblem(undefined);
+    setSending({ name: file.name, sent: 0, total: file.size });
+    let answer: UploadedFile | { problem: string };
+    try {
+      answer = await onUploadFile(file, { signal: stop.signal, onProgress: (sent) => setSending((now) => now && { ...now, sent: Math.min(sent, now.total) }) });
+    } catch {
+      answer = { problem: "The file couldn't be added. Check your connection and try again." };
+    }
+    editor.off("transaction", follow);
+    if (stopSending.current === stop) stopSending.current = null;
+    // The page was left, or the lesson opened anew, while it was on its way.
+    if (editor.isDestroyed) return;
+    setSending(undefined);
+    // Someone who went on writing, here or in another field such as the title, keeps the keyboard and their place.
+    const at = document.activeElement;
+    const inAnotherField = at !== editor.view.dom && Boolean(at?.matches("input, textarea, select, [contenteditable=true]"));
+    const waited = editor.state.doc === before.doc && editor.state.selection.eq(before.selection) && !inAnotherField;
+    if ("problem" in answer) {
+      setFileProblem(answer.problem);
+      if (waited) editor.view.focus();
+      return;
+    }
+    // The card shows the name without its ending: the kind stands next to it anyway.
+    insertBlock(editor, "file", { ...answer, name: file.name.replace(/\.[^.]*$/, "").slice(0, maxFileName) }, asked, waited);
+    if (!waited) return;
+    // The next thing to do is to say what readers should call it. Not before the browser draws again: the card isn't ready for it yet.
+    const { id } = answer;
+    requestAnimationFrame(() => {
+      const name = [...(frame.current?.querySelectorAll<HTMLInputElement>(`[data-file="${id}"] input`) ?? [])].at(-1);
+      name?.focus();
+      name?.select();
+    });
+  };
+  // A file that is still on its way when the editor goes, goes nowhere.
+  useEffect(() => () => stopSending.current?.abort(), []);
 
   const describe = (at: number) => {
     const attrs = editor!.state.doc.nodeAt(at)?.attrs;
@@ -765,9 +929,50 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
           </Message>
         )}
         {leftOut && <Message onClose={() => setLeftOut(undefined)}>{leftOut}</Message>}
+        {sending && (
+          <div className="flex items-center gap-3 border-b bg-muted py-1 pr-1 pl-4 text-ui">
+            {/* Said once. The numbers beside it change many times a second, and aren't read out. */}
+            <p role="status" className="min-w-0 flex-1 wrap-anywhere">
+              Adding {sending.name}
+            </p>
+            <span className="shrink-0 text-meta text-muted-foreground tabular-nums">
+              {fileSize(sending.sent)} of {fileSize(sending.total)}
+            </span>
+            <progress
+              aria-label={`Adding ${sending.name}`}
+              value={sending.sent}
+              max={sending.total || 1}
+              className="hidden h-1.5 w-24 shrink-0 appearance-none overflow-hidden rounded-full bg-border sm:block [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary"
+            />
+            <Button size="sm" onClick={() => stopSending.current?.abort()}>
+              Stop
+            </Button>
+          </div>
+        )}
+        {fileProblem && (
+          <Message alert onClose={() => setFileProblem(undefined)}>
+            {fileProblem}
+          </Message>
+        )}
       </div>
+      {editable && (
+        <input
+          ref={filePicker}
+          type="file"
+          accept={fileTypes}
+          aria-label="File to add"
+          tabIndex={-1}
+          className="hidden"
+          onChange={(event) => {
+            const picked = event.target.files?.[0];
+            // So the same file can be picked again after it was refused or removed.
+            event.target.value = "";
+            if (picked) sendFile.current(picked);
+          }}
+        />
+      )}
       {above && <div className="pt-4">{above}</div>}
-      <Around value={{ imageSrc, describe }}>{editor ? <EditorContent editor={editor} /> : <div aria-busy="true" className="min-h-60" />}</Around>
+      <Around value={{ imageSrc, describe, maxFileName }}>{editor ? <EditorContent editor={editor} /> : <div aria-busy="true" className="min-h-60" />}</Around>
       <p role="status" className="rounded-lg bg-muted px-4 py-2 text-ui [overflow-wrap:anywhere] empty:hidden">
         {misleading === undefined ? "" : `Readers will see “${misleading}” without the link, because it names another site.`}
       </p>
@@ -842,7 +1047,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
 }
 
 export function LessonEditor(props: LessonEditorProps) {
-  const [start] = useState(() => open(props.body, { imageSrc: props.imageSrc, safeLink: props.safeLink, videoIdFrom: props.videoIdFrom }));
+  const [start] = useState(() => open(props.body, { imageSrc: props.imageSrc, safeLink: props.safeLink, videoIdFrom: props.videoIdFrom, maxFileBytes: props.maxFileBytes }));
   const told = useRef(false);
   const { onCantEdit } = props;
   useEffect(() => {

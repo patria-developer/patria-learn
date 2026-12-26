@@ -2,16 +2,10 @@
  * Members' pictures. Every upload is made anew as a WebP, so what the site serves was written by the server, not by
  * whoever sent it. docs/decisions/012-images.md says why, and what was measured.
  */
-import { randomBytes } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
 import sharp from "sharp";
-import { isImageId } from "../lesson-json";
 import { limits } from "../limits";
-import { db } from "./db";
-import { images, members } from "./db/schema";
-import { deleteFiles, removeUnused, shownToReaders } from "./image-cleanup";
 import type { Member } from "./permissions";
-import { storage } from "./storage";
+import { keepUpload, readUpload } from "./uploads";
 
 export { cleanImages } from "./image-cleanup";
 
@@ -25,8 +19,6 @@ export type ImageProblem = "too-big" | "not-a-picture" | "no-space";
 export const mostFrames = 1000;
 /** Seconds one picture may take, so it can't hold up all the others. */
 const longest = 60;
-/** A picture uploaded this recently may be in a text that isn't saved yet, so running out of space doesn't remove it. */
-const keptWhenFull = 24 * 60 * 60 * 1000;
 /** The longest side a WebP can have. Only a very tall picture gets there. */
 const tallest = 16_383;
 
@@ -90,51 +82,10 @@ export async function addImage(member: Member, bytes: Uint8Array): Promise<{ id:
   if (bytes.byteLength > limits.imageBytes) return { problem: "too-big" };
   const made = await oneAtATime(() => remake(bytes));
   if ("problem" in made) return made;
-
   const { data, width, height } = made;
-  const image = { id: randomBytes(16).toString("hex"), width, height };
-  // The file first and the row second, so a row never points at nothing.
-  let saved = false;
-  try {
-    const { ok, status } = await storage("PUT", image.id, new Uint8Array(data));
-    if (!ok) throw new Error(`the image storage answered ${status}`);
-    const { full, removed } = await db().transaction(async (tx) => {
-      // One upload of a member at a time gets past here, so two can't both take the last free space.
-      await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("update");
-      const fits = async () => {
-        const [{ used } = { used: 0 }] = await tx.select({ used: sql`coalesce(sum(${images.bytes}), 0)`.mapWith(Number) }).from(images).where(eq(images.memberId, member.id));
-        return used + data.byteLength <= limits.imageBytesPerMember;
-      };
-      let removed: string[] = [];
-      if (!(await fits())) {
-        const gone = await removeUnused(tx, { memberId: member.id, uploadedBefore: new Date(Date.now() - keptWhenFull) });
-        removed = gone.map((one) => one.id);
-        // The unused ones stay removed, also when this one still doesn't fit.
-        if (!(await fits())) return { full: true, removed };
-      }
-      await tx.insert(images).values({ ...image, memberId: member.id, bytes: data.byteLength });
-      return { full: false, removed };
-    });
-    saved = !full;
-    await deleteFiles(removed);
-    return full ? { problem: "no-space" } : image;
-  } finally {
-    if (!saved) await deleteFiles([image.id]);
-  }
+  const kept = await keepUpload(member, new Uint8Array(data), { width, height });
+  return "problem" in kept ? kept : { id: kept.id, width, height };
 }
 
-/**
- * A picture this person may see, or undefined. Everyone may see it when a published course of the member who uploaded
- * it shows it. Otherwise only that member may.
- */
-export async function readImage(id: string, member: Member | undefined) {
-  if (!isImageId(id)) return undefined;
-  const [image] = await db().select({ memberId: images.memberId, bytes: images.bytes }).from(images).where(eq(images.id, id));
-  if (!image) return undefined;
-  const [shown] = await db()
-    .select({ id: images.id })
-    .from(images)
-    .where(and(eq(images.id, id), shownToReaders(id, image.memberId)));
-  if (!shown && member?.id !== image.memberId) return undefined;
-  return { id, bytes: image.bytes, file: (method: "GET" | "HEAD") => storage(method, id) };
-}
+/** A picture this person may see, or undefined: see `readUpload`. */
+export const readImage = (id: string, member: Member | undefined) => readUpload(id, member, "picture");

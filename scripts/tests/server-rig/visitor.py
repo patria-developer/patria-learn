@@ -1,10 +1,11 @@
-"""A visitor with a browser's manners: signs in with the practice server, and uploads a picture.
-argv: who (rina, dimas, sari) and the side of the picture in pixels (0: none). Prints JSON."""
-import http.cookiejar, json, os, re, ssl, struct, sys, urllib.parse, urllib.request, uuid, zlib
+"""A visitor with a browser's manners: signs in with the practice server, and uploads a picture and a file.
+argv: who (rina, dimas, sari), the side of the picture in pixels (0: none), and the bytes of a PDF for readers to
+download (0 or left out: none). Prints JSON."""
+import http.cookiejar, json, os, re, ssl, struct, sys, urllib.error, urllib.parse, urllib.request, uuid, zlib
 from html import unescape
 
 SITE = "https://learn.patria.test"
-who, side = sys.argv[1], int(sys.argv[2])
+who, side, size = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 0
 context = ssl.create_default_context(cafile="/files/public-ca.pem")
 browser = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
@@ -41,4 +42,12 @@ if side:
     picture = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", side, side, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b"")
     _, answer = get(f"{SITE}/api/images", picture, {"Origin": SITE, "Content-Type": "image/png"})
     result |= {"sent": len(picture), "image": json.loads(answer)["id"]}
+
+if size:
+    start = b"%PDF-1.4\n"
+    try:
+        _, answer = get(f"{SITE}/api/files?name=handbook.pdf", start + b" " * (size - len(start)), {"Origin": SITE, "Content-Type": "application/octet-stream"})
+        result |= {"file": json.loads(answer)}
+    except urllib.error.HTTPError as refused:
+        result |= {"fileRefused": refused.code, "by": "nginx" if b"nginx" in refused.read() else "the app"}
 print(json.dumps(result))

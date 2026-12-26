@@ -1,5 +1,5 @@
 /** The blocks the `/` menu and the toolbar's "Add a block" offer. */
-import { Code, Heading2, Heading3, Image, List, ListOrdered, MessageSquareText, SquarePlay } from "lucide-react";
+import { Code, FileDown, Heading2, Heading3, Image, List, ListOrdered, MessageSquareText, SquarePlay } from "lucide-react";
 
 export const lessonItems = [
   { id: "heading", title: "Heading", hint: "Start a new part", words: "title h2", Icon: Heading2 },
@@ -9,6 +9,7 @@ export const lessonItems = [
   { id: "codeBlock", title: "Code", hint: "Code or commands", words: "snippet pre terminal", Icon: Code },
   { id: "image", title: "Image", hint: "A picture from your device", words: "picture photo", Icon: Image },
   { id: "youtube", title: "YouTube video", hint: "From a pasted link", words: "video yt", Icon: SquarePlay },
+  { id: "file", title: "File", hint: "For readers to download", words: "pdf word docx txt markdown md csv download attachment upload", Icon: FileDown },
   { id: "callout", title: "Callout", hint: "A note that stands out", words: "note tip box", Icon: MessageSquareText },
 ] as const;
 

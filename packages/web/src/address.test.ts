@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { authorFrom, catalogPath, coursePath, idFrom, lessonPath, safeNext, signInPath } from "./address";
+import { authorFrom, catalogPath, coursePath, filePath, idFrom, imagePath, lessonPath, safeNext, signInPath } from "./address";
 
 test.each([
   ["Intro to Git", "/courses/12-intro-to-git"],
@@ -125,4 +125,23 @@ test.each(["k3JdP0qLmZ9xVbN2sT7yWcR4hF8gA1eU", "ana", "a_b-c", "a".repeat(64)])(
 
 test.each([undefined, "", " ", "ana@example.com", "a b", "ana\0", "ana\n", "a/b", "a%00", "'", "é", "a".repeat(65)])("%j names nobody", (value) => {
   expect(authorFrom(value)).toBeUndefined();
+});
+
+const upload = "0123456789abcdef0123456789abcdef";
+
+test("a picture and a file have addresses of their own", () => {
+  expect(imagePath(upload)).toBe(`/images/${upload}`);
+  expect(filePath(upload)).toBe(`/files/${upload}`);
+  expect(filePath(upload, "")).toBe(`/files/${upload}`);
+  expect(filePath(upload, "Lembar kerja")).toBe(`/files/${upload}?name=Lembar%20kerja`);
+  expect(filePath(upload, "a&b=c#d?e/f")).toBe(`/files/${upload}?name=a%26b%3Dc%23d%3Fe%2Ff`);
+});
+
+test.each(["Lembar kerja 1.pdf", "a&name=other", "50% #1?", "c++", "a+b", "'\"\\", "../../etc/passwd", "الواجب الأول", "宿題 🎉", "é", "a\r\nb", " ", "%20", "%00", "x".repeat(120)])("a download named %j reads back the same, and the file's id stays the path", (name) => {
+  const url = new URL(filePath(upload, name), "http://x");
+  expect(url.searchParams.get("name")).toBe(name);
+  expect(url.searchParams.getAll("name")).toHaveLength(1);
+  expect([...url.searchParams.keys()]).toEqual(["name"]);
+  expect([url.pathname, url.hash]).toEqual([`/files/${upload}`, ""]);
+  expect(filePath(upload, name)).toMatch(/^[\x21-\x7e]+$/);
 });

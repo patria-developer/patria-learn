@@ -17,5 +17,8 @@ export const limits = {
   imagePixels: 40_000_000,
   /** Larger pictures are made this wide. */
   imageWidth: 1600,
+  /** A file readers download from a lesson. */
+  fileBytes: 20_000_000,
+  /** A member's pictures and files together. */
   imageBytesPerMember: 100_000_000,
 } as const;

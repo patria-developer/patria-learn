@@ -19,7 +19,7 @@ Members come from many fields: programming, design, English and more. Nothing on
 - A catalog of published courses, to filter by topic and level, sort and search.
 - A course page, and lessons read one after the other.
 - Sign-in with Google, needed only for writing.
-- An editor with a `/` menu: heading, code, image, YouTube video, callout.
+- An editor with a `/` menu: heading, code, image, YouTube video, callout, and a file for readers to download (PDF, Word, text, Markdown, CSV).
 - Chapters and lessons that can be added, renamed, deleted and dragged.
 - Drafts that save by themselves, then publish and unpublish.
 - An admin page: the newest courses, and the topic list.
@@ -39,7 +39,7 @@ We add one of these when two people ask for it.
 3. Drafts save by themselves. Changes to a published course go live only when the author presses "Save changes".
 4. Only an author's name and picture are public. The email address is stored for sign-in and never shown.
 5. The interface is in English. Authors can write in any language.
-6. There are limits, so one member can't fill the server. All numbers are in `packages/web/src/limits.ts`, and the forms and the server both read them: 50 courses per member, 30 chapters and 100 lessons per course, 10 MB per picture and 100 MB of pictures per member.
+6. There are limits, so one member can't fill the server. All numbers are in `packages/web/src/limits.ts`, and the forms and the server both read them: 50 courses per member, 30 chapters and 100 lessons per course, 10 MB per picture, 20 MB per file, and 100 MB of pictures and files per member.
 
 ## One name for each thing
 

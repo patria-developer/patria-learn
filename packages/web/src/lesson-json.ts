@@ -2,6 +2,7 @@
  * What a stored lesson is made of. The page that shows lessons and the server that saves them both read this list.
  * The JSON comes from outside, so anything in it may be missing or of the wrong type.
  */
+import { isFileKind } from "./file-kinds";
 import { limits } from "./limits";
 import { canBeSeen, clean, cleanLine } from "./text";
 
@@ -19,6 +20,7 @@ const blocks: Record<string, readonly string[]> = {
   callout: [],
   image: ["id", "alt", "caption", "width", "height"],
   youtube: ["videoId"],
+  file: ["id", "name", "kind", "bytes"],
   text: [],
   hardBreak: [],
 };
@@ -38,18 +40,18 @@ export function* everything(node: LessonNode) {
   }
 }
 
-/** Whether a reader would see anything: words, a picture, a video, or a block this version doesn't know. */
+/** Whether a reader would see anything: words, a picture, a video, a file, or a block this version doesn't know. */
 export function isVisible(body: unknown) {
   if (!isNode(body) || body.type !== "doc") return false;
   for (const { type, text } of everything(body)) {
-    if (!isKnownBlock(type) || type === "image" || type === "youtube" || (typeof text === "string" && canBeSeen(text))) return true;
+    if (!isKnownBlock(type) || type === "image" || type === "youtube" || type === "file" || (typeof text === "string" && canBeSeen(text))) return true;
   }
   return false;
 }
 
 /** The id of a YouTube video. Only this is stored, never an address. */
 export const isVideoId = (value: unknown): value is string => typeof value === "string" && /^[\w-]{11}$/.test(value);
-/** The id of an uploaded picture: 32 letters and numbers nobody can guess. */
+/** The id of an uploaded picture or file: 32 letters and numbers nobody can guess. */
 export const isImageId = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
 /** An address a link may lead to, or undefined. A name in front of an @ makes `https://bank.com@evil.example` look like a bank. */
@@ -66,6 +68,11 @@ export function safeLink(value: unknown) {
 
 /** A picture's caption as it is stored and shown: one line that is never over the limit. Undefined when it isn't text. */
 export const captionOf = (value: unknown) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, limits.caption)) : undefined);
+
+/** The name readers see on a file's card, as it is stored and shown: one line, never over the limit. Undefined when it isn't text. */
+export const fileNameOf = (value: unknown) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, limits.title)) : undefined);
+/** How large a file's card may say the file is. */
+export const isFileSize = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) <= limits.fileBytes;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 class NotALesson extends Error {}
@@ -87,6 +94,11 @@ function copy(node: unknown, depth: number): Json {
   const out: { [key: string]: Json } = { type: node.type };
   const attrs = keep(node.attrs, blocks[node.type]!);
   if ((node.type === "image" && !isImageId(attrs.id)) || (node.type === "youtube" && !isVideoId(attrs.videoId))) throw new NotALesson();
+  if (node.type === "file") {
+    if (!isImageId(attrs.id) || !isFileKind(attrs.kind) || !isFileSize(attrs.bytes)) throw new NotALesson();
+    // Without a name the card still shows, and the editor asks for one.
+    attrs.name = fileNameOf(attrs.name) ?? "";
+  }
   if (node.type === "image" && Object.hasOwn(attrs, "caption")) {
     const caption = captionOf(attrs.caption);
     if (caption === undefined) delete attrs.caption;
@@ -119,13 +131,16 @@ function copy(node: unknown, depth: number): Json {
 /** A new lesson. An editor needs a paragraph to write in. */
 export const emptyLesson = { type: "doc", content: [{ type: "paragraph" }] };
 
-/** A lesson as it may be stored: only blocks we know, only what they need. Otherwise, why it can't be. */
+/**
+ * A lesson as it may be stored: only blocks we know, only what they need. Otherwise, why it can't be.
+ * `images` are the uploads it shows: its pictures and its files.
+ */
 export function storable(body: unknown): { body: Json; empty: boolean; images: string[] } | "not-a-lesson" | "too-long" {
   try {
     if (!isNode(body) || body.type !== "doc") return "not-a-lesson";
     const kept = copy(body, 0);
     if (Buffer.byteLength(JSON.stringify(kept)) > limits.lessonBytes) return "too-long";
-    const images = [...everything(kept as LessonNode)].flatMap(({ type, attrs }) => (type === "image" && isImageId(attrs?.id) ? [attrs.id] : []));
+    const images = [...everything(kept as LessonNode)].flatMap(({ type, attrs }) => ((type === "image" || type === "file") && isImageId(attrs?.id) ? [attrs.id] : []));
     return { body: kept, empty: !isVisible(kept), images: [...new Set(images)] };
   } catch (error) {
     if (error instanceof NotALesson) return "not-a-lesson";
