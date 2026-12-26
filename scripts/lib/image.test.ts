@@ -42,11 +42,18 @@ test.each([
 test.each([
   ["failed to resolve reference \"ghcr.io/o/r:9.9.9\": ghcr.io/o/r:9.9.9: not found", "no such image"],
   ["manifest unknown", "no such image"],
-  ["error from registry: denied", "has to be public"],
-  ["unauthorized: authentication required", "has to be public"],
+  ["error from registry: denied", "docker login ghcr.io"],
+  ["unauthorized: authentication required", "docker login ghcr.io"],
+  // What ghcr.io answers for a private package, to nobody and to a sign-in that may not read it.
+  ["unexpected status from HEAD request to https://ghcr.io/v2/o/r/manifests/0.1.0: 403 Forbidden", "make the package public"],
   ["Head \"https://127.0.0.1:1/v2/\": dial tcp 127.0.0.1:1: connect: connection refused", "can't be reached"],
   ["dial tcp: lookup nowhere.invalid on 8.8.8.8:53: no such host", "can't be reached"],
   ["no space left on device", "Docker couldn't do it"],
 ])("Docker's %j is said in plain words", (said, why) => {
   expect(whyNotFetched(said)).toContain(why);
+});
+
+test("a refusal names the image store to sign in to, also another one than GitHub's", () => {
+  expect(whyNotFetched("denied", "127.0.0.1:5000/o/r")).toContain("docker login 127.0.0.1:5000)");
+  expect(whyNotFetched("denied", "ghcr.io/o/r")).toContain("docker login ghcr.io)");
 });

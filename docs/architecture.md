@@ -83,7 +83,7 @@ The Release button on GitHub (Actions, Release, Run workflow) runs the same comm
 The image that goes online is the one that was tested when the version was made:
 
 - When the PC has `patria-learn:<version>`, it uses that one.
-- When not, it fetches `ghcr.io/<owner>/<repository>:<version>`, where GitHub keeps the image of a version it made, and gives it that name. The owner and repository come from the address of `origin`, in small letters. The package has to be public: the PC signs in nowhere for it. The setting `PATRIA_IMAGES` names another place, such as `127.0.0.1:5000/owner/repository`.
+- When not, it fetches `ghcr.io/<owner>/<repository>:<version>`, where GitHub keeps the image of a version it made, and gives it that name. The owner and repository come from the address of `origin`, in small letters. A public package is handed out to anyone. A private one only to a Docker that is signed in: `docker login ghcr.io`, with a GitHub name and a token that may read packages (the scope `read:packages`). The setting `PATRIA_IMAGES` names another place, such as `127.0.0.1:5000/owner/repository`.
 - When it can't be fetched, the release stops and changes nothing. `bun run release 0.1.0 --build-here` builds the image on the PC from the version's tag instead: the same source, but not the build that was tested. It is for when GitHub can't be reached, and for a version whose image GitHub doesn't have, such as one made on another PC.
 
 Then:
