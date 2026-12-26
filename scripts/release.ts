@@ -47,7 +47,7 @@ function fetchImage(version: string) {
   const pulled = linux(["docker", "pull", from], { mayFail: true, stdio: ["ignore", "inherit", "pipe"] });
   if (pulled.status !== 0) {
     const said = String(pulled.stderr ?? "").replaceAll("\0", "").trim();
-    stop(`Couldn't fetch ${from}. ${whyNotFetched(said)} Nothing was changed.\nDocker said: ${said.split("\n").at(-1)}\n${instead}`);
+    stop(`Couldn't fetch ${from}. ${whyNotFetched(said, images)} Nothing was changed.\nDocker said: ${said.split("\n").at(-1)}\n${instead}`);
   }
   linux(["docker", "tag", from, `patria-learn:${version}`]);
 }

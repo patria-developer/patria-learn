@@ -90,7 +90,7 @@ bun run server nightly   the first backup, at once and not only at night
 
 The version can also be made on GitHub, in place of `bun run cut patch`: Actions, Release, Run workflow, with "for real" ticked. `bun run release 0.1.0` then finds it by itself.
 
-A release sends the image that was tested when the version was made, and when your PC doesn't have it, it first fetches it from where GitHub keeps it (ghcr.io). If GitHub can't be reached, or doesn't have that version's image, add `--build-here`, as in `bun run release 0.1.0 --build-here`: your PC then builds it from the version's tag.
+A release sends the image that was tested when the version was made, and when your PC doesn't have it, it first fetches it from where GitHub keeps it (ghcr.io). While the package is private, ghcr.io only hands it to a Docker that is signed in. Sign in once, where Docker runs: `docker login ghcr.io`, with your GitHub name and a token that may read packages (the scope `read:packages`). When the package is made public on GitHub, nobody needs to. If GitHub can't be reached, or doesn't have that version's image, add `--build-here`, as in `bun run release 0.1.0 --build-here`: your PC then builds it from the version's tag.
 
 Then open your address, and look at healthchecks.io: **both checks must be green**. **Site** turns green with the setup, **Backup** only with a backup that worked. A check that never got a call never mails you.
 
