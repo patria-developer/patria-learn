@@ -42,7 +42,7 @@ Anyone can find a course and read it.
 - [x] **R5** Phone layout
   - Proof: measured at 390 px with touch: lesson rows, topics, page numbers and the previous and next buttons are 44 px high, and nothing is wider than the screen at 390 or 320 px. Tried in Chromium with a phone's size, not on a real phone.
 - [ ] **R6** First version on the server, at a test address
-  - Next: the owner follows [Going online](going-online.md), steps 1 to 8: a domain, a server, Cloudflare, storage for backups, alerts and GitHub. The scripts are ready: one whole rehearsal passed, 65 results in 14 minutes, among them a server that is gone and comes back from its backup with every row and picture.
+  - Next: the owner follows [Going online](going-online.md), steps 1 to 8: a domain, a server, Cloudflare, storage for backups, alerts and GitHub. The scripts are ready: the whole rehearsal passes on Ubuntu 26.04 and on 24.04, 85 results each, among them a server that is gone and comes back from its backup with every row and picture.
 
 ## M2. Write
 
@@ -87,7 +87,7 @@ It's safe to share, and there's something to read.
 - [ ] **L4** Three real courses by members
   - Next: the owner asks three members to write one, once the site is at its test address (R6).
 - [x] **L5** An alert when the site goes down, and automatic security updates on the server
-  - Proof: `bun run test:server` runs the real scripts on a virtual Ubuntu 24.04. The sign of life arrives while the site works. It stays away with the site down or the disk 93 % full, and comes back by itself after a restart. Security updates are switched on by the setup. Not tried: the mail itself, which healthchecks.io sends once the owner has an account, and updates over weeks.
+  - Proof: `bun run test:server` runs the real scripts on a virtual Ubuntu 26.04 and 24.04. The sign of life arrives while the site works. It stays away with the site down or the disk 93 % full, and comes back by itself after a restart. Security updates are switched on by the setup. Not tried: the mail itself, which healthchecks.io sends once the owner has an account, and updates over weeks.
 - [x] **L6** Privacy page
   - Proof: opened in light, dark and on a phone without accessibility errors. What it promises was compared with the code: which data is kept, for how long, and that `forget-member` deletes a member with their courses and pictures.
 - [x] **L8** A button for light and dark: light at first, and the browser remembers the choice
