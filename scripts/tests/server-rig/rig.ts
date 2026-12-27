@@ -12,6 +12,12 @@ import { root } from "../../lib/stack";
 
 const id = randomBytes(3).toString("hex");
 export const project = `patria-learn-server-test-${id}`;
+/**
+ * The addresses of the world around the server: from the range kept for tests, which Docker never picks by itself.
+ * The server sees them as they are. If its own Docker picked the same ones for the site, its answers would go to
+ * its containers and never leave. On a PC with few Docker networks that is what happened.
+ */
+const addresses = `198.${18 + (parseInt(id.slice(0, 2), 16) % 2)}.${parseInt(id.slice(2, 4), 16)}.0/24`;
 const tools = "patria-learn-server-test-tools";
 const cache = "patria-learn-server-test-cache";
 const files = `${project}-files`;
@@ -138,7 +144,7 @@ export async function build() {
 /** Makes the network, the certificates and everything around the server. */
 export async function world(ubuntu: string) {
   temp = mkdtempSync(join(tmpdir(), `${project}-`));
-  await docker(["network", "create", project]);
+  await docker(["network", "create", "--subnet", addresses, project]);
   network = true;
   await docker(["volume", "create", files]);
   const inTools = ["run", "--rm", "-i", "--name", `${project}-prepare`, "--user", "1000:1000", "--volume", `${cache}:/cache`, "--volume", `${files}:/files`, tools];
