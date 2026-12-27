@@ -219,7 +219,7 @@ export function reachProblem(ok: boolean, out: string, server: string, setUp: bo
   const [first = "", ...rest] = out.trim().split("\n");
   const [processor, system, release] = first.split(" ");
   if (processor !== "x86_64") return `The server has an ${processor} processor. The site is made for Intel and AMD (x86_64).`;
-  if (system !== "ubuntu" || release !== "24.04") return `The server runs ${system} ${release}. This is made for Ubuntu 24.04.`;
+  if (system !== "ubuntu" || !["24.04", "26.04"].includes(release ?? "")) return `The server runs ${system} ${release}. This is made for Ubuntu 24.04 and 26.04.`;
   if (setUp && !(rest.includes("docker") && rest.includes("setup"))) return "The server isn't set up yet. Run first: bun run server setup.";
 }
 

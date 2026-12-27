@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes a fresh Ubuntu 24.04 server ready for Patria Learn. Run it as root:
+# Makes a fresh Ubuntu 24.04 or 26.04 server ready for Patria Learn. Run it as root:
 #
 #   bash server/setup-server.sh   or from the PC: bun run server setup
 #
@@ -58,7 +58,7 @@ install() {
 ((EUID == 0)) || stop "Run this as root."
 # shellcheck disable=SC1091
 . /etc/os-release
-[[ ${ID:-} == ubuntu && ${VERSION_ID:-} == 24.04 ]] || stop "This is made for Ubuntu 24.04 LTS, and this server runs ${PRETTY_NAME:-something else}. Nothing was changed."
+[[ ${ID:-} == ubuntu && ${VERSION_ID:-} =~ ^(24|26)\.04$ ]] || stop "This is made for Ubuntu 24.04 and 26.04 LTS, and this server runs ${PRETTY_NAME:-something else}. Nothing was changed."
 [[ $(uname -m) == x86_64 ]] || stop "This server has an $(uname -m) processor. The site is made for Intel and AMD (x86_64): order such a server. Nothing was changed."
 
 step "1. Wait for the server's own first setup, and finish what a cut-off run left"
@@ -136,7 +136,8 @@ by_password() {
   local ip port
   read -r ip port _ <<<"$SSH_CONNECTION"
   local accepted
-  accepted=$(journalctl --quiet --no-pager _COMM=sshd 2>/dev/null | grep -E "Accepted (password|keyboard-interactive[^ ]*) for " || true)
+  # Ubuntu 26.04 writes these lines as sshd-session, 24.04 as sshd. Two names here mean either.
+  accepted=$(journalctl --quiet --no-pager _COMM=sshd _COMM=sshd-session 2>/dev/null | grep -E "Accepted (password|keyboard-interactive[^ ]*) for " || true)
   [[ $accepted == *"from $ip port $port "* ]]
 }
 # A key made for this one try signs in to the server from the server itself, then it is removed again.

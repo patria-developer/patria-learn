@@ -18,6 +18,9 @@ const files = `${project}-files`;
 const assets = import.meta.dirname;
 const inLinux = process.platform === "win32" ? ["wsl", "-e"] : [];
 
+/** The versions of Ubuntu that `deploy/server/setup-server.sh` takes, with their code names. */
+export const ubuntus: Record<string, string> = { "24.04": "noble", "26.04": "resolute" };
+
 export const site = "learn.patria.test";
 export const logFile = join(root, "test-results/server", `${id}.log`);
 mkdirSync(dirname(logFile), { recursive: true });
@@ -133,14 +136,14 @@ export async function build() {
 }
 
 /** Makes the network, the certificates and everything around the server. */
-export async function world() {
+export async function world(ubuntu: string) {
   temp = mkdtempSync(join(tmpdir(), `${project}-`));
   await docker(["network", "create", project]);
   network = true;
   await docker(["volume", "create", files]);
   const inTools = ["run", "--rm", "-i", "--name", `${project}-prepare`, "--user", "1000:1000", "--volume", `${cache}:/cache`, "--volume", `${files}:/files`, tools];
   containers.push(`${project}-prepare`);
-  await docker([...inTools, "bash", "-s"], { input: readFileSync(join(assets, "prepare.sh")) });
+  await docker([...inTools, "bash", "-s", "--", ubuntu, ubuntus[ubuntu]!], { input: readFileSync(join(assets, "prepare.sh")) });
   const practice = readFileSync(join(root, "deploy/practice/sign-in.mjs"), "utf8");
   const overHttps = practice.replace("const issuer = `http://${host}`;", "const issuer = `https://${host}`;");
   if (overHttps === practice) throw new Error("deploy/practice/sign-in.mjs changed: the rehearsal can't put it behind https any more.");
@@ -185,12 +188,12 @@ export const owner = () => ({ PATRIA_SSH_CONFIG: join(temp, "ssh_config"), CURL_
 const slashes = (path: string) => path.replaceAll("\\", "/");
 
 /** Boots a fresh server, and tells the owner's SSH where it is. */
-export async function boot(machine: string) {
+export async function boot(machine: string, ubuntu: string) {
   await container(
     machine,
     ["--network-alias", "machine", "--device", "/dev/kvm", "--group-add", await kvmGroup(), "--user", "1000:1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "2600m", "--cpus", "2", "--volume", `${cache}:/cache:ro`, "--publish", "127.0.0.1::22"],
     tools,
-    ["bash", "/files/boot.sh", machine],
+    ["bash", "/files/boot.sh", machine, ubuntu],
   );
   await inside(machine, "cp /files/id /work/key && chmod 600 /work/key");
   await until(`${machine} to start`, 180, async () => (await guest(machine, "cloud-init status --wait >/dev/null; true", { timeout: 60_000 })).code === 0);

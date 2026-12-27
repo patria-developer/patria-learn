@@ -4,12 +4,13 @@
  * Around the server: a storage outside it, a pretend alert service and a pretend Cloudflare with test certificates.
  * All of it has throwaway names and is removed afterwards, also after a failure or Ctrl+C.
  *
- *   bun run test:server               the whole rehearsal
+ *   bun run test:server               the whole rehearsal, on Ubuntu 26.04
+ *   bun run test:server --ubuntu 24.04   the same on the older one. Both can run at the same time
  *   bun run test:server --keep        leave everything running, to look around
  *   bun run test:server --plant all   plant one mistake per step: every step has to fail
  *
  * Needs Docker with /dev/kvm (on Windows: WSL with nested virtualization). The first run downloads Ubuntu's image,
- * about 600 MB. Backup and restore cases that need no server are in `bun run test:backup`.
+ * 600 to 850 MB. Backup and restore cases that need no server are in `bun run test:backup`.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,10 +20,15 @@ import { root } from "../lib/stack";
 
 const args = process.argv.slice(2);
 const keep = args.includes("--keep");
+const ubuntu = args.includes("--ubuntu") ? (args[args.indexOf("--ubuntu") + 1] ?? "") : "26.04";
+if (!rig.ubuntus[ubuntu]) throw new Error(`There is no rehearsal on Ubuntu "${ubuntu}". There are: ${Object.keys(rig.ubuntus).join(", ")}`);
+/** The three versions it makes. Their images are on this PC, so each Ubuntu has numbers of its own. */
+const [v1, v2, v3] = [1, 2, 3].map((each) => `${70 + Object.keys(rig.ubuntus).indexOf(ubuntu)}.${each}.0`) as [string, string, string];
 
 /** One mistake per step, made in the copy. Each has to turn its step red, or the step proves nothing. */
 const plants: Record<string, [file: string, from: string, to: string]> = {
   setup: ["deploy/server/setup-server.sh", "PasswordAuthentication no\n", "PasswordAuthentication yes\n"],
+  lockout: ["deploy/server/setup-server.sh", "elif by_password; then", "elif false; then"],
   ports: ["deploy/server/setup-server.sh", "  ufw --force enable >/dev/null\n", "  true\n"],
   release: ["deploy/server/release.sh", 'if [[ $current != "$wanted" ]]; then save previous "$current"; fi', "true"],
   visit: ["deploy/server/nginx.server.conf", "ssl_verify_client on;", "ssl_verify_client optional;"],
@@ -79,8 +85,9 @@ const second = on("machine2");
 const visitorAddress = "203.0.113.77";
 const searched = "zoekopdracht-zq7";
 
-const password = (user: string) =>
-  inside("world", `sshpass -p rehearsal-password ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 ${user}@machine true`, { mayFail: true });
+/** Signs in with a password and runs `command`. */
+const password = (user: string, command = "true") =>
+  inside("world", `sshpass -p rehearsal-password ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 ${user}@machine '${command}'`, { mayFail: true });
 
 /** Everything about the server that a setup run may change. */
 const serverState = `
@@ -154,9 +161,9 @@ async function droppedAt(machine: typeof first, marker: string, script: string, 
   let cut: Promise<{ out: string }> | undefined;
   const result = await command((all) => {
     if (!all.includes(marker)) return;
-    // Up from the script to the sshd of its one connection.
+    // Up from the script to the sshd of its one connection. Since OpenSSH 9.8 that one is called sshd-session.
     cut ??= machine(`pid=$(pgrep -f '${script}' | head -n 1)
-      while [ "\${pid:-1}" -gt 1 ] && [ "$(cat /proc/$pid/comm)" != sshd ]; do pid=$(ps -o ppid= -p $pid | tr -d ' '); done
+      while [ "\${pid:-1}" -gt 1 ] && [[ "$(cat /proc/$pid/comm)" != sshd* ]]; do pid=$(ps -o ppid= -p $pid | tr -d ' '); done
       [ "\${pid:-1}" -gt 1 ] && kill -9 $pid && echo dropped`);
   });
   return { result, did: !!(await cut)?.out.includes("dropped") };
@@ -190,7 +197,7 @@ async function noAddresses(machine: typeof first) {
 }
 
 let timeA = "";
-/** The registry that stands in for GitHub's, and the ID of the tested 71.3.0 image that it holds. */
+/** The registry that stands in for GitHub's, and the ID of the tested image of the third version, which it holds. */
 let kept: Awaited<ReturnType<typeof rig.registry>>;
 let tested = "";
 let snapshot: Awaited<ReturnType<typeof everything>>;
@@ -198,7 +205,7 @@ let snapshot: Awaited<ReturnType<typeof everything>>;
 async function rehearse() {
   await rig.roomOnDisk();
   await rig.build();
-  await rig.world();
+  await rig.world(ubuntu);
   say(`The world around the server is up (${clock(started)}).`);
   folder = await rig.copy((made) => {
     for (const name of mistakes) {
@@ -236,7 +243,7 @@ async function rehearse() {
   }
   writeFileSync(online, text);
   say(`The owner's copy is ready (${clock(started)}).`);
-  await rig.boot("machine");
+  await rig.boot("machine", ubuntu);
   say(`Ready to start (${clock(started)}).`);
 
   await step("setup", "1. Setup: cut off halfway, run again, and once more", async () => {
@@ -270,64 +277,78 @@ async function rehearse() {
     expect("the setup sent the first sign of the site, and none for the backup", (await pings("site")) > 0 && (await pings("backup")) === 0, again.out);
   });
 
+  await step("lockout", "2. The setup, run by someone who signed in with a password", async () => {
+    await first("rm /etc/ssh/sshd_config.d/00-patria.conf && systemctl reload ssh");
+    const run = await password("root", "cd /opt/patria-learn && bash server/setup-server.sh");
+    expect("it leaves passwords on, and says why", run.code === 0 && run.out.includes("Password sign-ins stay ON: you are signed in with a password right now."), run.out);
+    const again = await password("root");
+    expect("so they can still sign in", again.code === 0, again.out);
+    const byKey = await pc(["bun", "run", "server", "setup"]);
+    expect("run with the key, it turns them off", byKey.code === 0 && byKey.out.includes("Changed: signing in to the server only works with a key now"), byKey.out);
+    const refused = await password("root");
+    expect("and a password is refused again", refused.code !== 0 && refused.out.includes("Permission denied"), refused.out);
+  });
+
   await prepareImages("machine");
 
-  await step("release", "2. Versions, and their releases over SSH: the first, a second, one that drops in the middle, and back", async () => {
-    let result = await release("71.1.0");
-    expect("a version that isn't made yet is refused", result.code !== 0 && result.out.includes("Version 71.1.0 isn't made yet"), result.out);
-    await cut("71.1.0");
+  await step("release", "3. Versions, and their releases over SSH: the first, a second, one that drops in the middle, and back", async () => {
+    let result = await release(v1);
+    expect("a version that isn't made yet is refused", result.code !== 0 && result.out.includes(`Version ${v1} isn't made yet`), result.out);
+    // Right after a version docs/next-release/ is empty, and a version needs a note.
+    await note("first");
+    await cut(v1);
     expect("making a version puts nothing online", (await version()).startsWith("nothing"), await version());
-    result = await release("71.1.0");
-    expect("the first release works, up to the look from outside", result.code === 0 && result.out.includes("Released 71.1.0"), result.out);
-    expect("visitors get 71.1.0 through Cloudflare", (await version()) === "71.1.0", await version());
+    result = await release(v1);
+    expect("the first release works, up to the look from outside", result.code === 0 && result.out.includes(`Released ${v1}`), result.out);
+    expect(`visitors get ${v1} through Cloudflare`, (await version()) === v1, await version());
 
     await note("second");
-    await cut("71.2.0");
-    expect("visitors still get 71.1.0 after the second version is made", (await version()) === "71.1.0", await version());
+    await cut(v2);
+    expect(`visitors still get ${v1} after the second version is made`, (await version()) === v1, await version());
     // By the word, not the number: the newest version is the one just made.
     result = await release("latest");
     const keys = await first("docker exec patria-learn-app-1 sh -c 'echo \"[$BACKUP_S3_ACCESS_KEY_ID$BACKUP_S3_SECRET_ACCESS_KEY]\"'");
     expect("the site's container doesn't hold the keys of the storage for backups", keys.out.trim() === "[]", keys.out);
-    expect("a second release works", result.code === 0 && (await version()) === "71.2.0", result.out);
+    expect("a second release works", result.code === 0 && (await version()) === v2, result.out);
 
     await note("third");
-    await cut("71.3.0");
-    const { result: dropped, did } = await droppedAt(first, "2. Back up", "^bash server/release.sh 71.3.0", (watch) => release("71.3.0", { watch }));
-    expect("the connection drops in the middle of the third", did && dropped.code !== 0 && !dropped.out.includes("Released 71.3.0"), dropped.out);
+    await cut(v3);
+    const { result: dropped, did } = await droppedAt(first, "2. Back up", `^bash server/release.sh ${v3}`, (watch) => release(v3, { watch }));
+    expect("the connection drops in the middle of the third", did && dropped.code !== 0 && !dropped.out.includes(`Released ${v3}`), dropped.out);
     await until("the server to finish on its own", 180, async () => (await first("flock --nonblock state/patria-learn/lock true && echo free")).out.includes("free"));
-    result = await release("71.3.0");
-    expect("run again, it finishes", result.code === 0 && result.out.includes("Released 71.3.0") && (await version()) === "71.3.0", result.out);
+    result = await release(v3);
+    expect("run again, it finishes", result.code === 0 && result.out.includes(`Released ${v3}`) && (await version()) === v3, result.out);
 
     result = await pc(["bun", "run", "release", "back", "--yes"]);
-    expect("going back brings 71.2.0", result.code === 0 && (await version()) === "71.2.0", `${await version()}\n${result.out}`);
+    expect(`going back brings ${v2}`, result.code === 0 && (await version()) === v2, `${await version()}\n${result.out}`);
 
-    // From here the PC doesn't have the image of 71.3.0: GitHub keeps it, as when GitHub made the version.
+    // From here the PC doesn't have the image of the third version: GitHub keeps it, as when GitHub made the version.
     kept = await rig.registry();
-    await kept.keep("71.3.0");
-    tested = await imageId("patria-learn:71.3.0");
-    const forget = () => docker(["rmi", "patria-learn:71.3.0", `${kept.at}:71.3.0`], { mayFail: true });
+    await kept.keep(v3);
+    tested = await imageId(`patria-learn:${v3}`);
+    const forget = () => docker(["rmi", `patria-learn:${v3}`, `${kept.at}:${v3}`], { mayFail: true });
     await forget();
 
     const before = (await first(whatRuns, { quiet: true })).out;
-    result = await release("71.3.0", fetchingFrom(nowhere));
-    expect("when the image can't be fetched, the release stops, says why and names --build-here", result.code !== 0 && result.out.includes(`Couldn't fetch ${nowhere}:71.3.0. That address can't be reached. Nothing was changed.`) && result.out.includes("bun run release 71.3.0 --build-here"), result.out);
+    result = await release(v3, fetchingFrom(nowhere));
+    expect("when the image can't be fetched, the release stops, says why and names --build-here", result.code !== 0 && result.out.includes(`Couldn't fetch ${nowhere}:${v3}. That address can't be reached. Nothing was changed.`) && result.out.includes(`bun run release ${v3} --build-here`), result.out);
     const after = (await first(whatRuns, { quiet: true })).out;
-    expect("and nothing changed on the server, nor on the PC", before === after && (await version()) === "71.2.0" && !(await imageId("patria-learn:71.3.0")).startsWith("sha256:"), `${await version()}\n${after.split("\n").filter((line) => !before.includes(line)).join("\n")}`);
+    expect("and nothing changed on the server, nor on the PC", before === after && (await version()) === v2 && !(await imageId(`patria-learn:${v3}`)).startsWith("sha256:"), `${await version()}\n${after.split("\n").filter((line) => !before.includes(line)).join("\n")}`);
 
-    result = await release("71.3.0", fetchingFrom(kept.at));
-    expect("the image is fetched and 71.3.0 is released", result.code === 0 && result.out.includes(`Fetching it from ${kept.at}:71.3.0`) && !result.out.includes("Building it") && result.out.includes("Released 71.3.0"), result.out);
-    expect("visitors get the fetched 71.3.0, the very image that was tested", (await version()) === "71.3.0" && (await imageId("patria-learn:71.3.0")) === tested && (await first("docker image inspect --format '{{.Id}}' patria-learn:71.3.0")).out.includes(tested), `${await version()}\n${tested}`);
+    result = await release(v3, fetchingFrom(kept.at));
+    expect(`the image is fetched and ${v3} is released`, result.code === 0 && result.out.includes(`Fetching it from ${kept.at}:${v3}`) && !result.out.includes("Building it") && result.out.includes(`Released ${v3}`), result.out);
+    expect(`visitors get the fetched ${v3}, the very image that was tested`, (await version()) === v3 && (await imageId(`patria-learn:${v3}`)) === tested && (await first(`docker image inspect --format '{{.Id}}' patria-learn:${v3}`)).out.includes(tested), `${await version()}\n${tested}`);
 
     // The other way: built here from the tag, without asking the registry.
     await pc(["bun", "run", "release", "back", "--yes"]);
     await forget();
-    result = await release("71.3.0", fetchingFrom(nowhere), "--build-here");
-    expect("with --build-here it is built from the tag and released, without fetching", result.code === 0 && result.out.includes("Building it from the tag") && !result.out.includes("Fetching") && result.out.includes("Released 71.3.0") && (await version()) === "71.3.0", result.out);
+    result = await release(v3, fetchingFrom(nowhere), "--build-here");
+    expect("with --build-here it is built from the tag and released, without fetching", result.code === 0 && result.out.includes("Building it from the tag") && !result.out.includes("Fetching") && result.out.includes(`Released ${v3}`) && (await version()) === v3, result.out);
   });
 
-  await step("ports", "3. A port scan from outside", () => scan("machine"));
+  await step("ports", "4. A port scan from outside", () => scan("machine"));
 
-  await step("visit", "4. Visits through Cloudflare, and around it", async () => {
+  await step("visit", "5. Visits through Cloudflare, and around it", async () => {
     const home = await curl(`https://${site}/`);
     expect("the catalog arrives through Cloudflare", home.out.includes('data-page="catalog"'), home.out);
     const signedIn = await visitor("rina", 1500, 20_000_000);
@@ -359,7 +380,7 @@ async function rehearse() {
   // The later steps go by what is online here, so a mistake in the releases doesn't turn them red too.
   let live = "";
 
-  await step("alive", "5. The sign of life", async () => {
+  await step("alive", "6. The sign of life", async () => {
     live = await version();
     const alive = () => first("systemctl start patria-alive.service && echo sent; journalctl --no-pager -o cat -u patria-alive -n 4", { timeout: 120_000 });
     const sends = async (what: string, should: boolean, because = "") => {
@@ -383,7 +404,7 @@ async function rehearse() {
     expect("an address the service doesn't know is said out loud", wrong.out.includes("DOESN'T KNOW"), wrong.out);
   });
 
-  await step("restart", "6. A restart of the server", async () => {
+  await step("restart", "7. A restart of the server", async () => {
     const boot = () => first("cat /proc/sys/kernel/random/boot_id", { timeout: 15_000 });
     const before = (await boot()).out.trim();
     await first("systemctl reboot", { timeout: 30_000 });
@@ -410,7 +431,7 @@ async function rehearse() {
     await scan("machine");
   });
 
-  await step("restore", "7. A night, and then everything on a second, empty server", async () => {
+  await step("restore", "8. A night, and then everything on a second, empty server", async () => {
     // Courses with every kind of awkward title, and one that shows the two pictures and the file.
     const sql = (text: string) => guest("machine", `${psql} --single-transaction <<'SQL'\n${text}\nSQL`, { mayFail: true });
     const made = await sql(readFileSync(join(root, "packages/web/sample-data.sql"), "utf8"));
@@ -438,23 +459,23 @@ async function rehearse() {
     await noAddresses(first);
     await rig.destroy("machine");
     say(`  The first server is gone (${clock(started)}).`);
-    await rig.boot("machine2");
+    await rig.boot("machine2", ubuntu);
     const setup = await pc(["bun", "run", "server", "setup"]);
     expect("a new, empty server is set up from the owner's files", setup.code === 0 && setup.out.includes("Ready."), setup.out);
     await prepareImages("machine2");
     // The newest version again: the way to put a site on a new server, without a new version. This PC lost its
     // image too, so it is fetched again.
-    await docker(["rmi", "patria-learn:71.3.0"]);
+    await docker(["rmi", `patria-learn:${v3}`]);
     // The owner's copy has a folder as its "origin", so without PATRIA_IMAGES there is no place to fetch from.
-    const nowhereToFetch = await release("71.3.0");
+    const nowhereToFetch = await release(v3);
     expect("without an origin on GitHub, the release says so and names --build-here", nowhereToFetch.code !== 0 && nowhereToFetch.out.includes('no "origin" on GitHub') && nowhereToFetch.out.includes("--build-here"), nowhereToFetch.out);
-    const released = await release("71.3.0", fetchingFrom(kept.at));
-    expect("releasing the last version again fetches its image", released.out.includes(`Fetching it from ${kept.at}:71.3.0`), released.out);
-    expect("and puts an empty site on the new server", released.code === 0 && released.out.includes("Released 71.3.0"), released.out);
+    const released = await release(v3, fetchingFrom(kept.at));
+    expect("releasing the last version again fetches its image", released.out.includes(`Fetching it from ${kept.at}:${v3}`), released.out);
+    expect("and puts an empty site on the new server", released.code === 0 && released.out.includes(`Released ${v3}`), released.out);
     const restored = await pc(["bun", "run", "server", "restore", timeA], { timeout: 600_000 });
     expect("restore brings back the night before the deletion", restored.code === 0 && restored.out.includes("Restored dumps/"), restored.out);
-    expect("the site answers through Cloudflare again", (await version()) === "71.3.0", await version());
-    expect("with the tested image, which the empty server got from the PC", (await second("docker image inspect --format '{{.Id}}' patria-learn:71.3.0")).out.includes(tested), tested);
+    expect("the site answers through Cloudflare again", (await version()) === v3, await version());
+    expect("with the tested image, which the empty server got from the PC", (await second(`docker image inspect --format '{{.Id}}' patria-learn:${v3}`)).out.includes(tested), tested);
     const now = await everything(second);
     const lost = snapshot.rows.filter((row) => !now.rows.includes(row));
     const extra = now.rows.filter((row) => !snapshot.rows.includes(row));
@@ -471,12 +492,12 @@ async function rehearse() {
     );
     expect("restore latest --replace loses its connection in the middle", did && over.code !== 0 && !over.out.includes("Restored dumps/"), over.out);
     await until("the server to finish the restore on its own", 300, async () => (await restores()) === restoredBefore + 1);
-    expect("it finished without the connection, and the site is up", (await version()) === "71.3.0", `${await version()}\n${(await second("tail -n 30 restore.log")).out}`);
+    expect("it finished without the connection, and the site is up", (await version()) === v3, `${await version()}\n${(await second("tail -n 30 restore.log")).out}`);
     const newest = await everything(second);
     expect(`it holds the newest backup: ${after.rows.length} rows and ${after.pictures.length} pictures and files`, newest.rows.join("\n") === after.rows.join("\n") && newest.pictures.join() === after.pictures.join(), `missing:\n${after.rows.filter((row) => !newest.rows.includes(row)).slice(0, 3).join("\n")}\nextra:\n${newest.rows.filter((row) => !after.rows.includes(row)).slice(0, 3).join("\n")}\n${newest.pictures.join()}`);
   });
 
-  await step("logs", "8. No visitor address in any log", async () => {
+  await step("logs", "9. No visitor address in any log", async () => {
     await curl(`-o /dev/null "https://${site}/?q=${searched}"`);
     await noAddresses(second);
   });
@@ -506,18 +527,20 @@ setInterval(() => {
   });
 }, 20_000);
 
-say(`Rehearsal ${rig.project}. Everything it prints is in ${logFile}`);
+say(`Rehearsal ${rig.project}, on Ubuntu ${ubuntu}. Everything it prints is in ${logFile}`);
 try {
   await rehearse();
 } catch (error) {
   current = "start";
   expect("the rehearsal runs", false, error instanceof Error ? error.message : String(error));
 }
+// Stopped halfway, by Ctrl+C or a full drive: `end` is removing everything, and nothing was proven.
+if (stopping) await new Promise(() => {});
 if (mistakes.length) {
   const missed = mistakes.filter((name) => !failed.has(name));
   say(missed.length ? `\nThese planted mistakes did NOT turn their step red: ${missed.join(", ")}` : `\nEvery planted mistake turned its step red: ${mistakes.join(", ")}.`);
   say(`Failed checks per step: ${[...failed].map(([name, count]) => `${name} ${count}`).join(", ") || "none"}`);
   await end(missed.length ? 1 : 0);
 }
-say(failed.size ? `\n${[...failed.values()].reduce((a, b) => a + b, 0)} checks failed, in: ${[...failed.keys()].join(", ")}. ${clock(started)}.` : `\nThe whole rehearsal passed. ${clock(started)}.`);
+say(failed.size ? `\n${[...failed.values()].reduce((a, b) => a + b, 0)} checks failed, in: ${[...failed.keys()].join(", ")}. ${clock(started)}.` : `\nThe whole rehearsal passed on Ubuntu ${ubuntu}. ${clock(started)}.`);
 await end(failed.size ? 1 : 0);

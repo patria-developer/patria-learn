@@ -1,8 +1,9 @@
 # Run once per rehearsal, in the tools container: Ubuntu's image (kept between runs), certificates and an SSH key.
+# $1: Ubuntu's version, $2: its code name.
 set -euo pipefail
 cd /cache
-base=https://cloud-images.ubuntu.com/releases/noble/release
-name=ubuntu-24.04-server-cloudimg-amd64.img
+base=https://cloud-images.ubuntu.com/releases/$2/release
+name=ubuntu-$1-server-cloudimg-amd64.img
 if [[ -f $name ]] && sha256sum --check --quiet --status $name.sha256; then
   echo "Ubuntu's image is here already, and matches the checksum it came with."
 else

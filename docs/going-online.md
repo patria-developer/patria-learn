@@ -32,7 +32,7 @@ Press Enter at every question. The one line that the second command shows is wha
 
 ### 3. A server
 
-1. Order a VPS (a rented computer): **Ubuntu 24.04 LTS**, 2 GB memory, 40 GB disk, an **Intel or AMD** processor (not ARM), with an **IPv4** address.
+1. Order a VPS (a rented computer): **Ubuntu 26.04 LTS** (24.04 works too), 2 GB memory, 40 GB disk, an **Intel or AMD** processor (not ARM), with an **IPv4** address.
 2. Paste the line of step 2 where it asks for an SSH key. **It has to let `root` sign in with that key.** Most companies do. Some (such as Amazon, Google and Oracle) only let a user such as `ubuntu` in: take another. The setup then stops and says `root may not sign in`, or `Couldn't sign in`.
 3. In `deploy/online.env`: `SERVER=root@` and the server's address.
 4. Keep your sign-in at the hosting company. Its "console" page is the way in when SSH doesn't work.

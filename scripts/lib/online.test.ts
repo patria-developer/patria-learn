@@ -139,8 +139,7 @@ test("the setup stops on anything wrong, the other commands only when the server
 });
 
 describe("the first look at a server", () => {
-  const ready = "x86_64 ubuntu 24.04\ndocker\nsetup\n";
-  test("a ready one is fine", () => expect(reachProblem(true, ready, "root@host", true)).toBeUndefined());
+  test.each(["24.04", "26.04"])("a ready one with Ubuntu %s is fine", (release) => expect(reachProblem(true, `x86_64 ubuntu ${release}\ndocker\nsetup\n`, "root@host", true)).toBeUndefined());
   test("one that only lets another user in says what to order", () => {
     const said = 'Please login as the user "ubuntu" rather than the user "root".\n';
     for (const ok of [true, false]) expect(reachProblem(ok, said, "root@host", false)).toContain("root may not sign in");
@@ -149,6 +148,8 @@ describe("the first look at a server", () => {
   test.each([
     ["aarch64 ubuntu 24.04", "aarch64"],
     ["x86_64 debian 12", "debian 12"],
+    ["x86_64 ubuntu 22.04", "ubuntu 22.04"],
+    ["x86_64 ubuntu 25.10", "ubuntu 25.10"],
     ["x86_64 ubuntu 24.04", "server setup"],
   ])("%s is refused", (out, why) => expect(reachProblem(true, out, "root@host", true)).toContain(why));
 });

@@ -1,4 +1,4 @@
-# The pretend server: Ubuntu's image in a small virtual machine. $1: its host name.
+# The pretend server: Ubuntu's image in a small virtual machine. $1: its host name, $2: Ubuntu's version.
 set -euo pipefail
 cd /work
 cat >user-data <<USER
@@ -41,7 +41,7 @@ ethernets:
 NET
 genisoimage -quiet -output seed.iso -volid cidata -joliet -rock user-data meta-data network-config
 # Writes go to a new file over the downloaded image, so every run starts fresh.
-qemu-img create -q -f qcow2 -b /cache/ubuntu-24.04-server-cloudimg-amd64.img -F qcow2 disk.qcow2 40G
+qemu-img create -q -f qcow2 -b "/cache/ubuntu-$2-server-cloudimg-amd64.img" -F qcow2 disk.qcow2 40G
 exec qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 -display none -serial file:console.log \
   -drive file=disk.qcow2,if=virtio,discard=unmap -drive file=seed.iso,if=virtio,format=raw,readonly=on \
   -netdev user,id=world,hostfwd=tcp::22-:22,hostfwd=tcp::80-:80,hostfwd=tcp::443-:443 -device virtio-net-pci,netdev=world,mac=52:54:00:12:34:01 \
