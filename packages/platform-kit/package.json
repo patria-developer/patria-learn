@@ -18,6 +18,7 @@
     "#lib/link": "./src/lib/link.tsx",
     "#lib/link-pending": "./src/lib/link-pending.tsx",
     "#lib/scroll-to-current": "./src/lib/scroll-to-current.tsx",
+    "#lib/state-mark": "./src/lib/state-mark.tsx",
     "#lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {

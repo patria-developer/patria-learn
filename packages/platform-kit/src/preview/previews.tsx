@@ -69,6 +69,10 @@ import { StartReading } from "#parts/start-reading";
 import { CourseEnd, LessonNav } from "#parts/lesson-nav";
 import { Logo } from "#parts/logo";
 import { Menu } from "#parts/menu";
+import { MentorCard } from "#parts/mentor-card";
+import { MentorGrid } from "#parts/mentor-grid";
+import { MentorHeader } from "#parts/mentor-header";
+import { MentorState } from "#parts/mentor-state";
 import { ModeScope } from "#parts/mode-scope";
 import { ModeSwitch } from "#parts/mode-switch";
 import { Page } from "#parts/page";
@@ -80,6 +84,7 @@ import { Row } from "#parts/row";
 import { SearchBox } from "#parts/search-box";
 import { Section } from "#parts/section";
 import { Select } from "#parts/select";
+import { SessionState } from "#parts/session-state";
 import { SidebarLayout } from "#parts/sidebar-layout";
 import { SignInDoor } from "#parts/sign-in-door";
 import { SignInPanel } from "#parts/sign-in-panel";
@@ -184,6 +189,15 @@ const intro = {
   level: "Beginner" as const,
   author: { name: "Dimas Saputra" },
   lessonCount: 4,
+};
+
+const mentor = {
+  name: "Rina Putri",
+  href: HERE,
+  headline: "Backends that stay simple, and the code review that keeps them so.",
+  topics: ["Backend", "English for work"],
+  open: true,
+  courseCount: 4,
 };
 
 function ToastButtons() {
@@ -844,6 +858,59 @@ export const previews: Record<string, ComponentType> = {
       <CourseCard {...intro} author={{ name: "Dimas Saputra", href: HERE }} seed={1} match={{ number: 2, title: "Your first commit", href: HERE, words: ["commit"] }} />
       <CourseCard title="A course with a picture of its own" href={HERE} level="Beginner" lessonCount={3} picture={{ src: PICTURE, across: 50, down: 30, zoom: 1.4 }} />
     </Stack>
+  ),
+
+  "mentor-card": () => (
+    <Stack>
+      <MentorCard {...mentor} headingLevel={3} />
+      <MentorCard name="Bayu" href={HERE} open={false} headingLevel={3} />
+      <MentorCard name={LONG} href={HERE} headline={LONG} topics={[LONG, "Communication for teams far from home", "UI/UX"]} open={false} courseCount={1} headingLevel={3} />
+      <MentorCard name="محمد الأمين" href={HERE} headline="أكتب واجهات خلفية منذ عشر سنوات، وأحب Git." topics={["Backend", "قواعد البيانات"]} open courseCount={12} headingLevel={3} />
+    </Stack>
+  ),
+
+  "mentor-grid": () => (
+    <MentorGrid>
+      <MentorCard {...mentor} headingLevel={3} />
+      <MentorCard name="Bayu" href={HERE} open={false} headingLevel={3} />
+      <MentorCard name="Dimas Saputra" href={HERE} headline="Mobile apps that still work without a signal." topics={["Mobile"]} open courseCount={2} headingLevel={3} />
+    </MentorGrid>
+  ),
+
+  "mentor-header": () => (
+    <Stack gap="xl">
+      <MentorHeader
+        name={mentor.name}
+        headline={mentor.headline}
+        about={"I have written backends for ten years, first for a bank and now for a hospital.\n\nBring the code you are stuck on. We read it together."}
+        topics={[{ name: "Backend", href: HERE }, { name: "English for work", href: HERE }]}
+        languages={["Indonesian", "English"]}
+        timeZone="Jakarta (UTC+7)"
+        open
+        action={<Button variant="primary" size="lg">Book a session</Button>}
+      />
+      <MentorHeader name="Bayu" open={false} />
+      <MentorHeader name={LONG} headline={LONG} about={LONG} topics={[{ name: LONG, href: HERE }, { name: "UI/UX" }]} languages={[LONG]} timeZone="Port-aux-Français (UTC+5)" open={false} />
+      <MentorHeader name="محمد الأمين" headline="أكتب واجهات خلفية منذ عشر سنوات، وأحب Git." about="أحضر الكود الذي توقفت عنده." topics={[{ name: "قواعد البيانات", href: HERE }, { name: "Backend" }]} languages={["العربية", "English"]} timeZone="Cairo (UTC+2)" open />
+    </Stack>
+  ),
+
+  "mentor-state": () => (
+    <Row>
+      <MentorState open />
+      <MentorState open={false} />
+    </Row>
+  ),
+
+  "session-state": () => (
+    <Row>
+      <SessionState state="pending" />
+      <SessionState state="confirmed" />
+      <SessionState state="declined" />
+      <SessionState state="cancelled" />
+      <SessionState state="completed" />
+      <SessionState state="not-answered" />
+    </Row>
   ),
 
   "course-cover": () => (

@@ -18,12 +18,15 @@ import { LessonList } from "../src/parts/lesson-list";
 import { PickMenu } from "../src/parts/pick-menu";
 import { CourseEnd, LessonNav } from "../src/parts/lesson-nav";
 import { CourseOutline } from "../src/parts/course-outline";
+import { MentorCard } from "../src/parts/mentor-card";
+import { MentorHeader } from "../src/parts/mentor-header";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
+import { SessionState } from "../src/parts/session-state";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
 import { SiteHeader } from "../src/parts/site-header";
 import { Skeleton } from "../src/parts/skeleton";
@@ -178,6 +181,47 @@ test("CourseHeader shows everything it is given", () => {
   expect(markup).toContain('href="/?topic=1"');
   expect(markup).toContain('href="/?author=a"');
   expect(markup).toContain("view-transition-name:course-7");
+});
+
+test("a mentor's card says what it is given, and nothing about what is missing", () => {
+  const card = (props: object) => text(html(h(MentorCard, { name: "Rina Putri", href: "/mentors/a", open: true, ...props })));
+  expect(card({ headline: "Backends.", topics: ["Backend", "SQL"], courseCount: 4 })).toBe("Rina PutriBackends.BackendSQLOpen for sessions4 courses");
+  expect(card({ courseCount: 1 })).toBe("Rina PutriOpen for sessions1 course");
+  expect(card({ open: false, courseCount: 0 })).toBe("Rina PutriClosed for new sessions");
+});
+
+test("a mentor's card is one link with the name, and loads no picture", () => {
+  const markup = html(h(MentorCard, { name: "Rina Putri", href: "/mentors/a", topics: ["Backend"], open: true, headingLevel: 3 }));
+  expect(markup.match(/<a\b/g)).toHaveLength(1);
+  expect(markup).toMatch(/<h3 [^>]*><a [^>]*href="\/mentors\/a"[^>]*>Rina Putri<\/a><\/h3>/);
+  expect(markup).not.toContain("<img");
+});
+
+test("MentorHeader shows everything it is given, and no empty facts", () => {
+  const full = html(
+    h(MentorHeader, {
+      name: "Rina Putri",
+      headline: "Backends.",
+      about: "Ten years.\nAsk me.",
+      topics: [{ name: "Backend", href: "/mentors?topic=1" }, { name: "SQL" }],
+      languages: ["Indonesian", "العربية"],
+      timeZone: "Jakarta (UTC+7)",
+      open: true,
+      action: h("button", null, "Book a session"),
+    }),
+  );
+  expect(text(full)).toBe("Rina PutriBackends.Open for sessionsBook a sessionTen years.\nAsk me.TopicsBackend, SQLLanguagesIndonesian, العربيةTime zoneJakarta (UTC+7)");
+  expect(full).toContain('href="/mentors?topic=1"');
+  // A name in another direction doesn't pull the comma to its other side.
+  expect(full).toContain("<bdi>العربية</bdi>");
+  const bare = html(h(MentorHeader, { name: "Bayu", open: false }));
+  expect(text(bare)).toBe("BayuClosed for new sessions");
+  expect(bare).not.toContain("<dl");
+});
+
+test("every state of a session has a word of its own", () => {
+  const states = ["pending", "confirmed", "declined", "cancelled", "completed", "not-answered"] as const;
+  expect(states.map((state) => text(html(h(SessionState, { state }))))).toEqual(["Pending", "Confirmed", "Declined", "Cancelled", "Completed", "Not answered"]);
 });
 
 /* Sizes and direction need a browser. These only notice when a rule is taken away. */

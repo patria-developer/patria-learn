@@ -165,3 +165,10 @@ A lesson can give readers a file to keep.
 
 - [x] **D1** A file to download in a lesson: PDF, Word, text, Markdown and CSV
   - Proof: On the built site behind nginx, `e2e/files.spec.ts` takes a PDF from the editor to a signed-out reader's downloads, under the card's name and byte for byte. After unpublishing, the reader gets nothing and the author still gets the file. It adds every kind from the `/` menu, by drop and by paste, and a file a lesson doesn't take is refused in words before anything is sent. Sent anyway, the server refuses it too: nginx stops 22.5 MB, and 20,000,000 bytes reach the app. With an upload slowed to half a megabyte a second, the bar says how far it is and can stop it, and a writer who went on in the text or the title keeps the keyboard and their place. `bun run test` passes 2804 tests, `bun run test:site` 267, `bun run test:release` 72 checks, `bun run test:backup` 86 and `bun run test:server` 81. In the last two a file goes through a night's backup and comes back on an empty server byte for byte, and in the server rehearsal a 20 MB file gets through HTTPS while one of 22.5 MB is refused by nginx. `bun run test:migrations` adds `images.kind` to an empty database and to version 0.1.0's with sample data, where every row keeps what it held. Of 150 faults planted one at a time, the tests caught 149, and the one left changes no answer. 185 of 185 real Word documents are taken, and two with macros are refused. The card was looked at in light and dark at 320, 390, 1280 and 2048 pixels, the lesson pages at 390, 1280 and 2048. What was measured and what was not tried is in [decision 17](decisions/017-files.md).
+
+## M9. Mentorship
+
+A student finds a mentor and books a session. The rules are asked for in issue 26, and the pages in issues 31 to 34.
+
+- [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
+  - Next: the first part is built: a mentor's card, the list of cards, the top of a mentor's page, and the state of a session. Run `bun run test:site` on it. Then the editor for a mentor's hours, the picker for a free time, and the list of sessions, each a change of its own.

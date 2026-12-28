@@ -24,6 +24,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
 | A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
 | A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
+| A list of mentors | `MentorGrid` with `MentorCard`. The card shows the letters of the name, never the picture from Google: `/privacy` promises that only the member sees that one |
+| A mentor's page | `CourseLayout` with a `MentorHeader` at the left, and their courses at the right. Its `action` is the page's main button; leave it out while the mentor is closed |
 | Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
 | A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
 | A filter with a few choices, all in sight | `QuickFilter` |
@@ -55,6 +57,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which. `startAtChapter` puts the cursor in "Chapter title" for a course without chapters, and after a chapter is added it goes to that chapter's "Lesson title". A lesson with `href` has the button that opens its text: "Write" while it is `empty`, the first one as the page's main button while no lesson has text, and "Edit" after. A chapter without lessons is deleted at once; anything with text in it asks first |
 | An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
 | Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
+| Whether a mentor takes new sessions | `MentorState`, never the color alone. The card and the header already have it |
+| What became of a booked session: pending, confirmed, declined, cancelled, completed or not answered | `SessionState`, never the color alone |
 | A page without anything yet, that asks for the first one | `Invitation` |
 | How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
 | The page on which a course is put together | `Desk`: the outline, what is said about it, and a `FormBar beside`. Three columns from 76rem, two from 56rem with the bar at the bottom, one below |
