@@ -1,16 +1,18 @@
 /** The editor writes what the server saves and the page shows. This holds the three together. */
 import { lessonSchema } from "@patria/platform-kit/parts/lesson-editor";
 import { fileKinds as kitFileKinds } from "@patria/platform-kit/parts/lesson-file";
+import { referenceKinds as kitReferenceKinds } from "@patria/platform-kit/parts/lesson-reference";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { imagePath } from "./address";
 import { fileKinds } from "./file-kinds";
 import { LessonBlocks } from "./lesson-blocks";
-import { emptyLesson, safeLink, storable, videoIdFrom } from "./lesson-json";
+import { emptyLesson, referenceOf, safeLink, storable, videoIdFrom } from "./lesson-json";
 import { limits } from "./limits";
+import { referenceKinds } from "./reference-kinds";
 
-const schema = lessonSchema({ safeLink, videoIdFrom, imageSrc: imagePath, maxFileBytes: limits.fileBytes });
+const schema = lessonSchema({ safeLink, videoIdFrom, referenceOf, imageSrc: imagePath, maxFileBytes: limits.fileBytes });
 type Schema = typeof schema;
 type Block = ReturnType<Schema["node"]>;
 
@@ -49,6 +51,7 @@ function everyBlockAndMark(): Block {
     node("image", { id: imageId, alt: "", width: null, height: null }),
     node("youtube", { videoId: "dQw4w9WgXcQ" }),
     node("file", { id: imageId, name: "Git cheat sheet", kind: "pdf", bytes: 184_320 }),
+    node("reference", { url: "https://git-scm.com/book", title: "Pro Git", description: "The whole book.", kind: "docs" }),
   );
 }
 
@@ -73,7 +76,7 @@ test("one of every block and mark is saved unchanged and shown", () => {
 
   const markup = renderToStaticMarkup(createElement(LessonBlocks, { body: kept }));
   expect(markup).not.toContain("be shown");
-  for (const tag of ["<h2", "<h3", "<strong", "<em", "<code", "<a ", "<br", "<ul", '<ol dir="auto" start="3"', "<pre", "rounded-leaf", "<img", "<iframe", `href="/files/${imageId}?name=Git%20cheat%20sheet" download=""`]) expect(markup).toContain(tag);
+  for (const tag of ["<h2", "<h3", "<strong", "<em", "<code", "<a ", "<br", "<ul", '<ol dir="auto" start="3"', "<pre", "rounded-leaf", "<img", "<iframe", `href="/files/${imageId}?name=Git%20cheat%20sheet" download=""`, '<a href="https://git-scm.com/book" rel="nofollow noopener noreferrer"']) expect(markup).toContain(tag);
 });
 
 test("the kit draws exactly the kinds of file the site stores, and the editor takes each of them", () => {
@@ -82,6 +85,15 @@ test("the kit draws exactly the kinds of file the site stores, and the editor ta
     const body = { type: "doc", content: [{ type: "file", attrs: { id: imageId, name: "Notes", kind, bytes: 1 } }] };
     expect(opens(stored(body)).toJSON()).toEqual(body);
     expect(renderToStaticMarkup(createElement(LessonBlocks, { body: stored(body) }))).toContain(kitFileKinds[kind as keyof typeof kitFileKinds].name);
+  }
+});
+
+test("the kit draws exactly the kinds of reference the site stores", () => {
+  expect(Object.keys(kitReferenceKinds).sort()).toEqual([...referenceKinds].sort());
+  for (const kind of referenceKinds) {
+    const body = { type: "doc", content: [{ type: "reference", attrs: { url: href, title: "Git", description: "", kind } }] };
+    expect(opens(stored(body)).toJSON()).toEqual(body);
+    expect(renderToStaticMarkup(createElement(LessonBlocks, { body: stored(body) }))).toContain(kitReferenceKinds[kind].name);
   }
 });
 
@@ -112,6 +124,7 @@ describe("whatever the editor writes, once saved, opens in the editor again", ()
     image: () => ({ id: imageId, alt: texts[random(texts.length)]!, caption: texts[random(texts.length)]!, width: 10, height: 10 }),
     youtube: () => ({ videoId: "dQw4w9WgXcQ" }),
     file: () => ({ id: imageId, name: texts[random(texts.length)]!, kind: Object.keys(fileKinds)[random(5)]!, bytes: 1 + random(20_000_000) }),
+    reference: () => ({ url: href, title: texts[random(texts.length)]!, description: texts[random(texts.length)]!, kind: referenceKinds[random(6)]! }),
   };
 
   /** A random lesson the schema allows: the smallest content of each block, and often more. */

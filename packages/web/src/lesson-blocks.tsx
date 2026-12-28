@@ -9,6 +9,7 @@ import { Emphasis, LineBreak, Strong } from "@patria/platform-kit/parts/inline-t
 import { BulletList, LessonBody } from "@patria/platform-kit/parts/lesson-body";
 import { LessonFile } from "@patria/platform-kit/parts/lesson-file";
 import { LessonImage } from "@patria/platform-kit/parts/lesson-image";
+import { LessonReference } from "@patria/platform-kit/parts/lesson-reference";
 import { Text } from "@patria/platform-kit/parts/text";
 import { TextLink } from "@patria/platform-kit/parts/text-link";
 import { Video } from "@patria/platform-kit/parts/video";
@@ -16,7 +17,7 @@ import { Fragment, type ReactNode } from "react";
 import { filePath, imagePath } from "./address";
 import { isFileKind } from "./file-kinds";
 import { misleads } from "./link-words";
-import { captionOf, everything, fileNameOf, inside, isFileSize, isImageId, isNode, isVideoId, isVisible, safeLink, type LessonNode as Node } from "./lesson-json";
+import { captionOf, everything, fileNameOf, inside, isFileSize, isImageId, isNode, isVideoId, isVisible, referenceOf, safeLink, type LessonNode as Node } from "./lesson-json";
 
 /** No real lesson nests this far. Deeper down only the text is shown, so rendering never runs out of stack. */
 const deepest = 100;
@@ -144,8 +145,13 @@ function Block({ node, depth, id }: { node: Node; depth: number; id?: string }):
       // The download is called what its card says.
       return <LessonFile href={filePath(id, shown)} name={shown} kind={kind} bytes={bytes} />;
     }
+    case "reference": {
+      const card = referenceOf(node.attrs);
+      if (!card) break;
+      return <LessonReference {...card} />;
+    }
   }
-  // A block we don't know, or a picture, video or file without a good id.
+  // A block we don't know, a picture, video or file without a good id, or a card that leads nowhere good.
   return (
     <>
       {unknown}

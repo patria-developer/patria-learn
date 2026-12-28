@@ -14,13 +14,17 @@ const hostOf = (address: string) => {
   }
 };
 
-/** Whether the words name another site than the one they lead to, as `https://github.com` leading to evil.example does. */
-export function misleads(words: string, href: string) {
+/**
+ * Whether the words name another site than the one they lead to, as `https://github.com` leading to evil.example does.
+ * With `bareNames: false` only a written-out address counts, one that starts with `http` or `www.`: "ASP.NET" and
+ * "Socket.IO" look like a site and are names. That is for words that always have the real site next to them.
+ */
+export function misleads(words: string, href: string, { bareNames = true } = {}) {
   const url = new URL(href);
   const host = url.protocol === "mailto:" ? url.pathname.split("@").pop()!.toLowerCase() : url.hostname.replace(/^www\./, "");
   // Characters nobody sees could hide an address from this check.
   const seen = words.replace(/\p{Cf}/gu, "").trim();
-  const named = seen.split(/[\s<>()[\]"'`,;]+/).map((word) => word.replace(/[.:!?]+$/, "")).filter((word) => scheme.test(word) || (word === seen.replace(/[.:!?]+$/, "") && (bare.test(word) || bare.test(word.split("@").pop()!))));
+  const named = seen.split(/[\s<>()[\]"'`,;]+/).map((word) => word.replace(/[.:!?]+$/, "")).filter((word) => scheme.test(word) || (bareNames && word === seen.replace(/[.:!?]+$/, "") && (bare.test(word) || bare.test(word.split("@").pop()!))));
   return named.some((word) => {
     const said = hostOf(scheme.test(word) ? word : word.split("@").pop()!);
     // A part of the named site, such as docs.github.com for github.com, is still that site.

@@ -247,6 +247,60 @@ describe("files to download", () => {
   });
 });
 
+describe("cards that lead to another site", () => {
+  const card = (attrs: object) => show(doc({ type: "reference", attrs: { url: "https://www.git-scm.com/book", title: "Pro Git", description: "The whole book.", kind: "docs", ...attrs } }));
+  const links = (markup: string) => [...markup.matchAll(/<a href="([^"]*)"/g)].map((match) => match[1]);
+
+  test("a card is one link, with its words, what it is and the site it leads to", () => {
+    const markup = card({});
+    expect(links(markup)).toEqual(["https://www.git-scm.com/book"]);
+    expect(markup).toContain('rel="nofollow noopener noreferrer"');
+    // The site for the screen, the whole address for paper.
+    expect(text(markup)).toBe("Pro Git The whole book. Documentation, git-scm.com https://www.git-scm.com/book");
+  });
+
+  test("who hears only the link hears what it is and where it leads too", () => {
+    const markup = card({});
+    const id = /<a [^>]*aria-describedby="([^"]+)"/.exec(markup)?.[1];
+    expect(id).toBeTruthy();
+    expect(text(markup.slice(markup.indexOf(`id="${id}"`) - 3))).toContain("Documentation, git-scm.com");
+    // Each card has its own.
+    const two = show(doc(...["a", "b"].map((site) => ({ type: "reference", attrs: { url: `https://${site}.example/`, title: site, description: "", kind: "tool" } }))));
+    expect(new Set([...two.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1])).size).toBe(2);
+  });
+
+  test("without a title the site is the link, and without a description there is no empty line", () => {
+    const markup = card({ title: "", description: "" });
+    expect(text(markup)).toBe("git-scm.com Documentation, git-scm.com https://www.git-scm.com/book");
+    expect(tags(markup).filter((tag) => tag === "p")).toHaveLength(2);
+  });
+
+  test("its words are only words", () => {
+    const markup = card({ title: '<img src=x onerror="a">', description: "<script>x</script>" });
+    expect(tags(markup)).not.toContain("img");
+    expect(tags(markup)).not.toContain("script");
+  });
+
+  test.each([
+    ["a script as its address", { url: "javascript:alert(1)" }],
+    ["a name in front of the site", { url: "https://bank.com@evil.example/" }],
+    ["an email address", { url: "mailto:a@b.example" }],
+    ["no address", { url: undefined }],
+    ["a kind we don't know", { kind: "podcast" }],
+    ["a title with the address of another site", { url: "https://evil.example/", title: "https://github.com" }],
+    ["a description with the address of another site", { url: "https://evil.example/", description: "www.github.com" }],
+  ])("a stored card with %s is not shown, and has no link", (_, attrs) => {
+    const markup = card(attrs);
+    expect(text(markup)).toBe(notice);
+    expect(tags(markup)).not.toContain("a");
+  });
+
+  test("one without attrs doesn't throw, and one inside a list shows", () => {
+    for (const attrs of [undefined, null, 5, "x", []]) expect(text(show(doc({ type: "reference", attrs })))).toBe(notice);
+    expect(text(show(doc(node("bulletList", node("listItem", { type: "reference", attrs: { url: "https://a.example/", title: "A", description: "", kind: "tool" } })))))).toContain("Tool, a.example");
+  });
+});
+
 describe("words that show another address", () => {
   const linked = (value: string, href: string) => tags(show(doc(p(words(value, link(href)))))).includes("a");
 

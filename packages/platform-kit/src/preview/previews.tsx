@@ -60,6 +60,7 @@ import { NameForm } from "#parts/name-form";
 import { BulletList, LessonBody } from "#parts/lesson-body";
 import { LessonFile } from "#parts/lesson-file";
 import { LessonImage } from "#parts/lesson-image";
+import { LessonReference, referenceKinds, type Reference } from "#parts/lesson-reference";
 import { LessonAside } from "#parts/lesson-aside";
 import { LessonHeader } from "#parts/lesson-header";
 import { LessonList } from "#parts/lesson-list";
@@ -284,8 +285,17 @@ const written = {
     { type: "paragraph", content: [{ type: "text", text: "A commit saves a snapshot. Type / on an empty line for blocks." }] },
     { type: "callout", content: [{ type: "text", text: "Save often." }] },
     { type: "file", attrs: { id: "0123456789abcdef0123456789abcdef", name: "Git cheat sheet", kind: "pdf", bytes: 184_320 } },
+    { type: "reference", attrs: { url: "https://git-scm.com/book", title: "Pro Git", description: "The whole book, free to read.", kind: "docs" } },
     { type: "paragraph" },
   ],
+};
+
+/** What the site does for real, for the preview: a web address, and words that don't name another site. */
+const previewReference = (card: unknown) => {
+  const { url, title, description, kind } = card as Partial<Record<keyof Reference, string>>;
+  if (!url || !/^https?:\/\/\S+$/.test(url) || !Object.hasOwn(referenceKinds, kind ?? "")) return undefined;
+  if (`${title} ${description}`.includes("example.com") && !url.includes("example.com")) return undefined;
+  return { url, title: (title ?? "").trim(), description: (description ?? "").trim(), kind: kind as Reference["kind"] };
 };
 
 function EditorPreview() {
@@ -318,6 +328,8 @@ function EditorPreview() {
         safeLink={(address) => (/^(https?:\/\/|mailto:)\S+$/.test(address) ? address : undefined)}
         namesAnotherSite={(words, href) => words.includes("example.com") && !href.includes("example.com")}
         maxCaption={500}
+        referenceOf={previewReference}
+        maxReference={{ title: 120, description: 500 }}
         videoIdFrom={(address) => /^https:\/\/(?:youtu\.be\/|www\.youtube\.com\/watch\?v=)([\w-]{11})$/.exec(address)?.[1]}
       />
     </Suspense>
@@ -450,6 +462,18 @@ export const previews: Record<string, ComponentType> = {
       <LessonFile href={HERE} name="ملاحظات الدرس" kind="txt" bytes={420} />
       <LessonFile href={HERE} name="Notes" kind="md" bytes={12_300} />
       <LessonFile href={HERE} name="" kind="csv" bytes={19_999_999} />
+    </LessonBody>
+  ),
+
+  "lesson-reference": () => (
+    <LessonBody>
+      <LessonReference url="https://git-scm.com/book" title="Pro Git" description="The whole book, free to read." kind="docs" />
+      <LessonReference url="https://www.example.com/why-we-write-small-commits" title="Why we write small commits" description="" kind="article" />
+      <LessonReference url="https://github.com/git/git" title="The code of Git itself" description="Too much to read, but good to look around in." kind="repo" />
+      <LessonReference url="https://video.example.org/branches" title="Branches in ten minutes" description="" kind="video" />
+      <LessonReference url="https://slides.example.org/a-very-long-address-that-has-to-break-somewhere-on-a-narrow-screen" title={LONG} description="A long description wraps, and the card grows with it. It says why the page is worth opening, so a reader can choose before they leave the lesson." kind="slides" />
+      <LessonReference url="https://example.org/ar" title="تعلم الفروع خطوة بخطوة" description="لعبة قصيرة في المتصفح." kind="tool" />
+      <LessonReference url="https://example.org/without-a-title" title="" description="" kind="article" />
     </LessonBody>
   ),
 

@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { imagePath, lessonPath } from "@/address";
 import { fileEndings } from "@/file-kinds";
 import { focusSoon } from "@/focus";
-import { isVisible, safeLink, videoIdFrom } from "@/lesson-json";
+import { isVisible, referenceOf, safeLink, videoIdFrom } from "@/lesson-json";
 import { limits } from "@/limits";
 import { misleads } from "@/link-words";
 import { cleanLine } from "@/text";
@@ -38,7 +38,7 @@ type Props = { memberId: string; course: Course; lesson: { id: number; title: st
 
 /** What can be typed in the text. Each was tried in the editor. */
 const typing = [
-  { keys: ["/"], does: "On an empty line: a heading, a list, code, a picture, a YouTube video, a file or a callout." },
+  { keys: ["/"], does: "On an empty line: a heading, a list, code, a picture, a YouTube video, a file, a card that leads to another site or a callout." },
   { keys: ["-", "Space"], does: "A list with dots." },
   { keys: ["1.", "Space"], does: "A numbered list." },
   { keys: ["Ctrl", "Enter"], does: "Leaves a code block and starts a new line under it." },
@@ -295,6 +295,8 @@ export function LessonForm({ memberId, course, lesson }: Props) {
             namesAnotherSite={misleads}
             videoIdFrom={videoIdFrom}
             maxCaption={limits.caption}
+            referenceOf={referenceOf}
+            maxReference={{ title: limits.title, description: limits.description }}
             onCantEdit={onCantEdit}
           />
         </Hold>

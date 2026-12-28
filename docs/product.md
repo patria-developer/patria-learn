@@ -19,7 +19,7 @@ Members come from many fields: programming, design, English and more. Nothing on
 - A catalog of published courses, to filter by topic and level, sort and search.
 - A course page, and lessons read one after the other.
 - Sign-in with Google, needed only for writing.
-- An editor with a `/` menu: heading, code, image, YouTube video, callout, and a file for readers to download (PDF, Word, text, Markdown, CSV).
+- An editor with a `/` menu: heading, code, image, YouTube video, callout, a reference that leads to another site, and a file for readers to download (PDF, Word, text, Markdown, CSV).
 - Chapters and lessons that can be added, renamed, deleted and dragged.
 - Drafts that save by themselves, then publish and unpublish.
 - An admin page: the newest courses, and the topic list.
@@ -50,6 +50,7 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Course | What an author writes: a title, a description, a level, a topic, a cover and chapters | Class, module |
 | Chapter | A named group of lessons inside a course | Section, unit |
 | Lesson | One page of a course | Article, post, material |
+| Reference | A card in a lesson that leads to a page on another site | Resource, bookmark, embed |
 | Topic | What a course is about. An admin edits the list | Track, category, tag |
 | Level | Beginner, Intermediate or Advanced | Difficulty |
 | Catalog | The list of published courses, and the home page | Library, course list |

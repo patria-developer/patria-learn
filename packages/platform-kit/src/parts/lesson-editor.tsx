@@ -31,8 +31,9 @@ import { Field } from "#parts/field";
 import { Input } from "#parts/input";
 import { FileCard, LessonFile, fileAbout, fileKinds, fileSize, type FileKind } from "#parts/lesson-file";
 import { LessonImage } from "#parts/lesson-image";
+import { LessonReference, referenceKinds, siteOf, type Reference, type ReferenceKind } from "#parts/lesson-reference";
 import { Video } from "#parts/video";
-import { ImageForm, LinkForm, VideoForm, type UploadedImage } from "../lib/lesson-dialogs";
+import { ImageForm, LinkForm, ReferenceForm, VideoForm, type UploadedImage } from "../lib/lesson-dialogs";
 
 export type { UploadedImage };
 export type UploadedFile = { id: string; kind: FileKind; bytes: number };
@@ -69,6 +70,13 @@ export type LessonEditorProps = {
   maxCaption: number;
   /** The video in a YouTube address, or undefined. */
   videoIdFrom: (address: string) => string | undefined;
+  /**
+   * A card that leads to another site as it may be saved, or undefined when it can't be: its address isn't safe, or its
+   * words name another site.
+   */
+  referenceOf: (card: unknown) => Reference | undefined;
+  /** The most letters of a card's title and description. */
+  maxReference: { title: number; description: number };
   /** What stands between the toolbar and the text, such as the lesson's title. */
   above?: ReactNode;
   /** The cursor is in the text when the editor opens, for a lesson with nothing in it yet. Looked at once. */
@@ -127,7 +135,7 @@ function open(body: unknown, options: SchemaOptions): { content: Json; whole: bo
   return { content: blocks.length ? { type: "doc", content: blocks } : emptyDoc, whole: false };
 }
 
-/** What the drawn picture, video and file need from the editor around them. */
+/** What the drawn picture, video, file and card need from the editor around them. */
 const Around = createContext<{ imageSrc: (id: string) => string; describe: (pos: number) => void; maxFileName: number }>({ imageSrc: (id) => id, describe: () => {}, maxFileName: 120 });
 
 const chosenClasses = "outline-2 outline-offset-4 outline-ring outline-solid";
@@ -175,6 +183,21 @@ function VideoView(props: ReactNodeViewProps) {
       {/* Not to be played or tabbed into here: a click chooses the block. */}
       <div inert>
         <Video videoId={String(props.node.attrs.videoId)} />
+      </div>
+    </Atom>
+  );
+}
+
+function ReferenceView(props: ReactNodeViewProps) {
+  const { describe } = useContext(Around);
+  const { url, title, description, kind } = props.node.attrs;
+  // A lesson can hold a kind that a later version added.
+  const known: ReferenceKind = Object.hasOwn(referenceKinds, String(kind)) ? (kind as ReferenceKind) : "article";
+  return (
+    <Atom {...props} more={<Button size="sm" onClick={() => describe(props.getPos()!)}>Change the reference</Button>}>
+      {/* Not to be followed from here: a click chooses the block. */}
+      <div inert>
+        <LessonReference url={String(url ?? "")} title={String(title ?? "")} description={String(description ?? "")} kind={known} />
       </div>
     </Atom>
   );
@@ -538,10 +561,10 @@ function Toolbar({ editor, frame, onLink, onItem, label }: { editor: Editor; fra
 }
 
 /**
- * Puts a picture, a video or a file where the cursor is, with a paragraph after it to write on in. A file that took a
+ * Puts a picture, a video, a file or a card where the cursor is, with a paragraph after it to write on in. A file that took a
  * while to arrive goes where it was `asked` for, and the cursor of someone who wrote on meanwhile is left alone.
  */
-function insertBlock(editor: Editor, name: "image" | "youtube" | "file", attrs: Record<string, unknown>, asked: Selection = editor.state.selection, writeOn = true) {
+function insertBlock(editor: Editor, name: "image" | "youtube" | "file" | "reference", attrs: Record<string, unknown>, asked: Selection = editor.state.selection, writeOn = true) {
   const { state } = editor;
   const { schema } = state;
   const { $from } = asked;
@@ -611,10 +634,16 @@ const pictures = (files?: FileList) => [...(files ?? [])].filter((file) => file.
 type Asking =
   | { kind: "link"; href?: string; range: Range; words?: string }
   | { kind: "video" }
+  | { kind: "reference"; at?: number; start?: Partial<Reference> }
   | { kind: "image"; file?: File; more?: boolean; at?: number; alt?: string; caption?: string };
 
+const isYouTube = (url: string) => /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(siteOf(url));
+
 const titles = (asking?: Asking) =>
-  !asking ? "" : asking.kind === "video" ? "Add a YouTube video" : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
+  !asking ? ""
+  : asking.kind === "video" ? "Add a YouTube video"
+  : asking.kind === "reference" ? (asking.at === undefined ? "Add a reference" : "Change the reference")
+  : asking.kind === "link" ? (asking.href ? "Change the link" : "Add a link") : asking.at === undefined ? "Add a picture" : "Change the description and caption";
 
 // No box and no mark: the text stands as it will be read, and the text cursor shows where the focus is.
 const textClasses = cn(
@@ -626,7 +655,7 @@ const textClasses = cn(
 
 const frameClasses = "relative flex w-full min-w-0 flex-col";
 
-function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, onUploadFile, fileTypes, maxFileName, maxFileBytes, safeLink, namesAnotherSite, videoIdFrom, maxCaption, above, autoFocus }: LessonEditorProps & { content: Json; editable: boolean }) {
+function Writing({ content, editable, onChange, label, placeholder = "Write, or type / for blocks", onUpload, imageSrc, onUploadFile, fileTypes, maxFileName, maxFileBytes, safeLink, namesAnotherSite, videoIdFrom, maxCaption, referenceOf, maxReference, above, autoFocus }: LessonEditorProps & { content: Json; editable: boolean }) {
   const menuId = `${useId()}-blocks`;
   const hooks = useRef<Hooks>(null as unknown as Hooks);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -663,7 +692,17 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   };
 
   const [extensions] = useState(() => [
-    ...lessonExtensions({ imageSrc, safeLink, videoIdFrom, imageView: ReactNodeViewRenderer(ImageView), youtubeView: ReactNodeViewRenderer(VideoView), fileView: ReactNodeViewRenderer(FileView), maxFileBytes }),
+    ...lessonExtensions({
+      imageSrc,
+      safeLink,
+      videoIdFrom,
+      referenceOf,
+      imageView: ReactNodeViewRenderer(ImageView),
+      youtubeView: ReactNodeViewRenderer(VideoView),
+      fileView: ReactNodeViewRenderer(FileView),
+      referenceView: ReactNodeViewRenderer(ReferenceView),
+      maxFileBytes,
+    }),
     keys(hooks),
     Placeholder.configure({ placeholder }),
   ]);
@@ -789,6 +828,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   const run = (id: LessonItem["id"]) => {
     if (id === "image") ask({ kind: "image" });
     else if (id === "youtube") ask({ kind: "video" });
+    else if (id === "reference") ask({ kind: "reference" });
     else if (id === "file") filePicker.current?.click();
     else turnInto(editor!, id);
   };
@@ -841,8 +881,11 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   // A file that is still on its way when the editor goes, goes nowhere.
   useEffect(() => () => stopSending.current?.abort(), []);
 
+  /** Asks for the words of the picture or the card that is there. */
   const describe = (at: number) => {
-    const attrs = editor!.state.doc.nodeAt(at)?.attrs;
+    const node = editor!.state.doc.nodeAt(at);
+    if (node?.type.name === "reference") return ask({ kind: "reference", at, start: node.attrs as Partial<Reference> });
+    const attrs = node?.attrs;
     ask({ kind: "image", at, alt: String(attrs?.alt ?? ""), caption: String(attrs?.caption ?? "") });
   };
 
@@ -880,7 +923,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
       toolbar: () => frame.current?.querySelector<HTMLButtonElement>('[role="toolbar"] button[tabindex="0"]')?.focus(),
       describeSelected: () => {
         const selection = editor?.state.selection;
-        if (!(selection instanceof NodeSelection) || selection.node.type.name !== "image") return false;
+        if (!(selection instanceof NodeSelection) || !["image", "reference"].includes(selection.node.type.name)) return false;
         describe(selection.from);
         return true;
       },
@@ -890,6 +933,17 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
   const done = () => {
     close();
     editor!.view.focus();
+  };
+
+  /** Where a typed address leads, also without its https://, or undefined. */
+  const readLink = (typed: string) => {
+    const address = typed.trim();
+    return safeLink(address) ?? (/^[^\s/:?#@]+\.[a-z]{2,}([/?#]\S*)?$/i.test(address) ? safeLink(`https://${address}`) : undefined);
+  };
+  /** The same for a page on a site, so not an email address. */
+  const readAddress = (typed: string) => {
+    const address = readLink(typed);
+    return address && /^https?:/.test(address) ? address : undefined;
   };
 
   return (
@@ -995,10 +1049,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
               href={asking.href}
               words={asking.words}
               namesAnotherSite={namesAnotherSite}
-              read={(typed) => {
-                const address = typed.trim();
-                return safeLink(address) ?? (/^[^\s/:?#@]+\.[a-z]{2,}([/?#]\S*)?$/i.test(address) ? safeLink(`https://${address}`) : undefined);
-              }}
+              read={readLink}
               onCancel={close}
               onRemove={() => {
                 editor.chain().setTextSelection(asking.range).unsetLink().run();
@@ -1016,9 +1067,28 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
             <VideoForm
               key={opened.current.n}
               read={videoIdFrom}
+              readAddress={readAddress}
               onCancel={close}
+              // A playlist or a channel on YouTube is no video, so there the author says what it is.
+              onElsewhere={(url) => ask({ kind: "reference", start: { url, kind: isYouTube(url) ? undefined : "video" } })}
               onDone={(videoId) => {
                 insertBlock(editor, "youtube", { videoId });
+                done();
+              }}
+            />
+          )}
+          {asking?.kind === "reference" && (
+            <ReferenceForm
+              key={opened.current.n}
+              start={asking.start}
+              editing={asking.at !== undefined}
+              max={maxReference}
+              readAddress={readAddress}
+              referenceOf={referenceOf}
+              onCancel={close}
+              onDone={(card) => {
+                if (asking.at === undefined) insertBlock(editor, "reference", card);
+                else editor.view.dispatch(editor.state.tr.setNodeMarkup(asking.at, undefined, card));
                 done();
               }}
             />
@@ -1047,7 +1117,7 @@ function Writing({ content, editable, onChange, label, placeholder = "Write, or 
 }
 
 export function LessonEditor(props: LessonEditorProps) {
-  const [start] = useState(() => open(props.body, { imageSrc: props.imageSrc, safeLink: props.safeLink, videoIdFrom: props.videoIdFrom, maxFileBytes: props.maxFileBytes }));
+  const [start] = useState(() => open(props.body, { imageSrc: props.imageSrc, safeLink: props.safeLink, videoIdFrom: props.videoIdFrom, referenceOf: props.referenceOf, maxFileBytes: props.maxFileBytes }));
   const told = useRef(false);
   const { onCantEdit } = props;
   useEffect(() => {

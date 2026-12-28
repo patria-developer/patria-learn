@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { emptyLesson, fileNameOf, isFileSize, isImageId, isKnownBlock, isVideoId, isVisible, safeLink, storable, videoIdFrom } from "./lesson-json";
+import { emptyLesson, fileNameOf, isFileSize, isImageId, isKnownBlock, isVideoId, isVisible, referenceOf, safeLink, storable, videoIdFrom } from "./lesson-json";
 import { limits } from "./limits";
 import { introToGit } from "./ops/intro-to-git";
 
@@ -13,6 +13,7 @@ const image = (attrs: object = {}) => ({ type: "image", attrs: { id, alt: "A cat
 const video = (videoId: unknown = "dQw4w9WgXcQ") => ({ type: "youtube", attrs: { videoId } });
 const fileId = "abcdef0123456789abcdef0123456789";
 const file = (attrs: object = {}) => ({ type: "file", attrs: { id: fileId, name: "Lembar kerja", kind: "pdf", bytes: 2048, ...attrs } });
+const reference = (attrs: object = {}) => ({ type: "reference", attrs: { url: "https://git-scm.com/book", title: "Pro Git", description: "The whole book.", kind: "docs", ...attrs } });
 /** What goes into the database. */
 const stored = (body: unknown) => {
   const result = storable(body);
@@ -45,6 +46,10 @@ test("every block and mark of the editor passes unchanged", () => {
     file({ kind: "md", bytes: limits.fileBytes }),
     file({ kind: "csv", name: "nilai 🎉.csv" }),
     node("bulletList", node("listItem", file())),
+    reference(),
+    reference({ title: "", description: "" }),
+    reference({ kind: "tool", title: "لعبة الفروع", description: "🎉" }),
+    node("bulletList", node("listItem", reference())),
   );
   expect(kept(sent(body))).toEqual(body);
 });
@@ -118,7 +123,7 @@ describe("what is not a lesson", () => {
     }
   });
 
-  test.each(["image", "youtube", "file"])("an %s without attrs", (type) => {
+  test.each(["image", "youtube", "file", "reference"])("an %s without attrs", (type) => {
     expect(storable(doc({ type }))).toBe("not-a-lesson");
     expect(storable(doc({ type, attrs: null }))).toBe("not-a-lesson");
   });
@@ -176,6 +181,7 @@ describe("only what is needed is kept", () => {
         { type: "youtube", attrs: { videoId: "dQw4w9WgXcQ", src: "https://evil.example" } },
         p(text("b", { type: "link", attrs: { href: "https://a.example/", target: "_self", rel: "", onclick: "x" } })),
         { ...file({ href: "https://evil.example/x.exe", src: "x", type: "text/html", download: "x.exe", width: 1, height: 1, alt: "x", caption: "x", onclick: "x" }), content: [], text: "x", marks: [] },
+        reference({ href: "https://evil.example", target: "_blank", onclick: "x" }),
       ],
     };
     expect(kept(body)).toEqual(
@@ -188,6 +194,7 @@ describe("only what is needed is kept", () => {
         video(),
         p(text("b", { type: "link", attrs: { href: "https://a.example/" } })),
         { ...file(), content: [], marks: [] },
+        reference(),
       ),
     );
   });
@@ -310,6 +317,76 @@ describe("a file", () => {
   });
 });
 
+describe("a card that leads to another site", () => {
+  const refused = (attrs: object) => {
+    expect(storable(sent(doc(reference(attrs))))).toBe("not-a-lesson");
+    expect(storable(sent(doc(node("bulletList", node("listItem", reference(attrs))))))).toBe("not-a-lesson");
+  };
+
+  test.each([
+    "javascript:alert(1)", " JavaScript:alert(1)", "java\nscript:alert(1)", "data:text/html,x", "vbscript:x", "file:///etc/passwd", "ftp://a.example/", "blob:https://a.example/x",
+    "mailto:a@b.example", "https://bank.com@evil.example/", "https://a:b@evil.example/", "/courses/1", "//evil.example", "git-scm.com", "https://", "", " ", 5, null, true, ["https://a.example/"], { href: "https://a.example/" },
+  ])("never leads to %j", (url) => refused({ url }));
+
+  test("without an address, or without a kind we know, it isn't stored", () => {
+    for (const kind of ["link", "Docs", "constructor", "__proto__", "", 1, null, ["docs"]]) refused({ kind });
+    for (const missing of ["url", "kind"]) refused({ [missing]: undefined });
+  });
+
+  test.each([
+    ["title", "https://github.com/git"],
+    ["title", "https://git\u200bhub.com"],
+    ["description", "Get it from https://github.com/git"],
+    ["description", "www.github.com"],
+  ])("a %s of %j can't stand on a card that leads to another site", (name, words) => {
+    refused({ url: "https://evil.example/", [name]: words });
+    // On a card that does lead there, the same words are true.
+    expect(kept(doc(reference({ url: "https://github.com/", [name]: words })))).toEqual(doc(reference({ url: "https://github.com/", [name]: words })));
+  });
+
+  test.each([
+    ["ASP.NET", "https://learn.microsoft.com/aspnet/core"],
+    ["Socket.IO", "https://github.com/socketio/socket.io"],
+    ["Draw.io", "https://app.diagrams.net/"],
+    ["Sign in at github.com", "https://evil.example/"],
+  ])("%j is a name or a sentence, so a card that leads to %s may have it", (title, url) => {
+    expect(kept(doc(reference({ url, title, description: title })))).toEqual(doc(reference({ url, title, description: title })));
+  });
+
+  test("the address is stored as a browser reads it, and one over 2,000 letters is refused", () => {
+    expect(referenceOf(reference({ url: "  HTTPS://Git-SCM.com/a b?q=ü#x " }).attrs)?.url).toBe("https://git-scm.com/a%20b?q=%C3%BC#x");
+    const long = (letters: number) => `https://a.example/${"x".repeat(letters - 18)}`;
+    expect(referenceOf(reference({ url: long(2000) }).attrs)?.url).toHaveLength(2000);
+    refused({ url: long(2001) });
+    // Counted as it is stored: each of these letters takes six there.
+    refused({ url: `https://a.example/${"ü".repeat(400)}` });
+  });
+
+  test("its words are one line, and what is over the limit is cut off without leaving half an emoji", () => {
+    const { title, description } = referenceOf(reference({ title: `  a\n\tb${"x".repeat(116)}😀`, description: `${"y".repeat(499)}😀` }).attrs)!;
+    expect(title).toBe(`a b${"x".repeat(116)}`);
+    expect(description).toBe("y".repeat(499));
+  });
+
+  test("words that aren't text are left out, and the card stays", () => {
+    expect(kept(doc(reference({ title: 5, description: ["x"] })))).toEqual(doc(reference({ title: "", description: "" })));
+  });
+
+  test("storing what was stored changes nothing", () => {
+    const once = kept(doc(reference({ url: "https://a.example/ü", title: ` ${"x".repeat(119)}😀 `, extra: 1 })));
+    expect(kept(once)).toEqual(once);
+  });
+
+  test("a lesson with only a card isn't empty, and a card is no upload", () => {
+    expect(storable(doc(reference({ id: fileId })))).toEqual({ body: doc(reference()), empty: false, images: [] });
+    expect(isVisible(doc(reference()))).toBe(true);
+  });
+
+  test("what isn't a card at all", () => {
+    for (const nothing of [undefined, null, 5, "https://a.example/", [], {}]) expect(referenceOf(nothing)).toBeUndefined();
+  });
+});
+
 describe("empty and images", () => {
   test.each<[string, unknown, boolean]>([
     ["no content", { type: "doc" }, true],
@@ -423,7 +500,7 @@ describe("the small checks", () => {
   });
 
   test("known blocks are only the ones in the list", () => {
-    expect(["doc", "image", "youtube", "file"].map(isKnownBlock)).toEqual([true, true, true, true]);
+    expect(["doc", "image", "youtube", "file", "reference"].map(isKnownBlock)).toEqual([true, true, true, true, true]);
     expect(["mark", "bold", "__proto__", "toString", 5].map(isKnownBlock)).toEqual([false, false, false, false, false]);
   });
 

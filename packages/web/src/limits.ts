@@ -6,6 +6,8 @@ export const limits = {
   topic: 40,
   /** The line under a lesson's picture. */
   caption: 500,
+  /** The address a card in a lesson leads to. */
+  address: 2000,
   coursesPerMember: 50,
   chaptersPerCourse: 30,
   lessonsPerCourse: 100,

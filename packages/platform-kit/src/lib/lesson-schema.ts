@@ -4,16 +4,20 @@
  */
 import { mergeAttributes, Node, type AnyExtension, type Attributes, type Extensions, type Mark, type NodeViewRenderer } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import type { Reference } from "#parts/lesson-reference";
 import { bulletListClasses, calloutClasses, codeBlockClasses, emphasisClasses, headingSizes, inlineCodeClasses, linkClasses, listClasses, numberedListClasses, paragraphClasses } from "#lib/lesson-classes";
 
 export type SchemaOptions = {
   imageSrc: (id: string) => string;
   safeLink: (address: string) => string | undefined;
   videoIdFrom: (address: string) => string | undefined;
-  /** How a picture, a video and a file are drawn while writing. Without them they are drawn as copied HTML is. */
+  /** A card that leads to another site as it may be saved, or undefined. */
+  referenceOf: (card: unknown) => Reference | undefined;
+  /** How a picture, a video, a file and a card are drawn while writing. Without them they are drawn as copied HTML is. */
   imageView?: NodeViewRenderer;
   youtubeView?: NodeViewRenderer;
   fileView?: NodeViewRenderer;
+  referenceView?: NodeViewRenderer;
   /** The largest file a lesson takes, in bytes. A pasted card that says more could never be saved. */
   maxFileBytes?: number;
 };
@@ -94,6 +98,34 @@ function file({ fileView, maxFileBytes = Infinity }: SchemaOptions) {
   });
 }
 
+/** A card that leads to another site. */
+function reference({ referenceOf, referenceView }: SchemaOptions) {
+  const names = ["url", "title", "description", "kind"] as const;
+  const read = (element: HTMLElement) => referenceOf(Object.fromEntries(names.map((name) => [name, element.getAttribute(`data-${name}`) ?? ""])));
+  return Node.create({
+    name: "reference",
+    group: "block",
+    atom: true,
+    draggable: true,
+    // Anyone can put such a card on the clipboard, so it is looked at like one that is typed. Each attribute is read from
+    // the card that passed: without that, the editor would take a plain `url` or `title` of the element as it is.
+    addAttributes: () =>
+      Object.fromEntries(
+        names.map((name) => [
+          name,
+          {
+            default: name === "url" || name === "kind" ? null : "",
+            parseHTML: (element: HTMLElement) => read(element)?.[name],
+            renderHTML: (attributes: Record<string, unknown>) => ({ [`data-${name}`]: attributes[name] }),
+          },
+        ]),
+      ),
+    parseHTML: () => [{ tag: "div[data-lesson-reference]", getAttrs: (element) => (read(element) ? null : false) }],
+    renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { "data-lesson-reference": "" })],
+    ...(referenceView && { addNodeView: () => referenceView }),
+  });
+}
+
 const Callout = Node.create({
   name: "callout",
   group: "block",
@@ -169,5 +201,5 @@ export function lessonExtensions(options: SchemaOptions): Extensions {
     }
   });
 
-  return [...changed, Callout, image(options), youtube(options), file(options)];
+  return [...changed, Callout, image(options), youtube(options), file(options), reference(options)];
 }

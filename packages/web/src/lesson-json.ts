@@ -4,6 +4,8 @@
  */
 import { isFileKind } from "./file-kinds";
 import { limits } from "./limits";
+import { misleads } from "./link-words";
+import { isReferenceKind, type ReferenceKind } from "./reference-kinds";
 import { canBeSeen, clean, cleanLine } from "./text";
 
 export type LessonNode = { type?: unknown; text?: unknown; attrs?: Record<string, unknown> | null; marks?: unknown; content?: unknown };
@@ -21,6 +23,7 @@ const blocks: Record<string, readonly string[]> = {
   image: ["id", "alt", "caption", "width", "height"],
   youtube: ["videoId"],
   file: ["id", "name", "kind", "bytes"],
+  reference: ["url", "title", "description", "kind"],
   text: [],
   hardBreak: [],
 };
@@ -40,11 +43,14 @@ export function* everything(node: LessonNode) {
   }
 }
 
-/** Whether a reader would see anything: words, a picture, a video, a file, or a block this version doesn't know. */
+/** What a reader sees although it has no words of its own. */
+const seen = new Set<unknown>(["image", "youtube", "file", "reference"]);
+
+/** Whether a reader would see anything: words, a picture, a video, a file, a reference, or a block this version doesn't know. */
 export function isVisible(body: unknown) {
   if (!isNode(body) || body.type !== "doc") return false;
   for (const { type, text } of everything(body)) {
-    if (!isKnownBlock(type) || type === "image" || type === "youtube" || type === "file" || (typeof text === "string" && canBeSeen(text))) return true;
+    if (!isKnownBlock(type) || seen.has(type) || (typeof text === "string" && canBeSeen(text))) return true;
   }
   return false;
 }
@@ -73,6 +79,25 @@ export const captionOf = (value: unknown) => (typeof value === "string" ? cleanL
 export const fileNameOf = (value: unknown) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, limits.title)) : undefined);
 /** How large a file's card may say the file is. */
 export const isFileSize = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) <= limits.fileBytes;
+
+export type Reference = { url: string; title: string; description: string; kind: ReferenceKind };
+
+/**
+ * A card that leads to another site, as it is stored and shown, or undefined when it can't be one: its address isn't a
+ * safe web address, it is of a kind we don't know, or its words hold the written-out address of another site.
+ * Words can still name one, as "Sign in at github.com" does. What a reader can trust is the site, which the card always
+ * takes from the address. The editor, the server and the lesson page all ask this.
+ */
+export function referenceOf(card: unknown): Reference | undefined {
+  if (typeof card !== "object" || card === null) return undefined;
+  const { url, title, description, kind } = card as Record<string, unknown>;
+  const address = safeLink(url);
+  if (!address || !/^https?:/.test(address) || address.length > limits.address || !isReferenceKind(kind)) return undefined;
+  const line = (value: unknown, most: number) => (typeof value === "string" ? cleanLine(cleanLine(value).slice(0, most)) : "");
+  const words = { title: line(title, limits.title), description: line(description, limits.description) };
+  if ([words.title, words.description].some((said) => misleads(said, address, { bareNames: false }))) return undefined;
+  return { url: address, ...words, kind };
+}
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 class NotALesson extends Error {}
@@ -103,6 +128,11 @@ function copy(node: unknown, depth: number): Json {
     const caption = captionOf(attrs.caption);
     if (caption === undefined) delete attrs.caption;
     else attrs.caption = caption;
+  }
+  if (node.type === "reference") {
+    const card = referenceOf(attrs);
+    if (!card) throw new NotALesson();
+    Object.assign(attrs, card);
   }
   if (Object.keys(attrs).length) out.attrs = attrs;
   if (node.type === "text") {

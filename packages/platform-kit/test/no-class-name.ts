@@ -59,6 +59,7 @@ type Parts =
   & typeof import("../src/parts/lesson-image")
   & typeof import("../src/parts/lesson-list")
   & typeof import("../src/parts/lesson-nav")
+  & typeof import("../src/parts/lesson-reference")
   & typeof import("../src/parts/logo")
   & typeof import("../src/parts/google-button")
   & typeof import("../src/parts/sign-in-panel")
