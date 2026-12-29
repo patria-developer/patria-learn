@@ -1,6 +1,6 @@
-"""A visitor with a browser's manners: signs in with the practice server, and uploads a picture and a file.
-argv: who (rina, dimas, sari), the side of the picture in pixels (0: none), and the bytes of a PDF for readers to
-download (0 or left out: none). Prints JSON."""
+"""A visitor with a browser's manners: signs in with the practice server, and uploads a picture and a file, which only a
+mentor may. argv: who (rina, dimas, sari), the side of the picture in pixels (0: none), and the bytes of a PDF for
+readers to download (0 or left out: none). Prints JSON."""
 import http.cookiejar, json, os, re, ssl, struct, sys, urllib.error, urllib.parse, urllib.request, uuid, zlib
 from html import unescape
 

@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../../../server/db/for-tests";
-import { chapters, courses, lessons, members, topics } from "../../../server/db/schema";
+import { chapters, courses, lessons, members, mentorApplications, topics } from "../../../server/db/schema";
 import { currentMember } from "../../../server/member";
 import type { Member } from "../../../server/permissions";
+import { PUT as answerOne } from "./mentors/applications/[application]/route";
+import { DELETE as takeRole, PUT as giveRole } from "./mentors/[member]/route";
 import { DELETE as allowAgain, PUT as takeOff } from "./courses/[course]/taken-off/route";
 import { DELETE as show, PUT as hide } from "./topics/[topic]/hidden/route";
 import { PUT as rename } from "./topics/[topic]/route";
@@ -12,8 +14,8 @@ import { POST as add } from "./topics/route";
 vi.mock("../../../server/settings", () => ({ settings: () => ({ SITE_ADDRESS: "http://site.test" }) }));
 vi.mock("../../../server/member", () => ({ currentMember: vi.fn() }));
 
-const ana: Member = { id: "ana", name: "Ana", image: null, isAdmin: false };
-const sari: Member = { id: "sari", name: "Sari", image: null, isAdmin: true };
+const ana: Member = { id: "ana", name: "Ana", image: null, role: "mentor", isAdmin: false };
+const sari: Member = { id: "sari", name: "Sari", image: null, role: "student", isAdmin: true };
 const words = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] };
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
@@ -29,7 +31,12 @@ beforeEach(async () => {
     { name: "Backend", position: 10 },
     { name: "Retired", position: 20, hidden: true },
   ]);
-  await db.insert(members).values({ id: ana.id, name: ana.name, email: "ana@example.com" });
+  await db.insert(members).values([
+    { id: ana.id, name: ana.name, email: "ana@example.com", role: "mentor" },
+    { id: sari.id, name: sari.name, email: "sari@example.com" },
+    { id: "budi", name: "Budi", email: "budi@example.com" },
+  ]);
+  await db.insert(mentorApplications).values({ memberId: "budi", headline: "Developer", bio: "I teach", expertise: "SQL" });
   const course = { description: "About", level: "Beginner" as const, topicId: 1, authorId: ana.id, authorName: ana.name, publishedAt: new Date("2026-01-01") };
   const off = { ...course, status: "unpublished" as const, takenOffAt: new Date("2026-02-01") };
   await db.insert(courses).values([
@@ -41,25 +48,33 @@ beforeEach(async () => {
   await db.insert(lessons).values([1, 2, 3].map((chapterId) => ({ chapterId, title: "a", position: 0, body: words, empty: chapterId === 3 })));
 });
 
-const everything = async () => ({ topics: await db.select().from(topics).orderBy(topics.id), courses: await db.select().from(courses).orderBy(courses.id) });
+const everything = async () => ({
+  topics: await db.select().from(topics).orderBy(topics.id),
+  courses: await db.select().from(courses).orderBy(courses.id),
+  members: await db.select().from(members).orderBy(members.id),
+  applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
+});
 
-type Route = (request: Request, props: { params: Promise<{ course: string; topic: string }> }) => Promise<Response>;
+type Route = (request: Request, props: { params: Promise<{ course: string; topic: string; application: string; member: string }> }) => Promise<Response>;
 /** `number` is the one in the address. */
 async function call(route: Route, number: string | number = 1, body?: string, origin: string | null = "http://site.test") {
   const request = new Request("http://site.test/api/admin", { method: "POST", body, headers: origin ? { origin } : {} });
-  const response = await route(request, { params: Promise.resolve({ course: String(number), topic: String(number) }) });
+  const response = await route(request, { params: Promise.resolve({ course: String(number), topic: String(number), application: String(number), member: String(number) }) });
   return [response.status, ((await response.json()) as { why?: string }).why] as const;
 }
 const addOne: Route = (request) => add(request);
 
 /** Every address, with what would change something when an admin sends it. */
-const addresses: Record<string, [Route, number, string?]> = {
+const addresses: Record<string, [Route, number | string, string?]> = {
   "take a course off": [takeOff, 1],
   "allow a course again": [allowAgain, 2],
   "add a topic": [addOne, 0, '{"name":"Testing"}'],
   "rename a topic": [rename, 1, '{"name":"Servers"}'],
   "hide a topic": [hide, 1],
   "show a topic": [show, 2],
+  "answer an application": [answerOne, 1, '{"answer":"approved"}'],
+  "give the role": [giveRole, "budi"],
+  "take the role away": [takeRole, "ana"],
 };
 
 describe.each(Object.entries(addresses))("%s", (name, [route, number, body]) => {
@@ -88,8 +103,12 @@ test("a number that can't be one in the database is gone, also for a member who 
     expect((await call(rename, number, '{"name":"Servers"}'))[0], number).toBe(404);
     expect((await call(hide, number))[0], number).toBe(404);
   }
+  for (const number of ["0", "-1", "abc", "99999999999", "999"]) expect((await call(answerOne, number, '{"answer":"approved"}'))[0], number).toBe(404);
+  for (const id of ["nobody", "", "a b", "'", "\0", "a".repeat(65)]) for (const route of [giveRole, takeRole]) expect((await call(route, id))[0], JSON.stringify(id)).toBe(404);
   vi.mocked(currentMember).mockResolvedValue(ana);
   expect(await call(takeOff, "abc")).toEqual([403, "not-allowed"]);
+  expect(await call(answerOne, "abc")).toEqual([403, "not-allowed"]);
+  expect(await call(giveRole, "nobody")).toEqual([403, "not-allowed"]);
 });
 
 test("each refusal has its own answer, and changes nothing", async () => {
@@ -103,7 +122,14 @@ test("each refusal has its own answer, and changes nothing", async () => {
   expect(await call(addOne, 0, JSON.stringify({ name: "a".repeat(41) }))).toEqual([422, "too-long"]);
   expect(await call(addOne, 0, '{"name":"backend"}')).toEqual([409, "taken"]);
   expect(await call(rename, 2, '{"name":"BACKEND"}')).toEqual([409, "taken"]);
+  for (const body of [undefined, "null", "{}", '{"answer":"maybe"}', JSON.stringify({ answer: "declined", note: "a".repeat(501) })]) expect(await call(answerOne, 1, body), body).toEqual([422, "invalid"]);
   // The only shown topic stays.
   expect(await call(hide, 1)).toEqual([409, "last-one"]);
   expect(await everything()).toEqual(before);
+});
+
+test("an application that somebody else answered is said to be changed", async () => {
+  expect(await call(answerOne, 1, '{"answer":"declined","note":"Not yet"}')).toEqual([200, undefined]);
+  expect(await call(answerOne, 1, '{"answer":"approved"}')).toEqual([409, "changed"]);
+  expect((await db.select().from(members).where(sql`id = 'budi'`))[0]!.role).toBe("student");
 });

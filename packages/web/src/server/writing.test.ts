@@ -3,11 +3,11 @@ import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { limits } from "../limits";
 import { askedInside, useTestDatabase } from "./db/for-tests";
 import { chapters, courses, images, lessons, members, topics } from "./db/schema";
-import type { Member } from "./permissions";
+import { NotAllowed, type Member } from "./permissions";
 import { adminCourses, takeOff } from "./admin";
 import { catalogFront, countPublished, listPublished, moreCourses, publishedCourse, publishedLesson } from "./courses";
 import * as writing from "./writing";
-import { createCourse, deleteCourse, myCourse, myCourses, myLesson, publish, saveCourse, saveCover, saveLesson, unpublish, type CourseDetails, type Outline } from "./writing";
+import { createCourse, deleteCourse, hasCourses, myCourse, myCourses, myLesson, publish, saveCourse, saveCover, saveLesson, unpublish, type CourseDetails, type Outline } from "./writing";
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 beforeAll(async () => {
@@ -23,7 +23,7 @@ beforeEach(async () => {
   await db.insert(members).values([ana, budi, sari].map(({ id, name }) => ({ id, name, email: `${id}@example.com` })));
 });
 
-const person = (id: string, name: string, isAdmin = false): Member => ({ id, name, image: null, isAdmin });
+const person = (id: string, name: string, isAdmin = false): Member => ({ id, name, image: null, role: "mentor", isAdmin });
 const ana = person("ana", "Ana");
 const budi = person("budi", "Budi");
 const sari = person("sari", "Sari", true);
@@ -114,7 +114,7 @@ describe("someone else's course", () => {
   };
 
   test("every function of writing.ts is in these tables", () => {
-    const listed = new Set([...Object.keys(calls).map((name) => name.split(" ")[0]), "createCourse", "myCourses"]);
+    const listed = new Set([...Object.keys(calls).map((name) => name.split(" ")[0]), "createCourse", "myCourses", "hasCourses"]);
     const there = Object.entries(writing).filter(([, value]) => typeof value === "function").map(([name]) => name);
     expect([...listed].sort()).toEqual(there.sort());
   });
@@ -156,6 +156,33 @@ describe("someone else's course", () => {
     const before = await everything();
     expect(await call(ana, { id: 999, chapterIds: [1], lessonIds: [1] }, "the-last-save")).toEqual(name.startsWith("my") ? undefined : gone);
     expect(await everything()).toEqual(before);
+  });
+
+  describe("of someone who isn't a mentor any more", () => {
+    const former: Member = { ...ana, role: "student" };
+    const kept = ["unpublish", "deleteCourse"];
+    const writes: Record<string, Call> = { ...calls, createCourse: (who) => createCourse(who, details) };
+
+    test.each(Object.keys(writes).filter((name) => !kept.includes(name)))("%s is refused, also for an admin, and changes nothing", async (name) => {
+      const course = await seed(ana, { lastSave: "the-last-save" });
+      const before = await everything();
+      for (const who of [former, { ...former, isAdmin: true }]) await expect(writes[name]!(who, course, "the-last-save")).rejects.toThrow(NotAllowed);
+      expect(await everything()).toEqual(before);
+    });
+
+    test("they still see what they wrote, and can unpublish and delete it. Not what someone else wrote", async () => {
+      const mine = await seed(ana, { status: "published" });
+      const theirs = await seed(budi, { status: "published" });
+      expect((await myCourses(former)).map((course) => course.id)).toEqual([mine.id]);
+      expect(await unpublish(former, theirs.id)).toEqual(gone);
+      expect(await deleteCourse(former, theirs.id)).toEqual(gone);
+      expect(await unpublish(former, mine.id)).toEqual({ ok: true });
+      expect((await courseRow(mine.id)).status).toBe("unpublished");
+      expect(await hasCourses(former)).toBe(true);
+      expect(await deleteCourse(former, mine.id)).toEqual({ ok: true });
+      expect((await db.select().from(courses)).map((course) => course.id)).toEqual([theirs.id]);
+      expect(await hasCourses(former)).toBe(false);
+    });
   });
 
   test("my courses are only mine, also for an admin", async () => {

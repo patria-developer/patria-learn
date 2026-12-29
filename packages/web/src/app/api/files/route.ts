@@ -3,12 +3,14 @@ import { limits } from "../../../limits";
 import { fromThisSite } from "../../../server/api";
 import { addFile, type FileProblem } from "../../../server/files";
 import { currentMember } from "../../../server/member";
+import { isMentor } from "../../../server/permissions";
 import { readUpTo } from "../../../server/upload-body";
 import { whatWentWrong } from "../../../server/what-went-wrong";
 
-type Problem = FileProblem | "signed-out" | "failed";
+type Problem = FileProblem | "signed-out" | "not-mentor" | "failed";
 const statuses: Record<Problem, number> = {
   "signed-out": 401,
+  "not-mentor": 403,
   empty: 400,
   "too-big": 413,
   "not-allowed": 415,
@@ -34,6 +36,8 @@ export async function POST(request: Request) {
     if (!fromThisSite(request)) return refuse("failed", 403);
     const member = await currentMember();
     if (!member) return refuse("signed-out");
+    // Before the body is read, so it takes no memory.
+    if (!isMentor(member)) return refuse("not-mentor");
     if (Number(request.headers.get("content-length")) > limits.fileBytes) return refuse("too-big");
     if (held.length >= mostHeld || held.filter((id) => id === member.id).length >= mostHeldEach) return refuse("failed", 503);
     held.push(member.id);

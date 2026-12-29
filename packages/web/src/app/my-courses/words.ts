@@ -12,6 +12,7 @@ type Why = Reason | "offline" | "blocked";
 export type What = "course" | "lesson";
 
 const signedOut = "You're signed out. Sign in again in a new tab, then come back here.";
+const notMentor = "You aren't a mentor any more, so nothing can be saved here.";
 const otherSite = "Not saved. This page was opened at another address than the site's own, so nothing can be changed from it.";
 
 export const takenOff = "An admin took this course off. You can change it, and publish it again after an admin allows it.";
@@ -32,6 +33,8 @@ function refused(why: Why, what: What): string {
   switch (why) {
     case "signed-out":
       return signedOut;
+    case "not-allowed":
+      return `Not saved. ${notMentor} Copy what you still need.`;
     case "gone":
       // The server can't say which it is, and each half is true for one of them.
       return what === "course"
@@ -84,6 +87,8 @@ function no(why: Why, start: string): string {
       return unanswered;
     case "signed-out":
       return `${start} ${signedOut}`;
+    case "not-allowed":
+      return `${start} ${notMentor}`;
     case "gone":
       return `${start} This course isn't there any more, or you're signed in as someone else.`;
     case "taken-off":

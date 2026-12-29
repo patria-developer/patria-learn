@@ -1,6 +1,7 @@
 /**
  * Everything an author reads or changes. Every function takes the member first and starts from `isMine`, so a course of
- * someone else is the same as one that isn't there. Who may do what: `permissions.ts`.
+ * someone else is the same as one that isn't there. Writing is only for a mentor. Someone who no longer is one keeps the
+ * list of their courses, and can unpublish and delete them. Who may do what: `permissions.ts`.
  */
 import { coverKinds } from "@patria/platform-kit/parts/course-cover";
 import { and, asc, count, desc, eq, getTableColumns, inArray, isNull, sql, type SQL } from "drizzle-orm";
@@ -11,7 +12,7 @@ import { cleanLine } from "../text";
 import { coverPicture, placing } from "./cover";
 import { db } from "./db";
 import { chapters, courses, images, lessons, members, topics } from "./db/schema";
-import { isMine, mayPublish, type Member } from "./permissions";
+import { isMine, mayPublish, mentorOnly, type Member } from "./permissions";
 import { missing } from "./readable";
 
 /** Why nothing was changed. The pages turn these into words. */
@@ -47,6 +48,11 @@ async function change<Result extends object>(work: (tx: Tx) => Promise<Result>):
     if (error instanceof Refused) return { ok: false, why: error.why };
     throw error;
   }
+}
+/** A change that only a mentor may make. */
+async function write<Result extends object>(member: Member, work: (tx: Tx) => Promise<Result>) {
+  mentorOnly(member);
+  return change(work);
 }
 function valid<Shape extends z.ZodType>(shape: Shape, value: unknown): z.output<Shape> {
   const { success, data } = shape.safeParse(value);
@@ -134,7 +140,7 @@ async function pickable(tx: Tx, topicId: number) {
 
 /** Makes a draft. */
 export const createCourse = (member: Member, input: NewCourse) =>
-  change(async (tx) => {
+  write(member, async (tx) => {
     const about = valid(started, input);
     if (about.topicId !== null) await pickable(tx, about.topicId);
     // One after the other, or two at the same moment would both count the same courses.
@@ -157,8 +163,12 @@ export async function myCourses(member: Member) {
   return all.map(({ takenOffAt, ...course }) => ({ ...course, ...stateOf({ ...course, takenOffAt }) }));
 }
 
+/** Whether there is anything on their "My courses". */
+export const hasCourses = async (member: Member) => (await db().select({ id: courses.id }).from(courses).where(isMine(member)).limit(1)).length > 0;
+
 /** One of the member's courses with all its chapters and lessons, or undefined. */
 export async function myCourse(member: Member, courseId: number) {
+  mentorOnly(member);
   if (!id.safeParse(courseId).success) return undefined;
   const [course] = await db().select({ ...getTableColumns(courses), picture: coverPicture }).from(courses).where(and(isMine(member), eq(courses.id, courseId)));
   if (!course) return undefined;
@@ -168,6 +178,7 @@ export async function myCourse(member: Member, courseId: number) {
 
 /** A lesson of one of the member's courses, or undefined. */
 export async function myLesson(member: Member, courseId: number, lessonId: number) {
+  mentorOnly(member);
   if (!id.safeParse(courseId).success || !id.safeParse(lessonId).success) return undefined;
   const [found] = await db()
     .select({ course: { id: courses.id, title: courses.title, status: courses.status, takenOffAt: courses.takenOffAt }, lesson: { id: lessons.id, title: lessons.title, body: lessons.body, revision: lessons.revision } })
@@ -183,7 +194,7 @@ export async function myLesson(member: Member, courseId: number, lessonId: numbe
  * are left out are deleted. The answer has the outline in the same order, so the page can take over the new ids.
  */
 export const saveCourse = (member: Member, courseId: number, input: Saving & { details: CourseDetails; outline: Outline }) =>
-  change(async (tx) => {
+  write(member, async (tx) => {
     const { revision, save, by } = valid(saving, input);
     const course = await take(tx, member, courseId);
     // Saved before, and only the answer got lost. When a lesson page has renamed something since, the outline isn't the one that was sent.
@@ -247,7 +258,7 @@ export const saveCourse = (member: Member, courseId: number, input: Saving & { d
 
 /** Saves a lesson's title and text. */
 export const saveLesson = (member: Member, courseId: number, lessonId: number, input: Saving & { title: string; body: unknown }) =>
-  change(async (tx) => {
+  write(member, async (tx) => {
     const { revision, save, by } = valid(saving, input);
     const course = await take(tx, member, courseId);
     const { data: number } = id.safeParse(lessonId);
@@ -282,7 +293,7 @@ export const saveLesson = (member: Member, courseId: number, lessonId: number, i
  * course only by hand.
  */
 export const saveCover = (member: Member, courseId: number, input: Saving & CoverChoice) =>
-  change(async (tx) => {
+  write(member, async (tx) => {
     const { revision, save, by } = valid(saving, input);
     const course = await take(tx, member, courseId);
     const now = async () => (await tx.select({ picture: coverPicture }).from(courses).where(eq(courses.id, course.id)))[0]!.picture;
@@ -306,7 +317,7 @@ export const saveCover = (member: Member, courseId: number, input: Saving & Cove
 
 /** Puts a course in the catalog. The date is that of the first time, so nobody can bring an old course back to the top. */
 export const publish = (member: Member, courseId: number) =>
-  change(async (tx) => {
+  write(member, async (tx) => {
     const course = await take(tx, member, courseId);
     if (!mayPublish(course)) throw new Refused("taken-off");
     if (course.topicId === null) throw new Refused("nothing-to-read");

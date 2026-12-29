@@ -14,6 +14,7 @@
   "imports": {
     "#parts/*": "./src/parts/*.tsx",
     "#lib/icons": "./src/lib/icons.tsx",
+    "#lib/finished-mark": "./src/lib/finished-mark.tsx",
     "#lib/mode": "./src/lib/mode.tsx",
     "#lib/link": "./src/lib/link.tsx",
     "#lib/link-pending": "./src/lib/link-pending.tsx",

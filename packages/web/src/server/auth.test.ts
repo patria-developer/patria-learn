@@ -108,7 +108,19 @@ test("neither the IP address, the browser nor any token of Google is stored", as
 
 test("the site knows the member by name and picture, never by email", async () => {
   const member = await who();
-  expect(member).toEqual({ id: expect.any(String), name: "Rina", image: `${issuer}/picture/R`, isAdmin: false });
+  expect(member).toEqual({ id: expect.any(String), name: "Rina", image: `${issuer}/picture/R`, role: "student", isAdmin: false });
+});
+
+test("everyone starts as a student. A role that changes counts from the next request on, and signing in again keeps it", async () => {
+  const rina = (await who())!;
+  const give = (role: "student" | "mentor") => database.update(members).set({ role }).where(eq(members.id, rina.id));
+  await give("mentor");
+  expect(await who()).toMatchObject({ id: rina.id, role: "mentor" });
+  browser = new Map();
+  await signIn({ person: "rina" });
+  expect(await who()).toMatchObject({ id: rina.id, role: "mentor" });
+  await give("student");
+  expect(await who()).toMatchObject({ id: rina.id, role: "student" });
 });
 
 test("a changed name and picture are followed, also on the member's courses", async () => {
@@ -132,7 +144,7 @@ test("a changed name and picture are followed, also on the member's courses", as
 test("an admin is who ADMIN_EMAILS names, whatever the letters' case", async () => {
   browser = new Map();
   await signIn({ person: "sari" });
-  expect(await who()).toMatchObject({ name: "Admin Sari", isAdmin: true });
+  expect(await who()).toMatchObject({ name: "Admin Sari", isAdmin: true, role: "student" });
 });
 
 test("an unverified email doesn't get in, and leaves no row", async () => {

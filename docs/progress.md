@@ -165,3 +165,35 @@ A lesson can give readers a file to keep.
 
 - [x] **D1** A file to download in a lesson: PDF, Word, text, Markdown and CSV
   - Proof: On the built site behind nginx, `e2e/files.spec.ts` takes a PDF from the editor to a signed-out reader's downloads, under the card's name and byte for byte. After unpublishing, the reader gets nothing and the author still gets the file. It adds every kind from the `/` menu, by drop and by paste, and a file a lesson doesn't take is refused in words before anything is sent. Sent anyway, the server refuses it too: nginx stops 22.5 MB, and 20,000,000 bytes reach the app. With an upload slowed to half a megabyte a second, the bar says how far it is and can stop it, and a writer who went on in the text or the title keeps the keyboard and their place. `bun run test` passes 2804 tests, `bun run test:site` 267, `bun run test:release` 72 checks, `bun run test:backup` 86 and `bun run test:server` 81. In the last two a file goes through a night's backup and comes back on an empty server byte for byte, and in the server rehearsal a 20 MB file gets through HTTPS while one of 22.5 MB is refused by nginx. `bun run test:migrations` adds `images.kind` to an empty database and to version 0.1.0's with sample data, where every row keeps what it held. Of 150 faults planted one at a time, the tests caught 149, and the one left changes no answer. 185 of 185 real Word documents are taken, and two with macros are refused. The card was looked at in light and dark at 320, 390, 1280 and 2048 pixels, the lesson pages at 390, 1280 and 2048. What was measured and what was not tried is in [decision 17](decisions/017-files.md).
+
+## M8. Roles
+
+Every member is a student or a mentor, and an admin says who is a mentor. [Decision 18](decisions/018-roles-student-mentor-admin.md) has the rules. A2 and A3 go online in the same version. The numbers behind "issue" are those on GitHub.
+
+- [x] **A1** The rules for roles and mentorship, before any code (issue 26)
+  - Proof: `bun run check` opens every link between the docs and finds none broken. The tables in `architecture.md` cover a visitor, a student, a mentor with their own and with another's things, and an admin, for courses, roles and mentorship. Each table, address and limit that issues 27, 28 and 31 to 34 name was looked up in the docs one by one. The review tried the locks of decision 19 on Postgres 18.7: of six bookings one student sends at once three are stored, and two mentors who book each other don't block each other.
+- [ ] **A2** Student and mentor as roles, checked on the server (issue 27)
+  - Next: it is built. Run `bun run test:site`, `bun run test:migrations` and `bun run test:server` on it. It can only go online together with A3, or no new member can write.
+- [ ] **A3** Asking to become a mentor, and the admin's answer (issue 28)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it, together with A2.
+
+## M9. Mentorship
+
+A student finds a mentor and books a session. [Decision 19](decisions/019-mentorship-booking.md) has the rules.
+
+- [ ] **B1** Kit parts for mentors, availability and booking (issue 30)
+- [ ] **B2** A mentor's page, and the list of mentors (issue 31)
+- [ ] **B3** Availability, and the free slots worked out from it (issue 32)
+- [ ] **B4** Booking a session, never twice the same time, and a file for the calendar once it is confirmed (issue 33)
+- [ ] **B5** The sessions of a student and of a mentor, and mail when the server has a mail server (issue 34)
+
+## M10. Learning
+
+A course says what it teaches, and a student keeps their place in it. C1 needs nothing of M8 or M9.
+
+Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
+
+- [ ] **C1** What a reader will learn, on the course page (issue 29)
+- [ ] **C2** Saved courses, and the lessons a student finished (issue 40)
+  - Next: it is built. Run `bun run test:site` and `bun run test:migrations` on it.
+- [ ] **C3** A student's own notes and marked lessons (issue 46)

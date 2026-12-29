@@ -18,6 +18,7 @@ import { LessonList } from "../src/parts/lesson-list";
 import { PickMenu } from "../src/parts/pick-menu";
 import { CourseEnd, LessonNav } from "../src/parts/lesson-nav";
 import { CourseOutline } from "../src/parts/course-outline";
+import { StartReading } from "../src/parts/start-reading";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
@@ -241,4 +242,30 @@ test("a title is closed off from the words and numbers before it, whatever its d
 test("text takes its direction from what it says", () => {
   const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
   expect(css).toMatch(/:where\(p, h1, h2, h3, h4, li,[^)]*, input, textarea\) \{ unicode-bidi: plaintext; \}/);
+});
+
+describe("the lessons a reader finished", () => {
+  const lessons = [{ id: 1, title: "A", href: "/a", finished: true }, { id: 2, title: "B", href: "/b" }, { id: 3, title: "C", href: "/c" }];
+  const rows = (markup: string) => [...markup.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((row) => text(row[1]!));
+
+  test("are named in both lists, not only drawn, and counted on the course's page", () => {
+    const outline = html(h(CourseOutline, { course: 1, chapters: [{ id: "1", title: "Start", lessons }] }));
+    expect(rows(outline)).toEqual(["1AFinished", "2B", "3C"]);
+    expect(text(outline)).toContain("1 of 3 finished");
+    expect(rows(html(h(LessonList, { chapters: [{ id: "1", title: "Start", lessons: lessons.map((lesson) => ({ ...lesson, id: String(lesson.id) })) }] })))).toEqual(["1AFinished", "2B", "3C"]);
+    expect(text(html(h(CourseOutline, { course: 1, chapters: [{ id: "1", title: "Start", lessons: [lessons[1]!] }] })))).not.toContain("finished");
+  });
+
+  test("the main button leads to the first one that is left", () => {
+    const button = (finished?: number[]) => {
+      const markup = html(h(StartReading, { course: 1, lessons, finished }));
+      return [/href="([^"]*)"/.exec(markup)![1], text(markup)];
+    };
+    expect(button()).toEqual(["/a", "Start reading"]);
+    expect(button([])).toEqual(["/a", "Start reading"]);
+    expect(button([1])).toEqual(["/b", "Go on with lesson 2Next is B"]);
+    expect(button([1, 2])).toEqual(["/c", "Go on with lesson 3Next is C"]);
+    expect(button([2])).toEqual(["/a", "Go on with lesson 1Next is A"]);
+    expect(button([1, 2, 3])).toEqual(["/a", "Read it againYou finished every lesson"]);
+  });
 });
