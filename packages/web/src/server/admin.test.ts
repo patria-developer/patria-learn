@@ -2,11 +2,13 @@ import { eq, sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { publishedCourse } from "./courses";
 import * as admin from "./admin";
-import { addTopic, adminCourses, adminOrders, allTopics, allowAgain, coursesPerAdminPage, hideTopic, renameTopic, takeOff } from "./admin";
+import { addTopic, adminCourses, adminMembers, adminOrders, allTopics, allowAgain, answerApplication, giveRole, hideTopic, howManyWait, perAdminPage, renameTopic, takeOff, waitingApplications } from "./admin";
+import { apply, myApplication } from "./applications";
 import { askedInside, useTestDatabase } from "./db/for-tests";
-import { chapters, courses, lessons, members, topics } from "./db/schema";
+import { chapters, courses, lessons, members, mentorApplications, topics } from "./db/schema";
 import type { AdminList, AdminOrder } from "./admin";
 import type { Member } from "./permissions";
+import { limits } from "../limits";
 import { publish, saveCourse, saveLesson } from "./writing";
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
@@ -23,11 +25,16 @@ beforeEach(async () => {
   await db.insert(members).values([
     { id: ana.id, name: ana.name, email: "ana@example.com" },
     { id: sari.id, name: sari.name, email: "sari@example.com" },
+    { id: budi.id, name: budi.name, email: "budi@example.com" },
   ]);
+  await db.insert(mentorApplications).values({ ...written, memberId: budi.id });
 });
 
-const ana: Member = { id: "ana", name: "Ana", image: null, isAdmin: false };
-const sari: Member = { id: "sari", name: "Sari", image: null, isAdmin: true };
+const ana: Member = { id: "ana", name: "Ana", image: null, role: "mentor", isAdmin: false };
+const sari: Member = { id: "sari", name: "Sari", image: null, role: "student", isAdmin: true };
+/** A student whose application waits. It has the number 1. */
+const budi: Member = { id: "budi", name: "Budi", image: null, role: "student", isAdmin: false };
+const written = { headline: "Developer", bio: "I teach", expertise: "SQL", portfolioUrl: "" };
 const [backend, design, retired] = [1, 2, 3];
 const words = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] };
 
@@ -36,6 +43,8 @@ const everything = async () => ({
   courses: await db.select().from(courses).orderBy(courses.id),
   chapters: await db.select().from(chapters).orderBy(chapters.id),
   lessons: await db.select().from(lessons).orderBy(lessons.id),
+  members: await db.select().from(members).orderBy(members.id),
+  applications: await db.select().from(mentorApplications).orderBy(mentorApplications.id),
 });
 
 /** Ana's course, published in January with one written lesson, unless told otherwise. */
@@ -64,6 +73,14 @@ describe("only admins", () => {
     addTopic: (who) => addTopic(who, "Testing"),
     renameTopic: (who) => renameTopic(who, backend!, "Servers"),
     hideTopic: (who) => hideTopic(who, backend!, true),
+    howManyWait: (who) => howManyWait(who),
+    waitingApplications: (who) => waitingApplications(who),
+    answerApplication: async (who) => (await answerApplication(who, 1, { answer: "approved" })).ok,
+    "answerApplication, no": async (who) => (await answerApplication(who, 1, { answer: "declined", note: "Not yet" })).ok,
+    adminMembers: (who) => adminMembers(who),
+    "adminMembers, searched": (who) => adminMembers(who, { search: "budi" }),
+    giveRole: (who) => giveRole(who, budi.id, "mentor"),
+    "giveRole, taken away": (who) => giveRole(who, ana.id, "student"),
   };
 
   test("every function of admin.ts is in the table", () => {
@@ -84,7 +101,7 @@ describe("only admins", () => {
       const published = await seed();
       const off = await seed(takenOff);
       const before = await everything();
-      await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("Only admins may do this");
+      await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("This member may not do this");
       expect(await everything()).toEqual(before);
     });
 
@@ -205,7 +222,7 @@ describe("adminCourses", () => {
   });
 
   test("20 more with each step, and never more steps than there are", async () => {
-    expect(coursesPerAdminPage).toBe(20);
+    expect(perAdminPage).toBe(20);
     expect(await adminCourses(sari, "published")).toEqual({ courses: [], found: 0, total: 0, steps: 1 });
     await db.insert(courses).values(Array.from({ length: 41 }, (_, i) => ({ title: `Course ${i + 1}`, level: "Beginner" as const, topicId: backend!, authorName: "Ana", status: "published" as const, publishedAt: day(i + 1) })));
     const at = async (steps: number) => {
@@ -378,5 +395,139 @@ describe("topics", () => {
     const before = await everything();
     expect(await hideTopic(sari, 999, hidden)).toBe("gone");
     expect(await everything()).toEqual(before);
+  });
+});
+
+const roleOf = async (id: string) => (await db.select({ role: members.role }).from(members).where(eq(members.id, id)))[0]?.role;
+const application = async (number = 1) => (await db.select().from(mentorApplications).where(eq(mentorApplications.id, number)))[0]!;
+
+describe("waitingApplications", () => {
+  test("whoever asked first is on top, with everything they wrote, and answered ones are gone", async () => {
+    await db.insert(members).values([1, 2, 3].map((n) => ({ id: `m${n}`, name: `Member ${n}`, email: `m${n}@example.com` })));
+    const at = (day: number) => new Date(2020, 0, day);
+    await db.insert(mentorApplications).values([
+      { ...written, memberId: "m1", createdAt: at(3) },
+      { ...written, memberId: "m2", createdAt: at(1), portfolioUrl: "https://example.org/" },
+      { ...written, memberId: "m3", createdAt: at(2), status: "declined", reviewedAt: at(4) },
+    ]);
+    const { applications, found, steps } = await waitingApplications(sari);
+    expect([found, steps, applications.map((one) => one.name)]).toEqual([2 + 1, 1, ["Member 2", "Member 1", "Budi"]]);
+    expect(applications[0]).toEqual({ id: 3, name: "Member 2", ...written, portfolioUrl: "https://example.org/", sentAt: at(1) });
+    expect(await howManyWait(sari)).toBe(3);
+  });
+
+  test("20 more with each step, and never more steps than there are", async () => {
+    await db.insert(members).values(Array.from({ length: 41 }, (_, n) => ({ id: `m${n}`, name: `Member ${n}`, email: `m${n}@example.com` })));
+    await db.insert(mentorApplications).values(Array.from({ length: 41 }, (_, n) => ({ ...written, memberId: `m${n}` })));
+    const seen = async (steps: number) => (({ applications, found, steps }) => [applications.length, found, steps])(await waitingApplications(sari, steps));
+    expect([await seen(1), await seen(2), await seen(3), await seen(99), await seen(NaN)]).toEqual([[20, 42, 1], [40, 42, 2], [42, 42, 3], [42, 42, 3], [20, 42, 1]]);
+  });
+});
+
+describe("answerApplication", () => {
+  test("a yes makes them a mentor at once, and says who answered, when and with which note", async () => {
+    expect(await answerApplication(sari, 1, { answer: "approved", note: " Welcome\n here " })).toEqual({ ok: true });
+    expect(await application()).toMatchObject({ ...written, status: "approved", reviewedBy: "sari", reviewNote: "Welcome here", reviewedAt: expect.any(Date) });
+    expect(await roleOf("budi")).toBe("mentor");
+    expect(await howManyWait(sari)).toBe(0);
+  });
+
+  test("a no changes no role, and they can ask again", async () => {
+    expect(await answerApplication(sari, 1, { answer: "declined" })).toEqual({ ok: true });
+    expect(await roleOf("budi")).toBe("student");
+    expect(await myApplication(budi)).toMatchObject({ status: "declined", note: "" });
+    expect(await apply(budi, written)).toEqual({ ok: true });
+    expect(await howManyWait(sari)).toBe(1);
+  });
+
+  test("the first answer counts. The same one again by the same admin is fine", async () => {
+    const no = { answer: "declined", note: "Not yet" };
+    expect(await answerApplication(sari, 1, no)).toEqual({ ok: true });
+    const before = await everything();
+    expect(await answerApplication(sari, 1, no)).toEqual({ ok: true });
+    expect(await answerApplication({ ...ana, isAdmin: true }, 1, no)).toEqual({ ok: false, why: "changed" });
+    expect(await answerApplication(sari, 1, { ...no, note: "Other" })).toEqual({ ok: false, why: "changed" });
+    expect(await answerApplication(sari, 1, { answer: "approved", note: "Not yet" })).toEqual({ ok: false, why: "changed" });
+    expect(await everything()).toEqual(before);
+  });
+
+  test("two answers at the same moment: one of them counts, and the role is what that one says", async () => {
+    const got = await Promise.all([answerApplication(sari, 1, { answer: "approved" }), answerApplication({ ...ana, isAdmin: true }, 1, { answer: "declined" })]);
+    expect(got.filter((one) => one.ok)).toHaveLength(1);
+    expect(await roleOf("budi")).toBe((await application()).status === "approved" ? "mentor" : "student");
+  });
+
+  test.each([undefined, null, "approved", {}, { answer: "pending" }, { answer: "yes" }, { answer: "approved", note: 5 }, { answer: "approved", note: "a".repeat(limits.adminNote + 1) }])("%j is refused", async (input) => {
+    const before = await everything();
+    expect(await answerApplication(sari, 1, input)).toEqual({ ok: false, why: "invalid" });
+    expect(await everything()).toEqual(before);
+  });
+
+  test("the longest note fits, and an application that isn't there is gone", async () => {
+    expect(await answerApplication(sari, 99, { answer: "approved" })).toEqual({ ok: false, why: "gone" });
+    expect(await answerApplication(sari, 1, { answer: "declined", note: "a".repeat(limits.adminNote) })).toEqual({ ok: true });
+  });
+});
+
+describe("adminMembers", () => {
+  const names = async (search = "", steps = 1) => (await adminMembers(sari, { search, steps })).members.map((one) => one.name);
+
+  test("without a search the mentors, and with one everyone whose name has every word", async () => {
+    await db.update(members).set({ role: "mentor" }).where(eq(members.id, "ana"));
+    await db.insert(members).values([
+      { id: "b2", name: "budi santoso", email: "b2@example.com" },
+      { id: "o", name: "O’Brien", email: "o@example.com", role: "mentor" },
+    ]);
+    expect(await names()).toEqual(["Ana", "O’Brien"]);
+    expect(await names("BUDI")).toEqual(["Budi", "budi santoso"]);
+    expect(await names("san bud")).toEqual(["budi santoso"]);
+    expect(await names("o'brien")).toEqual(["O’Brien"]);
+    // An address isn't searched: it is shown to nobody.
+    for (const none of ["example.com", "nobody", "%", "_"]) expect(await names(none), none).toEqual([]);
+  });
+
+  test("says how many courses are published, and nothing about the others or the address", async () => {
+    await seed();
+    await seed({ status: "draft", publishedAt: null });
+    await seed(takenOff);
+    expect((await adminMembers(sari, { search: "ana" })).members).toEqual([{ id: "ana", name: "Ana", role: "student", joinedAt: expect.any(Date), published: 1 }]);
+    expect((await adminMembers(sari, { search: "budi" })).members[0]!.published).toBe(0);
+  });
+
+  test("20 more with each step", async () => {
+    await db.insert(members).values(Array.from({ length: 25 }, (_, n) => ({ id: `m${n}`, name: `Many ${String(n).padStart(2, "0")}`, email: `m${n}@example.com` })));
+    expect([(await names("many")).length, (await names("many", 2)).length, (await names("many", 9)).length]).toEqual([20, 25, 25]);
+    expect((await names("many"))[0]).toBe("Many 00");
+    expect(await adminMembers(sari, { search: "many", steps: 9 })).toMatchObject({ found: 25, steps: 2 });
+  });
+});
+
+describe("giveRole", () => {
+  test("gives and takes the role, as often as asked, and for the admin themselves too", async () => {
+    for (const [id, role] of [["ana", "mentor"], ["ana", "mentor"], ["ana", "student"], ["ana", "student"], ["sari", "mentor"]] as const) {
+      expect(await giveRole(sari, id, role)).toBe(true);
+      expect(await roleOf(id)).toBe(role);
+    }
+    expect(await giveRole(sari, "nobody", "mentor")).toBe(false);
+  });
+
+  test("an application that waits is answered with a yes. Taking the role away leaves it as it is", async () => {
+    await giveRole(sari, "budi", "student");
+    expect((await application()).status).toBe("pending");
+    await giveRole(sari, "ana", "mentor");
+    expect((await application()).status).toBe("pending");
+    await giveRole(sari, "budi", "mentor");
+    expect(await application()).toMatchObject({ status: "approved", reviewedBy: "sari", reviewNote: "" });
+    await giveRole(sari, "budi", "student");
+    expect((await application()).status).toBe("approved");
+    expect(await apply(budi, written)).toEqual({ ok: true });
+  });
+
+  test("taking it away touches no course", async () => {
+    await seed();
+    await seed({ status: "draft", publishedAt: null });
+    const before = await everything();
+    await giveRole(sari, "ana", "student");
+    expect({ ...(await everything()), members: [] }).toEqual({ ...before, members: [] });
   });
 });

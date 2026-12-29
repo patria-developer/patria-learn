@@ -5,12 +5,13 @@ import { NotAllowed } from "./permissions";
 import { settings } from "./settings";
 import { whatWentWrong } from "./what-went-wrong";
 import type { TopicAnswer } from "./admin";
+import type { ApplicationRefusal } from "./applications";
 import type { Refusal } from "./writing";
 
 /** Larger than any form can send: a lesson is at most `limits.lessonBytes`. */
 const largest = 600_000;
 
-export type Reason = Refusal | Exclude<TopicAnswer, "done"> | "signed-out" | "not-allowed" | "other-site" | "failed";
+export type Reason = Refusal | ApplicationRefusal | Exclude<TopicAnswer, "done"> | "signed-out" | "not-allowed" | "other-site" | "failed";
 const statuses: Record<Reason, number> = {
   "signed-out": 401,
   "not-allowed": 403,
@@ -21,6 +22,7 @@ const statuses: Record<Reason, number> = {
   "nothing-to-read": 409,
   "taken-off": 409,
   "too-many": 409,
+  pending: 409,
   invalid: 422,
   "too-long": 422,
   "no-name": 422,

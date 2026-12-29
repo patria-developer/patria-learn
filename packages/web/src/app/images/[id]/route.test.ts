@@ -12,7 +12,7 @@ const store = vi.hoisted(() => ({ settings: {} as Record<string, string> }));
 vi.mock("../../../server/settings", () => ({ settings: () => store.settings }));
 vi.mock("../../../server/member", () => ({ currentMember: vi.fn() }));
 
-const ana = { id: "ana", name: "Ana", image: null, isAdmin: false };
+const ana = { id: "ana", name: "Ana", image: null, role: "mentor" as const, isAdmin: false };
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let storage: Awaited<ReturnType<typeof startTestStorage>>;
 let picture: string;

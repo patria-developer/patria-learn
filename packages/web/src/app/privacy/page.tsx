@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title="If you sign in">
-        <Text>Only writing needs an account. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
+        <Text>You need an account to write, and to save a course for later. You sign in with Google, so we never see or keep a password. From Google we keep:</Text>
         <BulletList
           items={[
             "your name, which readers see on your courses",
@@ -42,6 +42,15 @@ export default async function PrivacyPage() {
             "the number Google uses for your account, so you get the same account next time",
           ]}
         />
+        <Text>
+          We also keep whether you are a student or a mentor, because only a mentor can write. Admins can look you up by name. They see which of the two you are,
+          when you first signed in and how many of your courses are published, but not your email address.
+        </Text>
+        <Text>
+          If you ask to become a mentor, we keep what you write there: who you are, what you can teach and a link to your work. Only you and the admins can read
+          it. With it we keep the answer, the note an admin may write to you, and which admin answered. You see the note, but not who wrote it.
+        </Text>
+        <Text>If you save a course, we keep which one and when, so you find it on each of your devices. Only you see it, not its author or an admin.</Text>
         <Text>We don't keep your IP address (your internet connection's number) or which browser you use with your account.</Text>
         <Text>Google knows that you signed in here.</Text>
       </Section>
@@ -109,6 +118,8 @@ export default async function PrivacyPage() {
         <BulletList
           items={[
             "Your account and your courses: until you delete a course, or ask us to delete everything.",
+            "What you sent to become a mentor, with its answer: as long as your account.",
+            "Which courses you saved: until you remove them from My learning, or as long as your account.",
             "A picture or a file that none of your lessons uses: at least a week, then a nightly clean-up removes it. When your space for pictures and files is full, it can go after a day.",
             "Backups: every night we copy what is stored to a place away from the server. The copy is private, but not locked with a key of our own. It is deleted after about 30 days.",
             "Each update of the site also leaves a copy of the database on the server, deleted after about 30 days.",
@@ -118,8 +129,8 @@ export default async function PrivacyPage() {
 
       <Section title="Having everything deleted">
         <Text>
-          You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses
-          and your pictures and files. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
+          You can delete a course yourself, in My courses. To have everything deleted, ask us. We then remove your account, your sign-ins, your courses,
+          your pictures and files, what you sent to become a mentor, and which courses you saved. Copies stay in the backups for about 30 days. If we have to bring back a backup from before you asked, we delete your things
           again.
         </Text>
       </Section>

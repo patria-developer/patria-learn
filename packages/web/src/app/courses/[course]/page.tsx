@@ -4,6 +4,7 @@ import { CourseHeader } from "@patria/platform-kit/parts/course-header";
 import { CourseLayout } from "@patria/platform-kit/parts/course-layout";
 import { CourseOutline } from "@patria/platform-kit/parts/course-outline";
 import { Page } from "@patria/platform-kit/parts/page";
+import { Stack } from "@patria/platform-kit/parts/stack";
 import { StartReading } from "@patria/platform-kit/parts/start-reading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -13,7 +14,8 @@ import { pageTags } from "@/server/link-tags";
 import { siteName } from "@/site";
 import { coverKind } from "../../cover";
 import { More } from "../more";
-import { found } from "../shared";
+import { SaveCourse } from "../save-course";
+import { found, savedByReader } from "../shared";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function CoursePage(props: Props) {
   const course = await courseAt(props);
-  const further = await moreCourses(course.id);
+  const [further, saved] = await Promise.all([moreCourses(course.id), savedByReader(course.id)]);
   // A hidden topic has no filter to link to.
   const shown = further !== undefined && !further.topic.hidden;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
@@ -58,7 +60,14 @@ export default async function CoursePage(props: Props) {
             chapterCount={course.chapters.length}
             cover={coverKind(course.cover)}
             picture={course.picture}
-            action={lessons.length > 0 && <StartReading course={course.id} lessons={lessons} />}
+            action={
+              (lessons.length > 0 || saved !== undefined) && (
+                <Stack gap="xs">
+                  {lessons.length > 0 && <StartReading course={course.id} lessons={lessons} />}
+                  {saved !== undefined && <SaveCourse id={course.id} saved={saved} />}
+                </Stack>
+              )
+            }
           />
         }
       >

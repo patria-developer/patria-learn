@@ -8,7 +8,7 @@ import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanSearch } from "../text";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
-import { chapters, courses, lessons, topics } from "./db/schema";
+import { chapters, courses, lessons, savedCourses, topics } from "./db/schema";
 
 const isPublished = eq(courses.status, "published");
 /** Its author has started a lesson and not written anything yet. Readers don't see it. */
@@ -228,6 +228,25 @@ export const publishedLesson = cache(async (courseId: number, lessonId: number) 
   if (!row) return undefined;
   return { course, lesson: { ...lesson, body: row.body, number: index + 1 }, previous: all[index - 1], next: all[index + 1] };
 });
+
+/** How many more saved courses the list shows with each step. */
+export const savedPerStep = 20;
+
+/** What a member saved, the last one first. A course that isn't published any more is left out, and not counted. */
+export async function savedBy(memberId: string, steps = 1) {
+  const where = and(isPublished, eq(savedCourses.memberId, memberId));
+  const [{ found } = { found: 0 }] = await db().select({ found: count() }).from(savedCourses).innerJoin(courses, eq(courses.id, savedCourses.courseId)).where(where);
+  const shown = Math.min(Math.max(1, Number.isInteger(steps) ? steps : 1), Math.max(1, Math.ceil(found / savedPerStep)));
+  const list = await db()
+    .select({ ...summary, lessonCount, savedAt: savedCourses.createdAt })
+    .from(savedCourses)
+    .innerJoin(courses, eq(courses.id, savedCourses.courseId))
+    .innerJoin(topics, eq(topics.id, courses.topicId))
+    .where(where)
+    .orderBy(desc(savedCourses.createdAt), desc(savedCourses.courseId))
+    .limit(shown * savedPerStep);
+  return { courses: list, found, steps: shown };
+}
 
 /** What a sitemap lists: a row for each lesson of each published course, and one for a course without any. */
 export const publishedAddresses = (most: number) =>

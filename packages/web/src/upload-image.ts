@@ -6,6 +6,7 @@ const largest = megabytes(limits.imageBytes);
 
 const words = {
   "signed-out": "You're signed out. Sign in again in a new tab, then come back here and add the picture again.",
+  "not-mentor": "You aren't a mentor any more, so no picture can be added here.",
   "too-big": `This picture is too large. It can be at most ${largest} MB and ${limits.imagePixels / 1_000_000} megapixels, and a moving GIF counts all its frames together, at most 1000 of them. Make it smaller or shorter, then try again.`,
   "not-a-picture": "This file can't be used. Choose a JPEG, PNG, WebP or GIF picture. If it is one of these, it may be damaged: take a screenshot of it, or save a new copy, and add that.",
   "no-space": `There isn't enough room for this picture: you can keep ${megabytes(limits.imageBytesPerMember)} MB of pictures and files, in lessons and on covers. Take the ones you no longer need out of your lessons or off your courses, save, then try again. One you added less than 24 hours ago still takes up room.`,

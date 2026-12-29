@@ -33,8 +33,15 @@ export function AdminFind({ action, label, placeholder, search, order, orderLabe
     waiting.current = setTimeout(() => onAsk({ search: box.current!.value.trim(), order: sorting.current!.value }), wait);
   };
   useEffect(() => () => clearTimeout(waiting.current), []);
-  // The address changed by something else, such as "Clear search" or Back. What is being typed stays.
+  const shown = useRef({ search, order });
   useEffect(() => {
+    // The address is as it was, so what differs was typed or picked before the page's script worked.
+    if (shown.current.search === search && shown.current.order === order) {
+      if (box.current!.value.trim() !== search || sorting.current!.value !== order) ask(0);
+      return;
+    }
+    shown.current = { search, order };
+    // The address changed by something else, such as "Clear search" or Back. What is being typed stays.
     if (document.activeElement !== box.current) box.current!.value = search;
     sorting.current!.value = order;
   }, [search, order]);
@@ -54,7 +61,7 @@ export function AdminFind({ action, label, placeholder, search, order, orderLabe
         <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-[11px] size-4 -translate-y-1/2 text-muted-foreground" />
         <input ref={box} type="search" name="q" aria-label={label} placeholder={placeholder} defaultValue={search} autoComplete="off" onChange={() => ask(300)} className={cn(controlClasses, "h-[2.375rem] pr-3 pl-9 pointer-coarse:h-11")} />
       </div>
-      <select ref={sorting} name="sort" aria-label={orderLabel} defaultValue={order} onChange={() => ask(0)} className={cn(controlClasses, "h-[2.375rem] px-2.5 pointer-coarse:h-11 max-sm:w-full sm:w-auto")}>
+      <select ref={sorting} name="sort" aria-label={orderLabel} defaultValue={order} autoComplete="off" onChange={() => ask(0)} className={cn(controlClasses, "h-[2.375rem] px-2.5 pointer-coarse:h-11 max-sm:w-full sm:w-auto")}>
         {orders.map((each) => (
           <option key={each.value} value={each.value}>
             {each.label}

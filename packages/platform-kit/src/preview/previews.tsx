@@ -31,6 +31,8 @@ import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
+import { ApplicationRows } from "#parts/application-rows";
+import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
 import { CoverFrame, type Placing } from "#parts/cover-frame";
@@ -566,19 +568,55 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "application-rows": () => {
+    const named = useNamed();
+    const actions = <><Button size="sm">Approve</Button><Button size="sm">Decline</Button></>;
+    return (
+      <ApplicationRows
+        label={named("Applications")}
+        rows={[
+          { id: 1, name: "Wulan", when: "Asked 3 days ago", headline: "Frontend developer, 4 years", bio: "I build web shops, and I explain CSS to my colleagues every week.", expertise: "CSS, HTML, accessible forms", link: { href: "https://example.org/wulan", label: "example.org/wulan" }, actions },
+          { id: 2, name: LONG, when: "Asked just now", headline: LONG, bio: LONG, expertise: "Git", actions },
+        ]}
+      />
+    );
+  },
+
+  "application-text": () => (
+    <Stack gap="xl">
+      <ApplicationText
+        headline="Backend developer, 6 years with PostgreSQL"
+        bio={"I look after the databases of a hospital in Malang.\n\nNew colleagues keep asking me the same things about slow queries, so I want to write the answers down once."}
+        expertise="SQL, reading a query plan, Docker"
+        link={{ href: "https://example.org/rina", label: "example.org/rina" }}
+      />
+      <ApplicationText headline={LONG} bio={LONG} expertise="Git" />
+    </Stack>
+  ),
+
   "my-course-rows": () => {
     const named = useNamed();
     return (
-      <MyCourseRows
-        label={named("Courses")}
-        headingLevel={3}
-        items={[
-          { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
-          { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
-          { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
-          { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
-        ]}
-      />
+      <Stack gap="lg">
+        <MyCourseRows
+          label={named("Courses")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
+            { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
+            { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
+            { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
+          ]}
+        />
+        <MyCourseRows
+          label={named("Courses with buttons")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", actions: <><Button size="sm">Unpublish</Button><Button size="sm" variant="destructive">Delete</Button></> },
+            { id: 2, title: LONG, state: "draft", cover: "sky", changed: "Changed yesterday", actions: <Button size="sm" variant="destructive">Delete</Button> },
+          ]}
+        />
+      </Stack>
     );
   },
 
@@ -1280,7 +1318,8 @@ export const previews: Record<string, ComponentType> = {
         navLabel={named("Site")}
         links={[
           { label: "Catalog", href: "#catalog", current: true },
-          { label: "Write", href: "#write" },
+          { label: "My learning", href: "#learning" },
+          { label: "My courses", href: "#courses" },
         ]}
         search={<HeaderSearch slashKey={false} label={named("Search")} placeholder="Search courses and lessons" />}
         mode={<ModeSwitch />}

@@ -53,7 +53,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which. `startAtChapter` puts the cursor in "Chapter title" for a course without chapters, and after a chapter is added it goes to that chapter's "Lesson title". A lesson with `href` has the button that opens its text: "Write" while it is `empty`, the first one as the page's main button while no lesson has text, and "Edit" after. A chapter without lessons is deleted at once; anything with text in it asks first |
-| An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
+| An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf. `actions` puts small buttons at the end of a row |
+| What someone wrote when they asked to become a mentor | `ApplicationText` for themselves, and `ApplicationRows` for the admin who answers |
 | Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
 | A page without anything yet, that asks for the first one | `Invitation` |
 | How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
@@ -82,7 +83,7 @@ Movement shows what changed and where it went. It is quick, and off for people w
 
 ## The header
 
-Up to 52rem wide it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
+Up to 52rem wide, or 64rem for someone with more than two links, it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
 
 ## Long texts and long lists
 
@@ -99,7 +100,7 @@ Members write titles of up to 120 letters, and a course can have 100 lessons. So
 
 ## Fields, before the page's script works
 
-On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
+On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then, and `AdminFind` asks for the search and the order that were picked by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
 
 ## Reading
 

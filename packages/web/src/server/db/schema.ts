@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 /** For saving: a page says which revision it started from, so it never overwrites a newer one without knowing. */
 const saved = {
@@ -22,15 +22,51 @@ export const topics = pgTable("topics", {
  * Anyone who signed in. These four tables belong to Better Auth: it needs every column, and `server/auth.ts` says which
  * ones stay empty. Only the name is public.
  */
-export const members = pgTable("members", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  email: text().notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const members = pgTable(
+  "members",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text(),
+    /** Ours, not Better Auth's. An admin isn't a role: `ADMIN_EMAILS` names them. docs/decisions/018-roles-student-mentor-admin.md */
+    role: text({ enum: ["student", "mentor"] }).notNull().default("student"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("members_role", sql`${table.role} in ('student', 'mentor')`)],
+);
+
+/**
+ * Who asked to become a mentor. The member reads their own through `server/applications.ts`, and nobody else's. Deleting
+ * the member deletes it. docs/decisions/018-roles-student-mentor-admin.md
+ */
+export const mentorApplications = pgTable(
+  "mentor_applications",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    headline: text().notNull(),
+    bio: text().notNull(),
+    expertise: text().notNull(),
+    /** An http or https address, or empty. */
+    portfolioUrl: text("portfolio_url").notNull().default(""),
+    status: text({ enum: ["pending", "approved", "declined"] }).notNull().default("pending"),
+    /** The admin who answered. Empty again when that account is deleted: the application stays. */
+    reviewedBy: text("reviewed_by").references(() => members.id, { onDelete: "set null" }),
+    reviewNote: text("review_note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("mentor_applications_member").on(table.memberId),
+    index("mentor_applications_reviewer").on(table.reviewedBy),
+    uniqueIndex("mentor_applications_one_pending").on(table.memberId).where(sql`${table.status} = 'pending'`),
+    check("mentor_applications_status_known", sql`${table.status} in ('pending', 'approved', 'declined')`),
+    check("mentor_applications_answered_has_date", sql`(${table.status} = 'pending') = (${table.reviewedAt} is null)`),
+  ],
+);
 
 export const sessions = pgTable(
   "sessions",
@@ -185,4 +221,18 @@ export const images = pgTable(
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("images_member").on(table.memberId)],
+);
+
+/**
+ * The courses a member saved, to find them again on any device. Only they see it, through `server/learning.ts`. The row
+ * stays when a course is unpublished, and shows again when it is published again.
+ */
+export const savedCourses = pgTable(
+  "saved_courses",
+  {
+    memberId: text("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    courseId: integer("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.courseId] }), index("saved_courses_course").on(table.courseId)],
 );
