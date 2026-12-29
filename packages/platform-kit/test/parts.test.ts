@@ -4,6 +4,7 @@ import { renderToStaticMarkup as html } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { buttonClasses } from "../src/lib/button-classes";
 import { Avatar } from "../src/parts/avatar";
+import { CheckGroup } from "../src/parts/check-group";
 import { CodeBlock, InlineCode } from "../src/parts/code-block";
 import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
@@ -12,18 +13,23 @@ import { CourseCard } from "../src/parts/course-card";
 import { CourseCover } from "../src/parts/course-cover";
 import { CourseGrid } from "../src/parts/course-grid";
 import { CourseHeader } from "../src/parts/course-header";
+import { Field } from "../src/parts/field";
 import { Emphasis, LineBreak, Strong } from "../src/parts/inline-text";
 import { BulletList } from "../src/parts/lesson-body";
 import { LessonList } from "../src/parts/lesson-list";
 import { PickMenu } from "../src/parts/pick-menu";
 import { CourseEnd, LessonNav } from "../src/parts/lesson-nav";
 import { CourseOutline } from "../src/parts/course-outline";
+import { StartReading } from "../src/parts/start-reading";
+import { MentorCard } from "../src/parts/mentor-card";
+import { MentorHeader } from "../src/parts/mentor-header";
 import { OutlineEditor } from "../src/parts/outline-editor";
 import { Page } from "../src/parts/page";
 import { PageHeader } from "../src/parts/page-header";
 import { Pagination } from "../src/parts/pagination";
 import { SearchBox } from "../src/parts/search-box";
 import { QuickFilter } from "../src/parts/quick-filter";
+import { SessionState } from "../src/parts/session-state";
 import { SidebarLayout } from "../src/parts/sidebar-layout";
 import { SiteHeader } from "../src/parts/site-header";
 import { Skeleton } from "../src/parts/skeleton";
@@ -180,6 +186,47 @@ test("CourseHeader shows everything it is given", () => {
   expect(markup).toContain("view-transition-name:course-7");
 });
 
+test("a mentor's card says what it is given, and nothing about what is missing", () => {
+  const card = (props: object) => text(html(h(MentorCard, { name: "Rina Putri", href: "/mentors/a", open: true, ...props })));
+  expect(card({ headline: "Backends.", topics: ["Backend", "SQL"], courseCount: 4 })).toBe("Rina PutriBackends.BackendSQLOpen for sessions4 courses");
+  expect(card({ courseCount: 1 })).toBe("Rina PutriOpen for sessions1 course");
+  expect(card({ open: false, courseCount: 0 })).toBe("Rina PutriClosed for new sessions");
+});
+
+test("a mentor's card is one link with the name, and loads no picture", () => {
+  const markup = html(h(MentorCard, { name: "Rina Putri", href: "/mentors/a", topics: ["Backend"], open: true, headingLevel: 3 }));
+  expect(markup.match(/<a\b/g)).toHaveLength(1);
+  expect(markup).toMatch(/<h3 [^>]*><a [^>]*href="\/mentors\/a"[^>]*>Rina Putri<\/a><\/h3>/);
+  expect(markup).not.toContain("<img");
+});
+
+test("MentorHeader shows everything it is given, and no empty facts", () => {
+  const full = html(
+    h(MentorHeader, {
+      name: "Rina Putri",
+      headline: "Backends.",
+      about: "Ten years.\nAsk me.",
+      topics: [{ name: "Backend", href: "/mentors?topic=1" }, { name: "SQL" }],
+      languages: ["Indonesian", "العربية"],
+      timeZone: "Jakarta (UTC+7)",
+      open: true,
+      action: h("button", null, "Book a session"),
+    }),
+  );
+  expect(text(full)).toBe("Rina PutriBackends.Open for sessionsBook a sessionTen years.\nAsk me.TopicsBackend, SQLLanguagesIndonesian, العربيةTime zoneJakarta (UTC+7)");
+  expect(full).toContain('href="/mentors?topic=1"');
+  // A name in another direction doesn't pull the comma to its other side.
+  expect(full).toContain("<bdi>العربية</bdi>");
+  const bare = html(h(MentorHeader, { name: "Bayu", open: false }));
+  expect(text(bare)).toBe("BayuClosed for new sessions");
+  expect(bare).not.toContain("<dl");
+});
+
+test("every state of a session has a word of its own", () => {
+  const states = ["pending", "confirmed", "declined", "cancelled", "completed", "not-answered"] as const;
+  expect(states.map((state) => text(html(h(SessionState, { state }))))).toEqual(["Pending", "Confirmed", "Declined", "Cancelled", "Completed", "Not answered"]);
+});
+
 /* Sizes and direction need a browser. These only notice when a rule is taken away. */
 test("things to tap are bigger on a touch screen", () => {
   const lessons = [{ id: "a", title: "A", href: "/a" }];
@@ -241,4 +288,50 @@ test("a title is closed off from the words and numbers before it, whatever its d
 test("text takes its direction from what it says", () => {
   const css = readFileSync(new URL("../src/styles/index.css", import.meta.url), "utf8");
   expect(css).toMatch(/:where\(p, h1, h2, h3, h4, li,[^)]*, input, textarea\) \{ unicode-bidi: plaintext; \}/);
+});
+
+describe("the lessons a reader finished", () => {
+  const lessons = [{ id: 1, title: "A", href: "/a", finished: true }, { id: 2, title: "B", href: "/b" }, { id: 3, title: "C", href: "/c" }];
+  const rows = (markup: string) => [...markup.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((row) => text(row[1]!));
+
+  test("are named in both lists, not only drawn, and counted on the course's page", () => {
+    const outline = html(h(CourseOutline, { course: 1, chapters: [{ id: "1", title: "Start", lessons }] }));
+    expect(rows(outline)).toEqual(["1AFinished", "2B", "3C"]);
+    expect(text(outline)).toContain("1 of 3 finished");
+    expect(rows(html(h(LessonList, { chapters: [{ id: "1", title: "Start", lessons: lessons.map((lesson) => ({ ...lesson, id: String(lesson.id) })) }] })))).toEqual(["1AFinished", "2B", "3C"]);
+    expect(text(html(h(CourseOutline, { course: 1, chapters: [{ id: "1", title: "Start", lessons: [lessons[1]!] }] })))).not.toContain("finished");
+  });
+
+  test("the main button leads to the first one that is left", () => {
+    const button = (finished?: number[]) => {
+      const markup = html(h(StartReading, { course: 1, lessons, finished }));
+      return [/href="([^"]*)"/.exec(markup)![1], text(markup)];
+    };
+    expect(button()).toEqual(["/a", "Start reading"]);
+    expect(button([])).toEqual(["/a", "Start reading"]);
+    expect(button([1])).toEqual(["/b", "Go on with lesson 2Next is B"]);
+    expect(button([1, 2])).toEqual(["/c", "Go on with lesson 3Next is C"]);
+    expect(button([2])).toEqual(["/a", "Go on with lesson 1Next is A"]);
+    expect(button([1, 2, 3])).toEqual(["/a", "Read it againYou finished every lesson"]);
+  });
+});
+
+describe("CheckGroup", () => {
+  const options = ["Frontend", "Backend", "Mobile"].map((label, at) => ({ value: String(at), label }));
+  const boxes = (value: string[], most?: number) =>
+    [...html(h(CheckGroup, { label: "Topics", options, value, onValueChange: () => {}, most })).matchAll(/<[^>]*role="checkbox"[^>]*>/g)].map(([box]) => ({ checked: box.includes('aria-checked="true"'), disabled: box.includes("data-disabled") }));
+
+  test("with the most checked, only the others wait: a checked one can still be taken off", () => {
+    expect(boxes(["0", "2"], 2)).toEqual([{ checked: true, disabled: false }, { checked: false, disabled: true }, { checked: true, disabled: false }]);
+    expect(boxes(["0"], 2).some((box) => box.disabled)).toBe(false);
+    expect(boxes(["0", "1", "2"]).some((box) => box.disabled)).toBe(false);
+  });
+
+  test("the group takes its name, its help and its error from the Field around it", () => {
+    const markup = html(h(Field, { label: "Topics", help: "At most 5.", error: "Pick fewer.", children: h(CheckGroup, { options, value: [], onValueChange: () => {} }) }));
+    const [group] = markup.match(/<div[^>]*role="group"[^>]*>/)!;
+    const named = (attribute: string) => group.match(new RegExp(`${attribute}="([^"]*)"`))![1]!.split(" ").map((id) => text(markup.match(new RegExp(`<(\\w+)[^>]* id="${id}"[^>]*>.*?</\\1>`))![0]));
+    expect(named("aria-labelledby")).toEqual(["Topics"]);
+    expect(named("aria-describedby").join(" ")).toContain("Pick fewer.");
+  });
 });

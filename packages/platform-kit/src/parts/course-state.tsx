@@ -1,4 +1,4 @@
-import { cn } from "#lib/utils";
+import { StateMark } from "#lib/state-mark";
 
 export type CourseStateKind = "draft" | "published" | "unpublished" | "taken-off";
 
@@ -13,9 +13,8 @@ const marks: Record<CourseStateKind, string> = {
 /** Where a course is: a small leaf and the word for it, so color never says it alone. */
 export function CourseState({ state }: { state: CourseStateKind }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-meta font-semibold", state === "taken-off" ? "text-destructive" : "text-foreground")}>
-      <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-[4px_4px_4px_1px]", marks[state])} />
+    <StateMark mark={marks[state]} bad={state === "taken-off"}>
       {words[state]}
-    </span>
+    </StateMark>
   );
 }

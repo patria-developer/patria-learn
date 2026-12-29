@@ -2,13 +2,13 @@
  * Everything a public page may read. Every function here starts from `isPublished`, so none of them can return a draft
  * or an unpublished course. Pages read courses from this file and nowhere else.
  */
-import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { authorFrom, lessonPath, type Sort } from "../address";
 import { cleanSearch } from "../text";
 import { coverPicture, type CoverPicture } from "./cover";
 import { db } from "./db";
-import { chapters, courses, lessons, topics } from "./db/schema";
+import { chapters, courses, finishedLessons, lessonNotes, lessons, savedCourses, topics } from "./db/schema";
 
 const isPublished = eq(courses.status, "published");
 /** Its author has started a lesson and not written anything yet. Readers don't see it. */
@@ -228,6 +228,86 @@ export const publishedLesson = cache(async (courseId: number, lessonId: number) 
   if (!row) return undefined;
   return { course, lesson: { ...lesson, body: row.body, number: index + 1 }, previous: all[index - 1], next: all[index + 1] };
 });
+
+/** How many more saved courses the list shows with each step. */
+export const savedPerStep = 20;
+
+/** Lessons that readers see and this member finished. */
+const finishedOf = sql`from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id} join ${finishedLessons} on ${finishedLessons.lessonId} = ${lessons.id} and ${finishedLessons.memberId} = ${savedCourses.memberId} where ${chapters.courseId} = ${courses.id} and ${hasWords}`;
+const finishedCount = sql<number>`(select count(*)::int ${finishedOf})`;
+/** The first lesson they didn't finish, or null when there is none. */
+const nextLesson = sql<{ id: number; title: string; number: number } | null>`(
+  select json_build_object('id', id, 'title', title, 'number', number) from (
+    select ${lessons.id} as id, ${lessons.title} as title,
+      (row_number() over (order by ${chapters.position}, ${chapters.id}, ${lessons.position}, ${lessons.id}))::int as number
+    from ${chapters} join ${lessons} on ${lessons.chapterId} = ${chapters.id}
+    where ${chapters.courseId} = ${courses.id} and ${hasWords}
+  ) as numbered
+  where not exists (select 1 from ${finishedLessons} where ${finishedLessons.lessonId} = numbered.id and ${finishedLessons.memberId} = ${savedCourses.memberId})
+  order by number limit 1)`;
+
+/**
+ * What a member saved, with how far they are. The one they saved or finished a lesson of last comes first. A course that
+ * isn't published any more is left out, and not counted.
+ */
+export async function savedBy(memberId: string, steps = 1) {
+  const where = and(isPublished, eq(savedCourses.memberId, memberId));
+  const [{ found } = { found: 0 }] = await db().select({ found: count() }).from(savedCourses).innerJoin(courses, eq(courses.id, savedCourses.courseId)).where(where);
+  const shown = Math.min(Math.max(1, Number.isInteger(steps) ? steps : 1), Math.max(1, Math.ceil(found / savedPerStep)));
+  const list = await db()
+    .select({ ...summary, lessonCount, savedAt: savedCourses.createdAt, finished: finishedCount, next: nextLesson })
+    .from(savedCourses)
+    .innerJoin(courses, eq(courses.id, savedCourses.courseId))
+    .innerJoin(topics, eq(topics.id, courses.topicId))
+    .where(where)
+    .orderBy(desc(sql`greatest(${savedCourses.createdAt}, (select max(${finishedLessons.finishedAt}) ${finishedOf}))`), desc(savedCourses.courseId))
+    .limit(shown * savedPerStep);
+  return { courses: list, found, steps: shown };
+}
+
+export const notesPerStep = 20;
+/** The most letters of a note that a list gets. Its lesson has all of it. */
+const noteStart = 600;
+type NotesAsked = { search?: string; course?: number; bookmarks?: boolean; steps?: number };
+
+/**
+ * A member's notes and bookmarks, the last one first, only of lessons that readers see. `found` is how many the search has,
+ * `total` how many there are without it, and `among` the courses they are in, to pick from. A `course` that isn't one of them
+ * is left aside.
+ */
+export async function notesOf(memberId: string, { search = "", course, bookmarks = false, steps = 1 }: NotesAsked = {}) {
+  const mine = and(eq(lessonNotes.memberId, memberId), isPublished, hasWords, or(ne(lessonNotes.text, ""), isNotNull(lessonNotes.bookmarkedAt)));
+  const text = searchable(sql`${lessonNotes.text} || ' ' || ${lessons.title} || ' ' || ${courses.title}`);
+  const among = await db()
+    .select({ id: courses.id, title: courses.title, count: count() })
+    .from(lessonNotes)
+    .innerJoin(lessons, eq(lessons.id, lessonNotes.lessonId))
+    .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+    .innerJoin(courses, eq(courses.id, chapters.courseId))
+    .where(mine)
+    .groupBy(courses.id)
+    .orderBy(byName(sql`${courses.title}`), courses.id);
+  const only = among.find(({ id }) => id === course)?.id;
+  const where = and(mine, only === undefined ? undefined : eq(courses.id, only), bookmarks ? isNotNull(lessonNotes.bookmarkedAt) : undefined, everyWord(wordsOf(search), (word) => has(text, word)));
+  const rows = await db()
+    .select({
+      lesson: { id: lessons.id, title: lessons.title },
+      course: { id: courses.id, title: courses.title },
+      text: sql<string>`left(${lessonNotes.text}, ${noteStart})`,
+      writtenAt: lessonNotes.updatedAt,
+      bookmarkedAt: lessonNotes.bookmarkedAt,
+      found: sql<number>`(count(*) over ())::int`,
+    })
+    .from(lessonNotes)
+    .innerJoin(lessons, eq(lessons.id, lessonNotes.lessonId))
+    .innerJoin(chapters, eq(chapters.id, lessons.chapterId))
+    .innerJoin(courses, eq(courses.id, chapters.courseId))
+    .where(where)
+    .orderBy(desc(sql`greatest(case when ${lessonNotes.text} <> '' then ${lessonNotes.updatedAt} end, ${lessonNotes.bookmarkedAt})`), desc(lessons.id))
+    .limit(Math.max(1, Number.isInteger(steps) ? Math.min(steps, 1_000) : 1) * notesPerStep);
+  const found = rows[0]?.found ?? 0;
+  return { notes: rows.map(({ found: _, ...note }) => note), found, total: among.reduce((sum, one) => sum + one.count, 0), among, course: only, steps: Math.max(1, Math.ceil(rows.length / notesPerStep)) };
+}
 
 /** What a sitemap lists: a row for each lesson of each published course, and one for a course without any. */
 export const publishedAddresses = (most: number) =>

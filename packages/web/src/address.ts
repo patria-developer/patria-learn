@@ -19,6 +19,9 @@ const segment = ({ id, title }: Named) => [id, words(title)].filter(Boolean).joi
 export const coursePath = (course: Named) => `/courses/${segment(course)}`;
 export const lessonPath = (course: Named, lesson: Named) => `${coursePath(course)}/${segment(lesson)}`;
 
+/** A mentor's page. It names them as `?author=` does. */
+export const mentorPath = (memberId: string) => `/mentors/${memberId}`;
+
 /** The number at the start of a part of an address, or undefined when it can't be one of ours. */
 export function idFrom(part: string | undefined): number | undefined {
   const id = Number(/^([1-9]\d{0,9})(?:-|$)/.exec(part ?? "")?.[1]);

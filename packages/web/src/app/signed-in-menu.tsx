@@ -5,9 +5,10 @@ import { Menu } from "@patria/platform-kit/parts/menu";
 import { Toaster, useToast } from "@patria/platform-kit/parts/toast";
 import { useState } from "react";
 import { signedOut, signingOut } from "../sign-out";
+import type { HeaderProps } from "./header";
 import { signOut } from "./sign-in/actions";
 
-export type Props = { name: string; image: string | null; isAdmin: boolean };
+export type Props = NonNullable<HeaderProps["member"]>;
 
 export function SignedInMenu(props: Props) {
   return (
@@ -17,7 +18,7 @@ export function SignedInMenu(props: Props) {
   );
 }
 
-function Account({ name, image, isAdmin }: Props) {
+function Account({ name, image, isAdmin, writes, hasList, applies }: Props) {
   const toast = useToast();
   const [asking, setAsking] = useState(false);
 
@@ -57,9 +58,12 @@ function Account({ name, image, isAdmin }: Props) {
         avatar={{ name, src: image ?? undefined }}
         heading={name}
         items={[
-          { label: "My courses", href: "/my-courses" },
+          { label: "My learning", href: "/my-learning" },
+          ...(hasList ? [{ label: "My courses", href: "/my-courses" }] : []),
+          ...(writes ? [{ label: "My mentor page", href: "/my-mentorship/profile" }] : []),
           // The header has no room for its button on a phone.
-          { label: "Write a course", href: "/my-courses/new", phoneOnly: true },
+          ...(writes ? [{ label: "Write a course", href: "/my-courses/new", phoneOnly: true }] : []),
+          ...(applies ? [{ label: "Become a mentor", href: "/become-a-mentor" }] : []),
           ...(isAdmin ? [{ label: "Admin", href: "/admin" }] : []),
           { label: "Sign out", onSelect: ask },
         ]}

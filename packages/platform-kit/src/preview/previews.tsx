@@ -15,6 +15,7 @@ import { Breadcrumb } from "#parts/breadcrumb";
 import { Button, ButtonLink, IconButton } from "#parts/button";
 import { Callout } from "#parts/callout";
 import { Card } from "#parts/card";
+import { CheckGroup } from "#parts/check-group";
 import { CodeBlock, InlineCode } from "#parts/code-block";
 import { ConfirmDialog } from "#parts/confirm-dialog";
 import { CourseCard } from "#parts/course-card";
@@ -27,10 +28,13 @@ import { CoverPicker } from "#parts/cover-picker";
 import { Form } from "#parts/form";
 import { FormBar } from "#parts/form-bar";
 import { Hold } from "#parts/hold";
+import { NoteRows } from "#parts/note-rows";
 import { OutlineEditor, type OutlineChapter } from "#parts/outline-editor";
 import { SaveState } from "#parts/save-state";
 import type { CoverKind } from "#lib/covers";
 import { Dialog } from "#parts/dialog";
+import { ApplicationRows } from "#parts/application-rows";
+import { ApplicationText } from "#parts/application-text";
 import { MyCourseRows } from "#parts/my-course-rows";
 import { CourseSketch, CourseSketchRow } from "#parts/course-sketch";
 import { CoverFrame, type Placing } from "#parts/cover-frame";
@@ -67,8 +71,13 @@ import { LessonSearch, NoLessonFound } from "#parts/lesson-search";
 import { MoreCourses } from "#parts/more-courses";
 import { StartReading } from "#parts/start-reading";
 import { CourseEnd, LessonNav } from "#parts/lesson-nav";
+import { LessonTools } from "#parts/lesson-tools";
 import { Logo } from "#parts/logo";
 import { Menu } from "#parts/menu";
+import { MentorCard } from "#parts/mentor-card";
+import { MentorGrid } from "#parts/mentor-grid";
+import { MentorHeader } from "#parts/mentor-header";
+import { MentorState } from "#parts/mentor-state";
 import { ModeScope } from "#parts/mode-scope";
 import { ModeSwitch } from "#parts/mode-switch";
 import { Page } from "#parts/page";
@@ -80,6 +89,7 @@ import { Row } from "#parts/row";
 import { SearchBox } from "#parts/search-box";
 import { Section } from "#parts/section";
 import { Select } from "#parts/select";
+import { SessionState } from "#parts/session-state";
 import { SidebarLayout } from "#parts/sidebar-layout";
 import { SignInDoor } from "#parts/sign-in-door";
 import { SignInPanel } from "#parts/sign-in-panel";
@@ -137,7 +147,7 @@ const chapters = [
     id: "1",
     title: "Getting started",
     lessons: [
-      { id: "what", title: "What Git is", href: HERE },
+      { id: "what", title: "What Git is", href: HERE, finished: true },
       { id: "commit", title: "Your first commit", href: HERE, current: true },
     ],
   },
@@ -184,6 +194,15 @@ const intro = {
   level: "Beginner" as const,
   author: { name: "Dimas Saputra" },
   lessonCount: 4,
+};
+
+const mentor = {
+  name: "Rina Putri",
+  href: HERE,
+  headline: "Backends that stay simple, and the code review that keeps them so.",
+  topics: ["Backend", "English for work"],
+  open: true,
+  courseCount: 4,
 };
 
 function ToastButtons() {
@@ -392,10 +411,32 @@ export const previews: Record<string, ComponentType> = {
 
   "course-rows": () => {
     const named = useNamed();
-    return <CourseRows label={named("Published courses")} rows={previewRows} more={{ shown: "Showing 2 of 57", next: { href: HERE, label: named("Show 20 more") } }} />;
+    const buttons = (goOn: string) => <><Button size="sm" variant="primary">{goOn}</Button><Button size="sm">Remove</Button></>;
+    return (
+      <Stack>
+        <CourseRows label={named("Published courses")} rows={previewRows} more={{ shown: "Showing 2 of 57", next: { href: HERE, label: named("Show 20 more") } }} />
+        <CourseRows label={named("Saved courses")} wideActions rows={previewRows.map((row, at) => ({ ...row, when: `${at} of 5 finished`, actions: buttons(at ? "Go on with lesson 2" : "Start reading") }))} />
+      </Stack>
+    );
   },
 
   moving: () => <MovingPreview />,
+
+  "note-rows": () => {
+    const named = useNamed();
+    const actions = <Button size="sm">Remove bookmark</Button>;
+    return (
+      <NoteRows
+        label={named("Notes")}
+        rows={[
+          { id: 1, title: "Undo a mistake", href: HERE, course: "Intro to Git", when: "written 3 days ago", text: "git restore puts a file back.\n\n  git restore notes.txt", actions },
+          { id: 2, title: LONG, href: HERE, course: LONG, when: "written just now", text: Array(8).fill(LONG).join("\n") },
+          { id: 3, title: "الفروع", href: HERE, course: "Git", when: "bookmarked 2 hours ago", actions },
+        ]}
+        more={{ shown: "Showing 3 of 57", next: { href: HERE, label: named("Show 20 more notes") } }}
+      />
+    );
+  },
 
   "topic-rows": () => {
     const named = useNamed();
@@ -566,19 +607,55 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "application-rows": () => {
+    const named = useNamed();
+    const actions = <><Button size="sm">Approve</Button><Button size="sm">Decline</Button></>;
+    return (
+      <ApplicationRows
+        label={named("Applications")}
+        rows={[
+          { id: 1, name: "Wulan", when: "Asked 3 days ago", headline: "Frontend developer, 4 years", bio: "I build web shops, and I explain CSS to my colleagues every week.", expertise: "CSS, HTML, accessible forms", link: { href: "https://example.org/wulan", label: "example.org/wulan" }, actions },
+          { id: 2, name: LONG, when: "Asked just now", headline: LONG, bio: LONG, expertise: "Git", actions },
+        ]}
+      />
+    );
+  },
+
+  "application-text": () => (
+    <Stack gap="xl">
+      <ApplicationText
+        headline="Backend developer, 6 years with PostgreSQL"
+        bio={"I look after the databases of a hospital in Malang.\n\nNew colleagues keep asking me the same things about slow queries, so I want to write the answers down once."}
+        expertise="SQL, reading a query plan, Docker"
+        link={{ href: "https://example.org/rina", label: "example.org/rina" }}
+      />
+      <ApplicationText headline={LONG} bio={LONG} expertise="Git" />
+    </Stack>
+  ),
+
   "my-course-rows": () => {
     const named = useNamed();
     return (
-      <MyCourseRows
-        label={named("Courses")}
-        headingLevel={3}
-        items={[
-          { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
-          { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
-          { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
-          { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
-        ]}
-      />
+      <Stack gap="lg">
+        <MyCourseRows
+          label={named("Courses")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
+            { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
+            { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
+            { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
+          ]}
+        />
+        <MyCourseRows
+          label={named("Courses with buttons")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", actions: <><Button size="sm">Unpublish</Button><Button size="sm" variant="destructive">Delete</Button></> },
+            { id: 2, title: LONG, state: "draft", cover: "sky", changed: "Changed yesterday", actions: <Button size="sm" variant="destructive">Delete</Button> },
+          ]}
+        />
+      </Stack>
     );
   },
 
@@ -814,6 +891,20 @@ export const previews: Record<string, ComponentType> = {
     </Stack>
   ),
 
+  "check-group": () => {
+    const [picked, setPicked] = useState(["1", "3"]);
+    return (
+      <Field label="Topics" help="At most 3. With 3 picked, the others wait.">
+        <CheckGroup
+          options={["Frontend", "Backend", "UI/UX", "Mobile", LONG, "قواعد البيانات"].map((label, at) => ({ value: String(at), label }))}
+          value={picked}
+          onValueChange={setPicked}
+          most={3}
+        />
+      </Field>
+    );
+  },
+
   "code-block": () => {
     const named = useNamed();
     return (
@@ -844,6 +935,59 @@ export const previews: Record<string, ComponentType> = {
       <CourseCard {...intro} author={{ name: "Dimas Saputra", href: HERE }} seed={1} match={{ number: 2, title: "Your first commit", href: HERE, words: ["commit"] }} />
       <CourseCard title="A course with a picture of its own" href={HERE} level="Beginner" lessonCount={3} picture={{ src: PICTURE, across: 50, down: 30, zoom: 1.4 }} />
     </Stack>
+  ),
+
+  "mentor-card": () => (
+    <Stack>
+      <MentorCard {...mentor} headingLevel={3} />
+      <MentorCard name="Bayu" href={HERE} open={false} headingLevel={3} />
+      <MentorCard name={LONG} href={HERE} headline={LONG} topics={[LONG, "Communication for teams far from home", "UI/UX"]} open={false} courseCount={1} headingLevel={3} />
+      <MentorCard name="محمد الأمين" href={HERE} headline="أكتب واجهات خلفية منذ عشر سنوات، وأحب Git." topics={["Backend", "قواعد البيانات"]} open courseCount={12} headingLevel={3} />
+    </Stack>
+  ),
+
+  "mentor-grid": () => (
+    <MentorGrid>
+      <MentorCard {...mentor} headingLevel={3} />
+      <MentorCard name="Bayu" href={HERE} open={false} headingLevel={3} />
+      <MentorCard name="Dimas Saputra" href={HERE} headline="Mobile apps that still work without a signal." topics={["Mobile"]} open courseCount={2} headingLevel={3} />
+    </MentorGrid>
+  ),
+
+  "mentor-header": () => (
+    <Stack gap="xl">
+      <MentorHeader
+        name={mentor.name}
+        headline={mentor.headline}
+        about={"I have written backends for ten years, first for a bank and now for a hospital.\n\nBring the code you are stuck on. We read it together."}
+        topics={[{ name: "Backend", href: HERE }, { name: "English for work", href: HERE }]}
+        languages={["Indonesian", "English"]}
+        timeZone="Jakarta (UTC+7)"
+        open
+        action={<Button variant="primary" size="lg">Book a session</Button>}
+      />
+      <MentorHeader name="Bayu" open={false} />
+      <MentorHeader name={LONG} headline={LONG} about={LONG} topics={[{ name: LONG, href: HERE }, { name: "UI/UX" }]} languages={[LONG]} timeZone="Port-aux-Français (UTC+5)" open={false} />
+      <MentorHeader name="محمد الأمين" headline="أكتب واجهات خلفية منذ عشر سنوات، وأحب Git." about="أحضر الكود الذي توقفت عنده." topics={[{ name: "قواعد البيانات", href: HERE }, { name: "Backend" }]} languages={["العربية", "English"]} timeZone="Cairo (UTC+2)" open />
+    </Stack>
+  ),
+
+  "mentor-state": () => (
+    <Row>
+      <MentorState open />
+      <MentorState open={false} />
+    </Row>
+  ),
+
+  "session-state": () => (
+    <Row>
+      <SessionState state="pending" />
+      <SessionState state="confirmed" />
+      <SessionState state="declined" />
+      <SessionState state="cancelled" />
+      <SessionState state="completed" />
+      <SessionState state="not-answered" />
+    </Row>
   ),
 
   "course-cover": () => (
@@ -899,8 +1043,8 @@ export const previews: Record<string, ComponentType> = {
           label={named("Lessons on a course page")}
           course={0}
           chapters={[
-            { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE }, { id: 2, title: LONG, href: HERE }] },
-            { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE }] },
+            { id: "1", title: "Getting started", lessons: [{ id: 1, title: "What Git is", href: HERE, finished: true }, { id: 2, title: LONG, href: HERE, finished: true }] },
+            { id: "2", title: "صباح الخير", lessons: [{ id: 3, title: "الفروع", href: HERE, finished: true }, { id: 4, title: "Git", href: HERE }] },
           ]}
         />
         <CourseOutline course={0} chapters={[]} none={<Button variant="primary">Browse the catalog</Button>} />
@@ -1033,6 +1177,15 @@ export const previews: Record<string, ComponentType> = {
       </Stack>
     );
   },
+
+  "lesson-tools": () => (
+    <LessonTools>
+      <Row>
+        <Button>Write a note</Button>
+        <Button icon="check">Mark as finished</Button>
+      </Row>
+    </LessonTools>
+  ),
 
   "lesson-nav": () => {
     const named = useNamed();
@@ -1280,7 +1433,8 @@ export const previews: Record<string, ComponentType> = {
         navLabel={named("Site")}
         links={[
           { label: "Catalog", href: "#catalog", current: true },
-          { label: "Write", href: "#write" },
+          { label: "My learning", href: "#learning" },
+          { label: "My courses", href: "#courses" },
         ]}
         search={<HeaderSearch slashKey={false} label={named("Search")} placeholder="Search courses and lessons" />}
         mode={<ModeSwitch />}

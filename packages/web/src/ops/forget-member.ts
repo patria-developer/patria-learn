@@ -1,14 +1,15 @@
 /**
- * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, sessions and sign-in accounts.
- * Without `--yes` it only shows what would go. On a server: `bun run server forget-member …`.
+ * `ops forget-member <email> [--yes]`: deletes a member with their courses, pictures, files, applications to become a
+ * mentor, page as a mentor, saved courses, finished lessons, notes, bookmarks, sessions and sign-in accounts. Without
+ * `--yes` it only shows what would go. On a server: `bun run server forget-member …`.
  *
  * The rows go first, in one transaction, and the files after them. Which files are still to go is written down in that
  * same transaction, so running it again after a crash finishes it, also when the member's row is already gone. The
  * note is a row of `verifications`: the one table for short-lived things, which backups leave empty.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../server/db";
-import { courses, images, members, verifications } from "../server/db/schema";
+import { courses, finishedLessons, images, lessonNotes, members, mentorApplications, mentorProfiles, savedCourses, verifications } from "../server/db/schema";
 import { deleteFiles } from "../server/image-cleanup";
 
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -47,6 +48,13 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
 
   const theirs = await db().select({ title: courses.title, status: courses.status, takenOffAt: courses.takenOffAt }).from(courses).where(eq(courses.authorId, member.id)).orderBy(courses.id);
   const uploads = await db().select({ bytes: images.bytes, kind: images.kind }).from(images).where(eq(images.memberId, member.id));
+  const applications = await db().$count(mentorApplications, eq(mentorApplications.memberId, member.id));
+  const page = await db().$count(mentorProfiles, eq(mentorProfiles.memberId, member.id));
+  const saved = await db().$count(savedCourses, eq(savedCourses.memberId, member.id));
+  const finished = await db().$count(finishedLessons, eq(finishedLessons.memberId, member.id));
+  // An emptied note is no note any more, though its row is still there.
+  const notes = await db().$count(lessonNotes, and(eq(lessonNotes.memberId, member.id), ne(lessonNotes.text, "")));
+  const bookmarks = await db().$count(lessonNotes, and(eq(lessonNotes.memberId, member.id), isNotNull(lessonNotes.bookmarkedAt)));
   const line = (name: string, those: typeof uploads) => `${name}: ${those.length}, ${megabytes(those.reduce((sum, one) => sum + one.bytes, 0))}`;
   const list = [
     `Member: ${member.name} <${member.email}>`,
@@ -54,6 +62,12 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
     ...theirs.map((course) => `  - ${course.title} (${course.takenOffAt ? "taken off by an admin" : course.status})`),
     line("Pictures", uploads.filter((one) => one.kind === null)),
     line("Files", uploads.filter((one) => one.kind !== null)),
+    `Applications to become a mentor: ${applications}`,
+    `Page as a mentor: ${page ? "yes" : "no"}`,
+    `Saved courses: ${saved}`,
+    `Finished lessons: ${finished}`,
+    `Notes under lessons: ${notes}`,
+    `Bookmarks: ${bookmarks}`,
   ].join("\n");
   if (!yes) return `${list}\n\nNothing was deleted. Add --yes to delete all of this, with their sign-ins.\n${backups}`;
 
@@ -61,7 +75,8 @@ export async function forgetMember(address = "", flag?: string): Promise<string>
   await db().transaction(async (tx) => {
     // Holds off an upload or a new course of this member until the member is gone, and then it is refused.
     await tx.select({ id: members.id }).from(members).where(eq(members.id, member.id)).for("update");
-    // Chapters and lessons go with their course, sessions and accounts with the member.
+    // Chapters and lessons go with their course. Sessions, accounts, applications, their page, and what they saved, finished and noted go with the member,
+    // and an application that they answered as an admin stays, without their name.
     await tx.delete(courses).where(eq(courses.authorId, member.id));
     const gone = await tx.delete(images).where(eq(images.memberId, member.id)).returning({ id: images.id });
     if (gone.length) {

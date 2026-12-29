@@ -4,16 +4,19 @@ import { CourseHeader } from "@patria/platform-kit/parts/course-header";
 import { CourseLayout } from "@patria/platform-kit/parts/course-layout";
 import { CourseOutline } from "@patria/platform-kit/parts/course-outline";
 import { Page } from "@patria/platform-kit/parts/page";
+import { Stack } from "@patria/platform-kit/parts/stack";
 import { StartReading } from "@patria/platform-kit/parts/start-reading";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { catalogPath, coursePath, idFrom, lessonPath } from "@/address";
+import { catalogPath, coursePath, idFrom, lessonPath, mentorPath } from "@/address";
 import { moreCourses, publishedCourse } from "@/server/courses";
 import { pageTags } from "@/server/link-tags";
+import { hasMentorPage } from "@/server/mentors";
 import { siteName } from "@/site";
 import { coverKind } from "../../cover";
 import { More } from "../more";
-import { found } from "../shared";
+import { SaveCourse } from "../save-course";
+import { found, readerOf } from "../shared";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +41,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function CoursePage(props: Props) {
   const course = await courseAt(props);
-  const further = await moreCourses(course.id);
+  const { author, authorId } = course;
+  const [further, reader, aboutAuthor] = await Promise.all([moreCourses(course.id), readerOf(course.id), authorId !== null && hasMentorPage(authorId)]);
   // A hidden topic has no filter to link to.
   const shown = further !== undefined && !further.topic.hidden;
   const lessons = course.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })));
@@ -53,12 +57,20 @@ export default async function CoursePage(props: Props) {
             description={course.description}
             topic={{ name: course.topic.name, href: shown ? catalogPath({ topic: course.topic.id }) : undefined }}
             level={{ name: course.level, href: catalogPath({ level: course.level }) }}
-            author={{ name: course.author, href: course.authorId ? catalogPath({ author: course.authorId }) : undefined }}
+            // Their page as a mentor lists their courses too.
+            author={{ name: author, href: authorId === null ? undefined : aboutAuthor ? mentorPath(authorId) : catalogPath({ author: authorId }) }}
             lessonCount={course.lessonCount}
             chapterCount={course.chapters.length}
             cover={coverKind(course.cover)}
             picture={course.picture}
-            action={lessons.length > 0 && <StartReading course={course.id} lessons={lessons} />}
+            action={
+              (lessons.length > 0 || reader) && (
+                <Stack gap="sm">
+                  {lessons.length > 0 && <StartReading course={course.id} lessons={lessons} finished={reader?.finished} />}
+                  {reader && <SaveCourse id={course.id} saved={reader.saved} />}
+                </Stack>
+              )
+            }
           />
         }
       >
@@ -67,14 +79,14 @@ export default async function CoursePage(props: Props) {
           chapters={course.chapters.map((chapter) => ({
             id: String(chapter.id),
             title: chapter.title,
-            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson) })),
+            lessons: chapter.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, href: lessonPath(course, lesson), finished: reader?.finished.includes(lesson.id) })),
           }))}
           none={
             <>
               <ButtonLink variant="primary" href={catalogPath()}>
                 Browse the catalog
               </ButtonLink>
-              {course.authorId && <ButtonLink href={catalogPath({ author: course.authorId })}>{`More by ${course.author}`}</ButtonLink>}
+              {authorId && <ButtonLink href={catalogPath({ author: authorId })}>{`More by ${author}`}</ButtonLink>}
             </>
           }
         />

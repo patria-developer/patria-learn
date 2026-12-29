@@ -27,6 +27,7 @@ export type Place = { chapter: number; after?: number };
 type Why = Extract<Changed<object>, { ok: false }>["why"];
 const refused: Partial<Record<Why, string>> = {
   "signed-out": "Not added. You're signed out. Sign in again in a new tab, then try again.",
+  "not-allowed": "Not added. You aren't a mentor any more, so nothing can be added here.",
   gone: "Not added. This course isn't there any more, or you're signed in as someone else.",
   changed: "Not added. This course was changed somewhere else, maybe in another tab. Try again.",
   offline: "The site didn't answer. The lesson may have been added: reload the page to see before you try again.",

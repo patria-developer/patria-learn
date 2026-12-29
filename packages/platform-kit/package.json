@@ -14,10 +14,13 @@
   "imports": {
     "#parts/*": "./src/parts/*.tsx",
     "#lib/icons": "./src/lib/icons.tsx",
+    "#lib/finished-mark": "./src/lib/finished-mark.tsx",
+    "#lib/more-rows": "./src/lib/more-rows.tsx",
     "#lib/mode": "./src/lib/mode.tsx",
     "#lib/link": "./src/lib/link.tsx",
     "#lib/link-pending": "./src/lib/link-pending.tsx",
     "#lib/scroll-to-current": "./src/lib/scroll-to-current.tsx",
+    "#lib/state-mark": "./src/lib/state-mark.tsx",
     "#lib/*": "./src/lib/*.ts"
   },
   "peerDependencies": {

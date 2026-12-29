@@ -6,7 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { devStack, sql, testStack } from "../scripts/lib/stack";
-import { cutLetters, inTestStack, openAccountMenu, showIn, signIn, version, watchErrors } from "./helpers";
+import { cutLetters, giveRole, inTestStack, lateScript, openAccountMenu, showIn, signIn, signInAsNew, version, watchErrors } from "./helpers";
 
 const stack = inTestStack ? testStack : devStack;
 const run = (text: string) => sql(stack, version, text);
@@ -651,11 +651,8 @@ test("30,000 Japanese letters save by themselves, and when the page is hidden", 
 
 test("taken off by an admin, a hidden topic, and someone who has 50 courses", async ({ page }) => {
   const who = `Many ${mark}`;
-  await page.goto("/sign-in?next=%2Fmy-courses%2Fnew");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.getByRole("textbox", { name: "Another name" }).fill(who);
-  await page.getByRole("button", { name: "Sign in with this name" }).click();
-  await expect(page.getByRole("button", { name: `Account menu for ${who}` })).toBeVisible();
+  await signInAsNew(page, who);
+  giveRole(who, "mentor");
   const course = await draft(page, named("Taken off"));
 
   const topic = named("Hidden");
@@ -1163,29 +1160,6 @@ test("a lesson opens with the warning about a link readers won't get", async ({ 
   await expect(told).toBeVisible();
 });
 
-/** As on a slow phone: the page can be seen and typed in, and its script comes later. Gives what lets the script in. */
-async function lateScript(page: Page, path: string, { slowReact = false } = {}) {
-  // React's own next steps come through a MessageChannel. Nothing may count on them being sooner than a timer.
-  if (slowReact)
-    await page.addInitScript(() => {
-      const real = MessagePort.prototype.postMessage;
-      MessagePort.prototype.postMessage = function (this: MessagePort, ...sent: unknown[]) {
-        setTimeout(() => (real as (...all: unknown[]) => void).apply(this, sent), 20);
-      } as typeof real;
-    });
-  let letIn = () => {};
-  const waiting = new Promise<void>((resolve) => (letIn = resolve));
-  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
-    await waiting;
-    await route.continue();
-  });
-  await page.goto(path, { waitUntil: "commit" });
-  return async () => {
-    letIn();
-    await page.waitForLoadState("networkidle");
-    await page.unroute(/\/_next\/static\/.*\.js/);
-  };
-}
 const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 
 test("what is typed before the page's script works is kept: a new course, its page and a lesson", async ({ page }) => {

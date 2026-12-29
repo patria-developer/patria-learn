@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { hasWords, manyLessons } from "#lib/find-lesson";
+import { FinishedMark } from "#lib/finished-mark";
 import Link from "#lib/link";
 import { ScrollToCurrent } from "#lib/scroll-to-current";
 import { cn } from "#lib/utils";
 import { LessonSearch, NoLessonFound } from "#parts/lesson-search";
 
-export type Lesson = { id: string; title: string; href: string; current?: boolean };
+export type Lesson = { id: string; title: string; href: string; current?: boolean; /** This reader finished it. */ finished?: boolean };
 export type Chapter = { id: string; title: string; lessons: Lesson[] };
 
 export type LessonListProps = {
@@ -65,12 +66,13 @@ export function LessonList({ chapters, courseTitle, courseHref, label = "Lessons
                       dir="auto"
                       aria-current={lesson.current ? "page" : undefined}
                       className={cn(
-                        "grid min-h-9 grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-1 p-2 text-ui leading-snug focus-visible:-outline-offset-2 pointer-coarse:py-3",
+                        "grid min-h-9 grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-1 p-2 text-ui leading-snug focus-visible:-outline-offset-2 pointer-coarse:py-3",
                         lesson.current ? "rounded-leaf bg-accent font-semibold text-accent-foreground forced-colors:underline" : "rounded-md hover:bg-muted",
                       )}
                     >
                       <span className={cn("text-meta font-normal tabular-nums", !lesson.current && "text-muted-foreground")}>{lesson.number}</span>
                       <span className="min-w-0 wrap-anywhere">{lesson.title}</span>
+                      {lesson.finished && <FinishedMark />}
                     </Link>
                   </li>
                 ))}

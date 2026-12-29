@@ -358,7 +358,8 @@ UPDATE lessons SET body = $j${"type":"doc","content":[
 UPDATE lessons SET body = $j${"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Do not "},{"type":"text","text":"press here","marks":[{"type":"link","attrs":{"href":"javascript:alert(1)"}}]},{"type":"text","text":"."}]}]}$j$ WHERE title = 'A link that runs code';
 UPDATE lessons SET body = 'null' WHERE title = 'Nothing at all';
 
--- Members, who can sign in with the practice server (deploy/practice/sign-in.mjs): an account's `account_id` is
+-- Members, who can sign in with the practice server (deploy/practice/sign-in.mjs): Rina and Dimas are mentors, Wulan is a
+-- student, and Sari looks after the site. An account's `account_id` is
 -- "practice-" and the person's id there. Someone who signed in already keeps their member. The other authors below
 -- have a member too, so their name leads to their courses, but no account: nobody can sign in as them.
 CREATE FUNCTION pg_temp.member(_person text, _name text) RETURNS text LANGUAGE plpgsql AS $$
@@ -373,6 +374,7 @@ BEGIN
   RETURN found;
 END $$;
 SELECT pg_temp.member('sari', 'Admin Sari');
+SELECT pg_temp.member('wulan', 'Wulan');
 
 -- Rina's courses in every state, and two of Dimas's that an admin took off. None of them adds to the catalog.
 SELECT pg_temp.course('Animation with CSS', 'Move things with transitions and keyframes, without a library.', 'Beginner', 'Frontend', 'soft', 'Rina', NULL, $c$
@@ -417,6 +419,50 @@ INSERT INTO sample_authors VALUES
 INSERT INTO members (id, name, email, email_verified) SELECT 'sample-' || person, name, person || '@example.com', true FROM sample_authors ON CONFLICT DO NOTHING;
 UPDATE courses SET author_id = members.id FROM sample_authors JOIN members ON members.email = sample_authors.person || '@example.com'
   WHERE courses.author_name = sample_authors.name AND courses.author_id IS NULL;
+-- Only a mentor can have written a course.
+UPDATE members SET role = 'mentor' WHERE id IN (SELECT author_id FROM courses);
+
+-- Wulan asks to become a mentor, so an admin has something to answer.
+INSERT INTO mentor_applications (member_id, headline, bio, expertise, portfolio_url, created_at)
+  SELECT id, 'Frontend developer, 4 years', E'I build web shops, and I explain CSS to my colleagues every week.\n\nI want to write it down once, for everyone.', 'CSS, HTML, accessible forms', 'https://example.org/wulan', now() - interval '3 days'
+  FROM members WHERE name = 'Wulan' AND id LIKE 'sample-%';
+
+-- Three of the mentors have a page: two take new sessions, one doesn't. Dimas has none yet.
+INSERT INTO mentor_profiles (member_id, headline, bio, languages, time_zone, session_minutes, meeting_url, booking_note, open_for_sessions, revision)
+  SELECT courses.author_id, page.headline, page.bio, page.languages, page.zone, page.minutes, page.link, page.note, page.open, 1
+  FROM (VALUES
+    ('Rina', 'Frontend developer, 8 years of CSS', E'I make web shops that also work on an old phone.\n\nBring the page that looks wrong. We find out why together.', ARRAY['Indonesian', 'English'], 'Asia/Jakarta', 30, 'https://meet.example.org/rina', 'Send a link to your page or your code when you ask.', true),
+    ('Sekar', 'Product designer who writes her own prototypes', 'I help you get from a sketch to something people can press.', ARRAY['Indonesian'], 'Asia/Makassar', 45, '', '', true),
+    ('Bayu', 'Backend developer at a hospital', 'Databases, and the code around them.', ARRAY['Indonesian', 'Javanese'], 'Asia/Jakarta', 60, '', '', false)
+  ) AS page (name, headline, bio, languages, zone, minutes, link, note, open)
+  JOIN (SELECT DISTINCT author_name, author_id FROM courses) AS courses ON courses.author_name = page.name;
+INSERT INTO mentor_topics (mentor_id, topic_id)
+  SELECT member_id, topics.id FROM mentor_profiles JOIN members ON members.id = member_id
+  JOIN (VALUES ('Rina', 'Frontend'), ('Rina', 'Design'), ('Sekar', 'Design'), ('Bayu', 'Backend')) AS picked (name, topic) ON picked.name = members.name
+  JOIN topics ON topics.name = picked.topic;
+
+-- Wulan saved three courses. One of them was unpublished since, so her list shows two.
+INSERT INTO saved_courses (member_id, course_id, created_at)
+  SELECT members.id, courses.id, now() - saved.ago
+  FROM (VALUES ('Responsive layouts with CSS Grid', interval '2 days'), ('Figma auto layout', interval '9 days'), ('Naming CSS classes', interval '20 days')) AS saved (title, ago)
+  JOIN courses ON courses.title = saved.title JOIN members ON members.name = 'Wulan' AND members.id LIKE 'sample-%';
+
+-- She finished the first two lessons of one of them.
+INSERT INTO finished_lessons (member_id, lesson_id, finished_at)
+  SELECT members.id, first.id, now() - interval '1 day'
+  FROM members, (SELECT lessons.id FROM lessons JOIN chapters ON chapters.id = lessons.chapter_id JOIN courses ON courses.id = chapters.course_id
+    WHERE courses.title = 'Figma auto layout' ORDER BY chapters.position, lessons.position LIMIT 2) AS first
+  WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
+
+-- And wrote herself a note under the second one.
+INSERT INTO lesson_notes (member_id, lesson_id, text, revision, updated_at)
+  SELECT member_id, lesson_id, E'Padding is inside the frame, spacing is between the children.\n\nTry this on the profile card.', 1, finished_at
+  FROM finished_lessons JOIN lessons ON lessons.id = lesson_id AND lessons.title = 'Padding and spacing' WHERE member_id LIKE 'sample-%';
+
+-- The third one she bookmarked, to come back to.
+INSERT INTO lesson_notes (member_id, lesson_id, bookmarked_at)
+  SELECT members.id, lessons.id, now() - interval '3 hours'
+  FROM members JOIN lessons ON lessons.title = 'Hug, fill and fixed' WHERE members.name = 'Wulan' AND members.id LIKE 'sample-%';
 
 -- When its author last changed it, which orders "My courses".
 UPDATE courses SET created_at = now() - interval '5 days', updated_at = now() - interval '2 hours' WHERE title = 'Animation with CSS';

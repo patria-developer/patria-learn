@@ -9,7 +9,7 @@ import { pageTags } from "@/server/link-tags";
 import { currentMember } from "@/server/member";
 import { signIn } from "./actions";
 
-export const generateMetadata = (): Promise<Metadata> => pageTags({ path: "/sign-in", title: "Sign in", description: "Sign in to write and publish courses." });
+export const generateMetadata = (): Promise<Metadata> => pageTags({ path: "/sign-in", title: "Sign in", description: "Mentors sign in to write and publish courses. Reading needs no account." });
 
 /** Why a sign-in didn't work, by the code in the address. Other words from the address are never shown. */
 const sentences = new Map([
@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   if (await currentMember()) redirect(to);
   const ready = signInIsSetUp();
   // What signing in is for depends on where the visitor was going.
-  const lead = to === "/my-courses/new" ? "Then you can start your course." : to.startsWith("/my-courses/") ? "Then you can go on writing." : undefined;
+  const lead = to === "/my-courses/new" ? "Then you can start your course." : to.startsWith("/my-courses/") ? "Then you can go on writing." : to === "/become-a-mentor" ? "Then you can ask to become a mentor." : undefined;
   const said = !ready
     ? "Signing in isn't set up yet. Nobody can sign in on this site for now. Reading works as usual."
     : error === undefined

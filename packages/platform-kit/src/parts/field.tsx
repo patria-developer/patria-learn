@@ -12,7 +12,7 @@ export type FieldProps = {
   count?: string;
   /** For the control, when something has to find it. */
   id?: string;
-  /** One Input, Textarea, Select or RadioGroup. */
+  /** One Input, Textarea, Select, RadioGroup or CheckGroup. */
   children: ReactNode;
 };
 
