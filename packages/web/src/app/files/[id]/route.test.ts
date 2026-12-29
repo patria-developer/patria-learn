@@ -18,7 +18,7 @@ vi.mock("../../../server/storage", async (real) => {
   return { ...all, storage: vi.fn(all.storage) };
 });
 
-const ana = { id: "ana", name: "Ana", image: null, isAdmin: false };
+const ana = { id: "ana", name: "Ana", image: null, role: "mentor" as const, isAdmin: false };
 const budi = { ...ana, id: "budi", name: "Budi" };
 /** A PDF with every value a byte can have in it, so a copy that changes any of them shows. */
 const sheet = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.from(Array.from({ length: 256 }, (_, value) => value)), Buffer.from("\n%%EOF\n")]);

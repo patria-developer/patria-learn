@@ -113,7 +113,7 @@ Then:
 | `pictures/` | The pictures and files as the site has them now |
 | `deleted/<date>/` | Pictures and files that were removed that day, 30 days |
 
-`ops forget-member <email>` deletes a member with their courses, pictures, files, sessions and sign-ins. Without `--yes` it only shows them.
+`ops forget-member <email>` deletes a member with their courses, pictures, files, applications to become a mentor, sessions and sign-ins. Without `--yes` it only shows them.
 
 ## Data
 
@@ -125,6 +125,11 @@ Then:
 | `lessons` | A chapter's lessons: title, position and body | Built |
 | `members`, `sessions`, `accounts`, `verifications` | Who signed in, and their sessions. Better Auth's own tables. No IP address, browser or Google token is stored, and an email address is never shown | Built |
 | `images` | Who uploaded what, its size, and when it was last taken out of a lesson or off a cover. Lessons and covers share it. The files are in the image storage, always a WebP the server made. [Decision 12](decisions/012-images.md). A file for readers to download is a row here too, with its `kind`, stored as it was sent: the backup, the clean-up and a member's room go by this one table. [Decision 17](decisions/017-files.md) | Built |
+| `members.role` | `student` or `mentor`. Starts as `student`. [Decision 18](decisions/018-roles-student-mentor-admin.md) | Built |
+| `mentor_applications` | Who asked to become a mentor, what they wrote, and what an admin answered. The database lets each member have one that waits. Goes with the member | Built, the answer in A3 |
+| `mentor_profiles`, `mentor_topics` | A mentor's page: headline, about, languages, time zone, topics, how long a session is, whether they are open, and whether an admin suspended it | Planned: B2 |
+| `mentor_availability`, `mentor_availability_overrides` | The hours a mentor gives each week in their own time zone, and the days that differ | Planned: B3 |
+| `mentorship_bookings` | Who booked whom, when, what for, its state, the link to the call and the notes. No two that hold a time of the same mentor can overlap. [Decision 19](decisions/019-mentorship-booking.md) | Planned: B4 |
 
 Rules:
 
@@ -141,19 +146,41 @@ Rules:
 
 Checked on the server, in one place. If it isn't sure, it refuses.
 
-| Action | Reader | Author, own course | Author, other course | Admin |
+"Own" is the mentor who wrote the course, or whose page or session it is. A mentor may also do what a student may, and an admin what their own role allows. The column "Admin" says what being an admin adds. Admins are named in the server settings, so nobody can become one from the site.
+
+State: courses are built. A public page reads only published courses, a mentor only their own (`server/writing.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides, by the role the database has at that moment. Roles are planned in A3: until then only the database can change one. Mentorship is planned in B2 to B5.
+
+| Courses | Visitor | Student | Mentor, own | Mentor, other | Admin |
+|---|---|---|---|---|---|
+| Read a published course | Yes | Yes | Yes | Yes | Yes |
+| Read a draft or unpublished course | No | No | Yes | No | No |
+| Create a course, upload a picture or a file | No | No | Yes | | No |
+| Edit, publish, unpublish or delete | No | No | Yes | No | Unpublish only |
+| Let the author publish again after an admin took it off | No | No | No | No | Yes |
+| Edit the topic list | No | No | No | No | Yes |
+
+| Roles | Visitor | Student | Mentor | Admin |
 |---|---|---|---|---|
-| Read a published course | Yes | Yes | Yes | Yes |
-| Read a draft or unpublished course | No | Yes | No | No |
-| Create a course | No | Yes | Yes | Yes |
-| Edit, publish or unpublish | No | Yes | No | Unpublish only |
-| Let the author publish again after an admin took it off | No | No | No | Yes |
-| Delete a course | No | Yes | No | No |
-| Edit the topic list | No | No | No | Yes |
+| Ask to become a mentor | No | Yes | No | No |
+| Read an application | No | Own | Own | Yes |
+| Approve or decline one, give or take the role | No | No | No | Yes |
 
-"Author" here is any signed-in member. An admin is also a member, and has an author's rights on their own courses. Admins are named in the server settings, so nobody can become one from the site.
+| Mentorship | Visitor | Student | Mentor, own | Mentor, other | Admin |
+|---|---|---|---|---|---|
+| See mentors, their pages and free slots | Yes | Yes | Yes | Yes | Yes |
+| Edit a mentor's page and availability | No | No | Yes | No | No |
+| Suspend a mentor's page | No | No | No | No | Yes |
+| Book a session | No | Yes | No | Yes | No |
+| Read a booking, and get its calendar file once it is confirmed | No | The one who booked it | Yes | No | No |
+| Confirm a booking | No | No | Yes, unless their page is suspended | No | No |
+| Decline or complete a booking | No | No | Yes | No | No |
+| Cancel a booking | No | The one who booked it | Yes | No | No |
 
-State: built. A public page reads only published courses, an author only their own (`server/writing.ts`), and an admin what is published or was taken off (`server/admin.ts`). `server/permissions.ts` decides.
+Three rules the tables can't show:
+
+- **A booking goes by its two people, not by their roles.** Someone who is no longer a mentor can still decline, cancel and complete what they have. Only confirming also needs the role, and a page that isn't suspended. Without them a request can only be declined or cancelled, and the student reads that the mentor can't confirm it now, not why.
+- **An author keeps a say over their name.** Someone who is no longer a mentor can still unpublish and delete the courses they wrote, and nothing else.
+- **What someone may not know about gives 404**, such as a stranger's booking or a suspended page. What they may know about but not do gives 403.
 
 ## Page addresses
 
@@ -168,19 +195,32 @@ State: built. A public page reads only published courses, an author only their o
 | `/api/health` | The running version, and whether it reaches its database and image storage. Answers 503 when it doesn't | Built |
 | `/courses/12-intro-to-git` | Course | Built |
 | `/courses/12-intro-to-git/34-your-first-commit` | Lesson | Built |
-| `/my-courses` | A member's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first | Built |
+| `/my-courses` | A mentor's courses, the last changed first. `?show=` keeps one state: `draft`, `published`, `unpublished` or `taken-off`. Nobody signed in goes to `/sign-in` first. A member who isn't a mentor gets status 403, or, when they once wrote something, that list with only the buttons to unpublish and delete | Built |
 | `/admin` | Newest courses, the ones an admin took off, and the topic list. `?q=` searches the newest courses by title or author. A member who isn't an admin gets status 403 | Built |
 | `/api/admin/…` | What the admin page sends: `courses/<id>/taken-off` (PUT takes off, DELETE lets its author publish it again), `topics` (POST adds), `topics/<id>` (PUT renames), `topics/<id>/hidden` (PUT hides, DELETE shows). Admins only, and only from this site | Built |
-| `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Members only, hidden from search engines, as is all of `/my-courses` | Built |
+| `/my-courses/new` | A new course: its title is all that is asked, and nothing else is made for the author. Mentors only: another member gets status 403. Hidden from search engines, as is all of `/my-courses` | Built |
 | `/my-courses/12` | A course, for its author: details, chapters and lessons, publish, delete | Built |
 | `/my-courses/12/34` | A lesson, for its author | Built |
 | `/my-courses/12/cover` | A course's cover, for its author: a default one, or an own picture and the part of it that shows | Built |
-| `/api/images` | Takes a member's picture and makes a new one of it (POST). Only from the site's own pages | Built |
+| `/api/images` | Takes a mentor's picture and makes a new one of it (POST). Only from the site's own pages | Built |
 | `/images/<id>` | A picture, of a lesson or a cover: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
-| `/api/files?name=` | Takes a file for readers to download, checks that it is what its name says and stores it as it is (POST). Only from the site's own pages | Built |
+| `/api/files?name=` | Takes a file for readers to download, checks that it is what its name says and stores it as it is (POST). Mentors only, and only from the site's own pages | Built |
 | `/files/<id>?name=` | A file of a lesson, always as a download, called what `name` says: for everyone when a published course shows it, otherwise only for the member who uploaded it | Built |
 | `/api/auth/callback/google` | Where Google sends people back to after signing in. Nothing else under `/api/auth` is open | Built |
 | `/api/my-courses`, `…/12`, `…/12/34`, `…/12/cover`, `…/12/published` | Make, save, save the cover, delete, publish and unpublish. Only for the site's own pages | Built |
+| `/become-a-mentor` | A student asks to become a mentor, and sees the answer. Members only: nobody signed in goes to `/sign-in` first. A mentor reads that they are one. Hidden from search engines | Built |
+| `/api/mentor-applications` | Sends an application (POST). Students only, and only from this site. The same one twice is stored once, and another one while the first waits gets 409 | Built |
+| `/api/admin/mentors/…` | Answers an application, and gives or takes the role: admins only | Planned: A3 |
+| `/mentors` | The mentors who saved their page, to filter by topic, search, and keep only those who are open | Planned: B2 |
+| `/mentors/<id>` | A mentor's page: about them, their courses, and booking a session. The id is the member's, as in `?author=`. 404 until they saved it, while it is suspended, and without the role | Planned: B2, booking in B4 |
+| `/my-mentorship/profile`, `/api/my-mentorship/profile` | A mentor edits their page. Mentors only | Planned: B2 |
+| `/my-mentorship/availability`, `/api/my-mentorship/availability` | A mentor's weekly hours and the days that differ. Mentors only | Planned: B3 |
+| `/api/mentors/<id>/slots?from=&to=` | A mentor's free slots, as moments in UTC. For everyone | Planned: B3 |
+| `/api/mentorship/bookings` | Books a session. Members only, and only from the site's own pages | Planned: B4 |
+| `/api/mentorship/bookings/<id>/calendar.ics` | A confirmed session for a calendar, and 404 for any other. Only for its two people | Planned: B4 |
+| `/my-sessions` | The sessions a member booked, ahead and past | Planned: B5 |
+| `/my-mentorship` | The requests and sessions a mentor has. Also for someone who was a mentor and still has some | Planned: B5 |
+| `/api/mentorship/bookings/<id>/…` | Confirm, decline, cancel and complete. Only for its two people, each what they may | Planned: B5 |
 
 Public pages give their one address (canonical) and tags for link previews, all from `SITE_ADDRESS`. A topic, a level and a page of the catalog have their own. A search or another order has the one of the same list without it. While `OPEN_TO_SEARCH` is `no`, every page says `noindex`.
 

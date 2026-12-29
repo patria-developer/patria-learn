@@ -3,11 +3,12 @@ import { limits } from "../../../limits";
 import { fromThisSite } from "../../../server/api";
 import { addImage, type ImageProblem } from "../../../server/images";
 import { currentMember } from "../../../server/member";
+import { isMentor } from "../../../server/permissions";
 import { readUpTo } from "../../../server/upload-body";
 import { whatWentWrong } from "../../../server/what-went-wrong";
 
-type Problem = ImageProblem | "signed-out" | "failed";
-const statuses: Record<Problem, number> = { "signed-out": 401, "too-big": 413, "not-a-picture": 415, "no-space": 409, failed: 500 };
+type Problem = ImageProblem | "signed-out" | "not-mentor" | "failed";
+const statuses: Record<Problem, number> = { "signed-out": 401, "not-mentor": 403, "too-big": 413, "not-a-picture": 415, "no-space": 409, failed: 500 };
 const answer = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const refuse = (problem: Problem, status = statuses[problem]) => answer({ problem }, status);
 
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
     if (!fromThisSite(request)) return refuse("failed", 403);
     const member = await currentMember();
     if (!member) return refuse("signed-out");
+    // Before the body is read, so it takes no memory.
+    if (!isMentor(member)) return refuse("not-mentor");
     if (Number(request.headers.get("content-length")) > limits.imageBytes) return refuse("too-big");
     if (held.length >= mostHeld || held.filter((id) => id === member.id).length >= mostHeldEach) return refuse("failed", 503);
     held.push(member.id);

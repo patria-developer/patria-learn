@@ -3,7 +3,7 @@ import { limits } from "../limits";
 import { answer } from "./api";
 
 vi.mock("./settings", () => ({ settings: () => ({ SITE_ADDRESS: "http://site.test" }) }));
-vi.mock("./member", () => ({ currentMember: async () => ({ id: "ana", name: "Ana", image: null, isAdmin: false }) }));
+vi.mock("./member", () => ({ currentMember: async () => ({ id: "ana", name: "Ana", image: null, role: "mentor", isAdmin: false }) }));
 
 test("what no form can send is too long, and is never worked on", async () => {
   const work = vi.fn(async () => ({ ok: true }) as const);

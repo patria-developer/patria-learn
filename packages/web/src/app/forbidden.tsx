@@ -12,14 +12,11 @@ export default function Forbidden() {
         kind="refused"
         headingLevel={1}
         title="Only admins can open this page"
-        description="Admins edit the topics and look after what is published. You can read every published course and write your own."
+        description="Admins edit the topics and look after what is published. You can read every published course."
         action={
-          <>
-            <ButtonLink href="/" variant="primary">
-              Go to the catalog
-            </ButtonLink>
-            <ButtonLink href="/my-courses">My courses</ButtonLink>
-          </>
+          <ButtonLink href="/" variant="primary">
+            Go to the catalog
+          </ButtonLink>
         }
       />
     </Page>

@@ -19,6 +19,11 @@ export const limits = {
   imageWidth: 1600,
   /** A file readers download from a lesson. */
   fileBytes: 20_000_000,
+  /** What a member writes when they ask to become a mentor. */
+  headline: 120,
+  bio: 2000,
+  expertise: 500,
+  link: 500,
   /** A member's pictures and files together. */
   imageBytesPerMember: 100_000_000,
 } as const;
