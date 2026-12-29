@@ -147,7 +147,7 @@ test("the header of a member, and of an admin", async ({ page }) => {
   await signOut(page);
   await signIn(page, "Admin Sari");
   await openAccountMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["My courses", "Admin", "Sign out"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Admin", "Sign out"]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
   await isSound(page, errors);

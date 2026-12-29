@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, mentorApplications, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -135,6 +135,22 @@ test("a member with only files, one of them in a published lesson", async () => 
   expect(said).toContain("Pictures: 0, 0.0 MB");
   expect(said).toContain("Files: 2, 0.1 MB");
   expect(await everything()).toMatchObject({ members: ["ana", "budi"], images: ["a1", "a2", "b1"], files: ["a1", "a2", "b1"] });
+});
+
+test("their applications go too, and one they answered as an admin stays without their name", async () => {
+  const words = { headline: "Developer", bio: "I teach", expertise: "SQL" };
+  const answered = { ...words, status: "declined" as const, reviewedAt: new Date() };
+  await db.insert(mentorApplications).values([
+    { ...answered, memberId: "ana", reviewedBy: "budi" },
+    { ...words, memberId: "ana" },
+    { ...answered, memberId: "budi", reviewedBy: "ana", reviewNote: "Tell us more" },
+  ]);
+  expect(await forgetMember("ana@example.com")).toContain("Applications to become a mentor: 2");
+  expect(await db.select().from(mentorApplications)).toHaveLength(3);
+  expect(await forgetMember("ana@example.com", "--yes")).toContain("Deleted.");
+  const left = await db.select().from(mentorApplications);
+  expect(left.map(({ memberId, reviewedBy, reviewNote, status }) => [memberId, reviewedBy, reviewNote, status])).toEqual([["budi", null, "Tell us more", "declined"]]);
+  expect(await everything()).toEqual(onlyBudi);
 });
 
 test("a member without courses or pictures", async () => {

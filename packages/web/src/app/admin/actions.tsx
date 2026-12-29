@@ -7,25 +7,11 @@ import { NameForm } from "@patria/platform-kit/parts/name-form";
 import { Text } from "@patria/platform-kit/parts/text";
 import { TopicRows } from "@patria/platform-kit/parts/topic-rows";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { change } from "../../change";
 import { focusSoon } from "../../focus";
+import { useChange } from "./use-change";
 import { allowRefused, topicRefused, unpublishRefused } from "./words";
-
-/** Sends one change. The page is asked for again afterwards, also after a refusal: it may show something old. */
-function useChange() {
-  const router = useRouter();
-  const [sending, setSending] = useState(false);
-  const [refreshing, startTransition] = useTransition();
-  const send = async (method: "POST" | "PUT" | "DELETE", path: string, input?: unknown) => {
-    setSending(true);
-    const answer = await change(method, path, input);
-    setSending(false);
-    startTransition(() => router.refresh());
-    return answer;
-  };
-  return { send, busy: sending || refreshing };
-}
 
 /** Lets the author of a course publish it again, and says so. Both the row's button and the answer's use it. */
 function useAllow() {

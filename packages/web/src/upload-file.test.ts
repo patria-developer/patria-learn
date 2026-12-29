@@ -87,6 +87,7 @@ test.each(["a&b=c.txt", "50% #1?.txt", "a+b.txt", "宿題 🎉.txt", "../../x.tx
 test("what the server or nginx refuses is said in words", async () => {
   const cases: [number, string, RegExp][] = [
     [401, '{"problem":"signed-out"}', /signed out\. Sign in again in a new tab/],
+    [403, '{"problem":"not-mentor"}', /aren't a mentor any more/],
     [400, '{"problem":"empty"}', /This file is empty/],
     [413, '{"problem":"too-big"}', /too large: the most is 20 MB/],
     [415, '{"problem":"not-allowed"}', /can't be added\. Choose a PDF, a Word document \(\.docx\), or a \.txt, \.md or \.csv file/],

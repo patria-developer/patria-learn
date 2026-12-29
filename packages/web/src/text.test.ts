@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clean, cleanLine } from "./text";
+import { clean, cleanLine, cleanText } from "./text";
 
 test.each<[string, string]>([
   ["plain words", "plain words"],
@@ -37,6 +37,20 @@ test.each<[string, string]>([
   ["e\u0301", "\u00e9"],
 ])("clean keeps the lines and drops what Postgres refuses: %j", (given, kept) => {
   expect(clean(given)).toBe(kept);
+});
+
+test.each<[string, string]>([
+  ["one line", "one line"],
+  ["  one  \n\ttwo  ", "one\ntwo"],
+  ["one\r\ntwo\rthree", "one\ntwo\nthree"],
+  ["one\n\n\n \n\ntwo", "one\n\ntwo"],
+  ["\n\n one \n\n", "one"],
+  ["a\0b\n\ud800c", "ab\nc"],
+  [" \n\u200b\n ", ""],
+  ["", ""],
+])("the text %j becomes %j", (given, text) => {
+  expect(cleanText(given)).toBe(text);
+  expect(cleanText(text)).toBe(text);
 });
 
 test("what comes out is always well formed", () => {

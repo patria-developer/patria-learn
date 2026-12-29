@@ -1,7 +1,7 @@
 /** What an admin does, and what nobody else can. It changes courses and topics, so it runs in a throwaway stack only. */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { devStack, sql, testStack } from "../scripts/lib/stack";
-import { inTestStack, isSound, showIn, signIn, version, watchErrors } from "./helpers";
+import { inTestStack, isSound, lateScript, showIn, signIn, version, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "changes courses and topics");
@@ -304,4 +304,28 @@ test("the lists are put in order, and without the page's script search, order an
   await expect(plain).toHaveURL(/\/admin\?q=e&sort=title&more=2$/);
   expect((await titles(plain)).length).toBeGreaterThan(20);
   await context.close();
+});
+
+test("an order and a search from before the page's script works are kept", async ({ page }) => {
+  await signIn(page, "Admin Sari", "/admin");
+  const box = page.getByRole("searchbox", { name: "Search the courses below by title or author" });
+  const order = page.getByRole("combobox", { name: "Order of the courses" });
+  let ready = await lateScript(page, "/admin");
+  await order.selectOption("title");
+  await ready();
+  await expect(page).toHaveURL(/\/admin\?sort=title$/);
+  await expect(order).toHaveValue("title");
+
+  ready = await lateScript(page, "/admin?sort=title");
+  await box.fill("css");
+  await order.selectOption("author");
+  await ready();
+  await expect(page).toHaveURL(/\/admin\?q=css&sort=author$/);
+  await expect(box).toHaveValue("css");
+
+  // Nothing was changed, so nothing is asked.
+  ready = await lateScript(page, "/admin?q=css&sort=author");
+  await ready();
+  await expect(order).toHaveValue("author");
+  await expect(page).toHaveURL(/\/admin\?q=css&sort=author$/);
 });

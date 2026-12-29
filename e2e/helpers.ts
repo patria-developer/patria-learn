@@ -9,7 +9,13 @@ export const version = process.env.SITE_VERSION ?? "dev";
 
 /** What every page must be: readable by everyone, no wider than the screen, and without errors. */
 export async function isSound(page: Page, errors: string[]) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const look = async () => (await new AxeBuilder({ page }).analyze()).violations;
+  let violations = await look();
+  // While a page refreshes, its title can be gone for a moment. One that stays without fails here.
+  if (violations.some(({ id }) => id === "document-title")) {
+    await expect(page).toHaveTitle(/./);
+    violations = await look();
+  }
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   expect(await cutLetters(page)).toEqual([]);
@@ -96,7 +102,8 @@ export const lessonId = (course: string, lesson: string) => row(course, lesson).
 export const topicId = (name: string) => Number(sql(inTestStack ? testStack : devStack, version, `SELECT id FROM topics WHERE name = '${name}'`));
 
 /**
- * Signs in with the practice server, as one of its people: "Rina", "Dimas" or "Admin Sari". Ends on the catalog, or on
+ * Signs in with the practice server, as one of its people: "Rina" or "Dimas", who are mentors, "Wulan", who is a student,
+ * or "Admin Sari", who is a student too. Ends on the catalog, or on
  * `next`. Only the copies for building and testing have these people.
  */
 export async function signIn(page: Page, name: string, next = "/") {
@@ -106,6 +113,20 @@ export async function signIn(page: Page, name: string, next = "/") {
   await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
 }
 
+/** Signs in as someone the practice server hasn't heard of, so they are new here: a student who wrote nothing. */
+export async function signInAsNew(page: Page, name: string) {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByLabel("Another name").fill(name);
+  await page.getByRole("button", { name: "Sign in with this name" }).click();
+  await expect(page.getByRole("button", { name: `Account menu for ${name}` })).toBeVisible();
+}
+
+/** Asks or changes the database of the site that is tested. */
+export const run = (text: string) => sql(inTestStack ? testStack : devStack, version, text);
+/** What an admin does for a member. It counts from their next page on. */
+export const giveRole = (name: string, role: "student" | "mentor") => run(`UPDATE members SET role = '${role}' WHERE name = '${name}'`);
+
 /** Opens the account menu. A press before the page's script is ready does nothing, and on a busy PC a test is that fast. */
 export async function openAccountMenu(page: Page) {
   // Not by its role: an open menu hides the rest of the page. And not by the menu: one that is closing can still be seen.
@@ -114,4 +135,28 @@ export async function openAccountMenu(page: Page) {
     if ((await button.getAttribute("aria-expanded")) !== "true") await button.click({ timeout: 1_000 });
     await expect(button).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
+}
+
+/** As on a slow phone: the page can be seen and typed in, and its script comes later. Gives what lets the script in. */
+export async function lateScript(page: Page, path: string, { slowReact = false } = {}) {
+  // React's own next steps come through a MessageChannel. Nothing may count on them being sooner than a timer.
+  if (slowReact)
+    await page.addInitScript(() => {
+      const real = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (this: MessagePort, ...sent: unknown[]) {
+        setTimeout(() => (real as (...all: unknown[]) => void).apply(this, sent), 20);
+      } as typeof real;
+    });
+  let letIn = () => {};
+  const waiting = new Promise<void>((resolve) => (letIn = resolve));
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return async () => {
+    letIn();
+    await page.waitForLoadState("networkidle");
+    await page.unroute(/\/_next\/static\/.*\.js/);
+  };
 }

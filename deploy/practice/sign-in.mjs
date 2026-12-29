@@ -18,9 +18,11 @@ const inside = "practice:4130";
 const clientId = "practice";
 const clientSecret = "practice";
 
+/** What each of them may do on the site is in its database: `sample-data.sql` makes Rina and Dimas mentors, and the others stay students. */
 const people = [
   { id: "rina", name: "Rina", verified: true },
   { id: "dimas", name: "Dimas", verified: true },
+  { id: "wulan", name: "Wulan", verified: true },
   { id: "sari", name: "Admin Sari", verified: true },
   { id: "tono", name: "Tono", verified: false },
 ];

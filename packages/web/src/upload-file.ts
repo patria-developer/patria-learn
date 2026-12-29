@@ -8,6 +8,7 @@ const largest = megabytes(limits.fileBytes);
 
 const words = {
   "signed-out": "You're signed out. Sign in again in a new tab, then come back here and add the file again.",
+  "not-mentor": "You aren't a mentor any more, so no file can be added here.",
   empty: "This file is empty. Choose another one.",
   "not-allowed": "This kind of file can't be added. Choose a PDF, a Word document (.docx), or a .txt, .md or .csv file. Slides and spreadsheets can be exported as a PDF: add that.",
   "not-pdf": "This file ends in .pdf, but it isn't a PDF. Export it as a PDF again and add that.",
@@ -20,7 +21,7 @@ const words = {
   offline: "The file didn't reach the site. Check your internet connection, then try again.",
   unreadable: "Your browser couldn't read this file. Check that it is still where it was, then add it again.",
   stopped: "Adding the file was stopped.",
-} satisfies Record<CheckProblem | "signed-out" | "no-space" | "failed" | "offline" | "unreadable" | "stopped", string>;
+} satisfies Record<CheckProblem | "signed-out" | "not-mentor" | "no-space" | "failed" | "offline" | "unreadable" | "stopped", string>;
 
 const isWord = (value: unknown): value is keyof typeof words => typeof value === "string" && Object.hasOwn(words, value);
 
