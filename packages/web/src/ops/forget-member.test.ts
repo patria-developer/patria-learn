@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { useTestDatabase } from "../server/db/for-tests";
-import { accounts, chapters, courses, images, lessons, members, sessions, topics, verifications } from "../server/db/schema";
+import { accounts, chapters, courses, images, lessons, members, finishedLessons, lessonNotes, mentorApplications, savedCourses, sessions, topics, verifications } from "../server/db/schema";
 import { startTestStorage } from "../server/storage-for-tests";
 import { forgetMember } from "./forget-member";
 
@@ -137,6 +137,22 @@ test("a member with only files, one of them in a published lesson", async () => 
   expect(await everything()).toMatchObject({ members: ["ana", "budi"], images: ["a1", "a2", "b1"], files: ["a1", "a2", "b1"] });
 });
 
+test("their applications go too, and one they answered as an admin stays without their name", async () => {
+  const words = { headline: "Developer", bio: "I teach", expertise: "SQL" };
+  const answered = { ...words, status: "declined" as const, reviewedAt: new Date() };
+  await db.insert(mentorApplications).values([
+    { ...answered, memberId: "ana", reviewedBy: "budi" },
+    { ...words, memberId: "ana" },
+    { ...answered, memberId: "budi", reviewedBy: "ana", reviewNote: "Tell us more" },
+  ]);
+  expect(await forgetMember("ana@example.com")).toContain("Applications to become a mentor: 2");
+  expect(await db.select().from(mentorApplications)).toHaveLength(3);
+  expect(await forgetMember("ana@example.com", "--yes")).toContain("Deleted.");
+  const left = await db.select().from(mentorApplications);
+  expect(left.map(({ memberId, reviewedBy, reviewNote, status }) => [memberId, reviewedBy, reviewNote, status])).toEqual([["budi", null, "Tell us more", "declined"]]);
+  expect(await everything()).toEqual(onlyBudi);
+});
+
 test("a member without courses or pictures", async () => {
   await db.insert(members).values({ id: "cita", name: "Cita", email: "cita@example.com" });
   const said = await forgetMember("cita@example.com", "--yes");
@@ -144,4 +160,21 @@ test("a member without courses or pictures", async () => {
   expect(said).toContain("Pictures: 0, 0.0 MB");
   expect(said).toContain("Files: 0, 0.0 MB");
   expect((await everything()).members).toEqual(["ana", "budi"]);
+});
+
+test("what they saved, finished and noted goes too, and what others did stays", async () => {
+  await db.insert(savedCourses).values((await db.select({ id: courses.id }).from(courses)).flatMap(({ id }) => ["ana", "budi"].map((memberId) => ({ memberId, courseId: id }))));
+  const before = await db.$count(savedCourses, eq(savedCourses.memberId, "ana"));
+  expect(before).toBeGreaterThan(0);
+  const [lesson] = await db.select({ id: lessons.id }).from(lessons).innerJoin(chapters, eq(chapters.id, lessons.chapterId)).innerJoin(courses, eq(courses.id, chapters.courseId)).where(eq(courses.authorId, "budi"));
+  await db.insert(finishedLessons).values(["ana", "budi"].map((memberId) => ({ memberId, lessonId: lesson!.id })));
+  const [other] = await db.select({ id: lessons.id }).from(lessons).where(ne(lessons.id, lesson!.id));
+  await db.insert(lessonNotes).values([...["ana", "budi"].map((memberId) => ({ memberId, lessonId: lesson!.id, text: `By ${memberId}` })), { memberId: "ana", lessonId: other!.id, text: "", bookmarkedAt: new Date() }]);
+  expect(await forgetMember("ana@example.com")).toContain(`Saved courses: ${before}\nFinished lessons: 1\nNotes under lessons: 1\nBookmarks: 1`);
+  await forgetMember("ana@example.com", "--yes");
+  const left = await db.select().from(savedCourses);
+  expect(left.length).toBeGreaterThan(0);
+  expect(left.every((one) => one.memberId === "budi")).toBe(true);
+  expect((await db.select().from(finishedLessons)).map((one) => one.memberId)).toEqual(["budi"]);
+  expect((await db.select().from(lessonNotes)).map((one) => one.text)).toEqual(["By budi"]);
 });

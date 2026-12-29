@@ -5,7 +5,7 @@ import { PageHeader } from "@patria/platform-kit/parts/page-header";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import type { Metadata } from "next";
 import { limits } from "@/limits";
-import { memberOrSignIn } from "@/server/member";
+import { mentorOrRefused } from "@/server/member";
 import { myCourses } from "@/server/writing";
 import { tooMany } from "../words";
 import { NewCourseForm } from "./new-course-form";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New course" };
 
 export default async function NewCoursePage() {
-  const member = await memberOrSignIn("/my-courses/new");
+  const member = await mentorOrRefused("/my-courses/new");
   const mine = await myCourses(member);
   return (
     <Page name="new-course" width="medium">

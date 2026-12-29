@@ -57,6 +57,48 @@
       "when": 1798259053129,
       "tag": "0007_file_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798467752480,
+      "tag": "0008_member_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798469147634,
+      "tag": "0009_mentor_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798500957113,
+      "tag": "0010_saved_courses",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798502442867,
+      "tag": "0011_finished_lessons",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798504400188,
+      "tag": "0012_lesson_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798507613012,
+      "tag": "0013_lesson_bookmarks",
+      "breakpoints": true
     }
   ]
 }

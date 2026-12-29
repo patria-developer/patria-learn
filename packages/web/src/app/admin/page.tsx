@@ -4,6 +4,7 @@ import { ButtonLink } from "@patria/platform-kit/parts/button";
 import { CourseRows } from "@patria/platform-kit/parts/course-rows";
 import { Moving } from "@patria/platform-kit/parts/moving";
 import { Page } from "@patria/platform-kit/parts/page";
+import { QuickFilter } from "@patria/platform-kit/parts/quick-filter";
 import { Stack } from "@patria/platform-kit/parts/stack";
 import { StateMessage } from "@patria/platform-kit/parts/state-message";
 import { Text } from "@patria/platform-kit/parts/text";
@@ -12,11 +13,11 @@ import { forbidden } from "next/navigation";
 import { coursePath } from "@/address";
 import { ago } from "@/ago";
 import { cleanSearch } from "@/server/courses";
-import { adminCourses, adminOrders, allTopics, coursesPerAdminPage } from "@/server/admin";
+import { adminCourses, adminOrders, allTopics, howManyWait, perAdminPage } from "@/server/admin";
 import { memberOrSignIn } from "@/server/member";
 import { coverKind } from "../cover";
 import { AddTopic, AllowAgain, TakeOff, Topics } from "./actions";
-import { adminPath } from "./address";
+import { adminPages, adminPath } from "./address";
 import { Find } from "./find";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +35,11 @@ export default async function AdminPage({ searchParams }: Props) {
   const asked = await searchParams;
   const q = cleanSearch(first(asked.q) ?? "");
   const sort = adminOrders.find((order) => order === first(asked.sort)) ?? "newest";
-  const [published, takenOff, topics] = await Promise.all([
+  const [published, takenOff, topics, waiting] = await Promise.all([
     adminCourses(member, "published", { search: q, order: sort, steps: Number(first(asked.more)) }),
     adminCourses(member, "taken-off", { search: q, order: sort, steps: Number(first(asked.off)) }),
     allTopics(member),
+    howManyWait(member),
   ]);
   const now = new Date();
   type List = typeof published;
@@ -46,12 +48,13 @@ export default async function AdminPage({ searchParams }: Props) {
   const count = ({ found, total }: List) => (q ? `${found} of ${total}` : String(total));
   /** Under a list that has more than one step: how many are shown, and the link to the next step. */
   const more = ({ courses, found }: List, href: string) =>
-    found > coursesPerAdminPage
-      ? { shown: `Showing ${courses.length} of ${found}`, next: courses.length < found ? { href, label: `Show ${Math.min(coursesPerAdminPage, found - courses.length)} more` } : undefined }
+    found > perAdminPage
+      ? { shown: `Showing ${courses.length} of ${found}`, next: courses.length < found ? { href, label: `Show ${Math.min(perAdminPage, found - courses.length)} more` } : undefined }
       : undefined;
 
   return (
     <Page name="admin" width="wide" gap="md">
+      <QuickFilter label="Admin pages" choices={adminPages("courses", waiting)} />
       <Answers>
         <AdminDesk
           title="Admin"

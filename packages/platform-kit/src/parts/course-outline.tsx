@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { hasWords, manyLessons } from "#lib/find-lesson";
+import { FinishedMark } from "#lib/finished-mark";
 import { useStoppedAt } from "#lib/in-browser";
 import { lessonsSaid } from "#lib/lesson-count";
 import Link from "#lib/link";
@@ -10,7 +11,7 @@ import { LessonSearch, NoLessonFound } from "#parts/lesson-search";
 
 export type CourseOutlineProps = {
   course: number;
-  chapters: { id: string; title: string; lessons: { id: number; title: string; href: string }[] }[];
+  chapters: { id: string; title: string; lessons: { id: number; title: string; href: string; /** This reader finished it. */ finished?: boolean }[] }[];
   /** Where to go instead, when the course has no lessons yet. ButtonLinks. */
   none?: ReactNode;
   /** The landmark's name, for a second outline on a page, such as a preview. Left out, its heading names it. */
@@ -42,6 +43,7 @@ export function CourseOutline({ course, chapters, none, label }: CourseOutlinePr
   );
   const shown = found.reduce((sum, lessons) => sum + lessons.length, 0);
   const total = `${lessonsSaid(all)}${chapters.length > 1 ? ` in ${chapters.length} chapters` : ""}`;
+  const finished = chapters.reduce((sum, chapter) => sum + chapter.lessons.filter((lesson) => lesson.finished).length, 0);
 
   return (
     <nav aria-label={label} aria-labelledby={label ? undefined : heading} className="min-w-0">
@@ -51,6 +53,7 @@ export function CourseOutline({ course, chapters, none, label }: CourseOutlinePr
         </h2>
         <span role="status" className="mr-auto text-muted-foreground">
           {many && (words.trim() ? `${shown} of ${lessonsSaid(all)}` : total)}
+          {finished > 0 && !words.trim() && `${many ? ", " : ""}${finished} of ${all} finished`}
         </span>
         {many && (
           <div className="min-w-0 grow-0 basis-72">
@@ -86,9 +89,10 @@ export function CourseOutline({ course, chapters, none, label }: CourseOutlinePr
                     >
                       <span className={cn("text-meta font-normal tabular-nums", lesson.id !== stopped && "text-muted-foreground")}>{lesson.number}</span>
                       <span className="min-w-0 wrap-anywhere">{lesson.title}</span>
-                      {lesson.id === stopped && (
-                        <span dir="ltr" className="ps-2 text-meta font-semibold whitespace-nowrap">
-                          You stopped here
+                      {(lesson.id === stopped || lesson.finished) && (
+                        <span dir="ltr" className="flex items-center gap-1 self-center ps-2 text-meta font-semibold whitespace-nowrap">
+                          {lesson.id === stopped && "You stopped here"}
+                          {lesson.finished && <FinishedMark />}
                         </span>
                       )}
                     </Link>

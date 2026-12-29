@@ -21,6 +21,7 @@ test("a stored picture comes back with its id and size", async () => {
 test("what the server or nginx refuses is said in words", async () => {
   const cases: [number, string, RegExp][] = [
     [401, '{"problem":"signed-out"}', /signed out\. Sign in again in a new tab/],
+    [403, '{"problem":"not-mentor"}', /aren't a mentor any more/],
     [413, '{"problem":"too-big"}', /too large.*10 MB.*40 megapixels.*1000/],
     [415, '{"problem":"not-a-picture"}', /JPEG, PNG, WebP or GIF/],
     [409, '{"problem":"no-space"}', /100 MB.*24 hours/],

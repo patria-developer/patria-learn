@@ -21,6 +21,14 @@ export const unpublishRefused = say({
 
 export const allowRefused = say({ gone: "That course isn't on this list any more." });
 
+export const answerRefused = say({
+  changed: "Someone else answered this application already.",
+  gone: "That application isn't there any more.",
+  invalid: `A note has at most ${limits.adminNote} letters.`,
+});
+
+export const roleRefused = say({ gone: "That member isn't there any more." });
+
 export const topicRefused = say({
   gone: "That topic isn't there any more.",
   "no-name": "Give the topic a name.",

@@ -1,0 +1,1 @@
+ALTER TABLE "lesson_notes" ADD COLUMN "bookmarked_at" timestamp with time zone;

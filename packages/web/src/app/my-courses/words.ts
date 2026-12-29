@@ -1,5 +1,5 @@
 /**
- * What the writing pages say about saving and about a "no". One home, so each sentence is true wherever it shows.
+ * What the writing pages, and the note under a lesson, say about saving and about a "no". One home, so each sentence is true wherever it shows.
  * "Saved" only comes from a state that means the server said so.
  */
 import type { SaveStateProps } from "@patria/platform-kit/parts/save-state";
@@ -9,9 +9,10 @@ import type { Reason } from "@/server/api";
 
 /** Why the server said no, or that no answer came. Reasons these pages can't get fall to the general sentence. */
 type Why = Reason | "offline" | "blocked";
-export type What = "course" | "lesson";
+export type What = "course" | "lesson" | "note";
 
 const signedOut = "You're signed out. Sign in again in a new tab, then come back here.";
+const notMentor = "You aren't a mentor any more, so nothing can be saved here.";
 const otherSite = "Not saved. This page was opened at another address than the site's own, so nothing can be changed from it.";
 
 export const takenOff = "An admin took this course off. You can change it, and publish it again after an admin allows it.";
@@ -32,7 +33,10 @@ function refused(why: Why, what: What): string {
   switch (why) {
     case "signed-out":
       return signedOut;
+    case "not-allowed":
+      return `Not saved. ${notMentor} Copy what you still need.`;
     case "gone":
+      if (what === "note") return "Not saved. This lesson isn't published any more. Copy what you still need.";
       // The server can't say which it is, and each half is true for one of them.
       return what === "course"
         ? "This course isn't there any more, or you're signed in as someone else."
@@ -40,10 +44,12 @@ function refused(why: Why, what: What): string {
     case "changed":
       return "This was changed somewhere else, maybe in another tab. Copy what you still need, then reload.";
     case "invalid":
+      if (what === "note") break;
       return what === "course"
         ? "Not saved. Check that the course, every chapter and every lesson has a title, and pick a topic from the list."
         : "Not saved. A lesson needs a title, and text this editor can save.";
     case "too-long":
+      if (what === "note") return `Not saved. A note has room for ${limits.note.toLocaleString("en")} letters. Make it shorter.`;
       return "This lesson is too long to save. Make it shorter, or split it into two lessons.";
     case "nothing-to-read":
       return what === "course"
@@ -53,9 +59,8 @@ function refused(why: Why, what: What): string {
       return otherSite;
     case "blocked":
       return "Not saved. Something between you and the site refused it, maybe because of what the text says. Copy your text, then change it a little and try again.";
-    default:
-      return "Not saved. Something went wrong. Try again.";
   }
+  return "Not saved. Something went wrong. Try again.";
 }
 
 /** The line next to the buttons. `surprise`: the course was published from somewhere else while this page was open. */
@@ -84,6 +89,8 @@ function no(why: Why, start: string): string {
       return unanswered;
     case "signed-out":
       return `${start} ${signedOut}`;
+    case "not-allowed":
+      return `${start} ${notMentor}`;
     case "gone":
       return `${start} This course isn't there any more, or you're signed in as someone else.`;
     case "taken-off":

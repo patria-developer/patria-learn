@@ -8,7 +8,7 @@ vi.mock("../../../server/settings", () => ({ settings: () => ({ SITE_ADDRESS: "h
 vi.mock("../../../server/member", () => ({ currentMember: vi.fn() }));
 vi.mock("../../../server/images", () => ({ addImage: vi.fn() }));
 
-const ana = { id: "ana", name: "Ana", image: null, isAdmin: false };
+const ana = { id: "ana", name: "Ana", image: null, role: "mentor" as const, isAdmin: false };
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(currentMember).mockResolvedValue(ana);
@@ -52,6 +52,15 @@ test("a request without an Origin, or from another one, changes nothing", async 
 test("nobody signed in: 401", async () => {
   vi.mocked(currentMember).mockResolvedValue(undefined);
   expect(await said(await post("bytes"))).toEqual([401, { problem: "signed-out" }]);
+  expect(addImage).not.toHaveBeenCalled();
+});
+
+test("a member who isn't a mentor: 403, and nothing of the body is taken in", async () => {
+  vi.mocked(currentMember).mockResolvedValue({ ...ana, role: "student", isAdmin: true });
+  const { stream, taken } = pieces(5);
+  expect(await said(await post(stream, { origin: "http://site.test" }))).toEqual([403, { problem: "not-mentor" }]);
+  // One piece waits in every stream, whether anyone reads it or not.
+  expect(taken.pieces).toBeLessThanOrEqual(1);
   expect(addImage).not.toHaveBeenCalled();
 });
 
