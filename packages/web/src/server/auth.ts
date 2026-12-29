@@ -42,6 +42,8 @@ function create(plugins: BetterAuthPlugin[]) {
       transaction: true,
     }),
     user: {
+      // Read with every session. Signing in can't set it: the database starts it, and only an admin changes it.
+      additionalFields: { role: { type: "string", required: false, input: false } },
       // Runs before a row is made, and again at every later sign-in.
       validateUserInfo: ({ user }) => (user.emailVerified === true ? undefined : { error: "email_not_verified" }),
     },

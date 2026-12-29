@@ -12,16 +12,16 @@ import { cleanSearch } from "@/text";
 import { AccountMenu } from "./account-menu";
 import { signIn } from "./sign-in/actions";
 
-type Props = {
+export type HeaderProps = {
   siteName: string;
-  /** Who is signed in, or nothing for a visitor. */
-  member?: { name: string; image: string | null; isAdmin: boolean };
+  /** Who is signed in, or nothing for a visitor. `writes`: may write courses. `hasList`: has a page "My courses". */
+  member?: { name: string; image: string | null; isAdmin: boolean; writes: boolean; hasList: boolean };
   /** False until the site can sign anyone in. */
   signInReady: boolean;
 };
 
 /** The header of every page. In the browser's code, because what it shows depends on the address. */
-export function Header({ siteName, member, signInReady }: Props) {
+export function Header({ siteName, member, signInReady }: HeaderProps) {
   const path = usePathname();
   const query = useSearchParams();
   const here = query.size ? `${path}?${query}` : path;
@@ -32,7 +32,7 @@ export function Header({ siteName, member, signInReady }: Props) {
 
   const links = [
     { label: "Catalog", href: "/", current: catalog },
-    ...(member ? [{ label: "My courses", href: "/my-courses", current: path.startsWith("/my-courses") }] : []),
+    ...(member?.hasList ? [{ label: "My courses", href: "/my-courses", current: path.startsWith("/my-courses") }] : []),
     ...(member?.isAdmin ? [{ label: "Admin", href: "/admin", current: path.startsWith("/admin") }] : []),
   ];
 
@@ -44,10 +44,10 @@ export function Header({ siteName, member, signInReady }: Props) {
       search={<HeaderSearch key={path} defaultValue={catalog ? cleanSearch(query.get("q") ?? "") || undefined : undefined} keep={keep} label="Search courses and lessons" />}
       mode={<ModeSwitch />}
       // Both of these pages have their own button for it.
-      write={member && path !== "/my-courses" && path !== "/my-courses/new" ? { label: "Write a course", href: "/my-courses/new" } : undefined}
+      write={member?.writes && path !== "/my-courses" && path !== "/my-courses/new" ? { label: "Write a course", href: "/my-courses/new" } : undefined}
       actions={
         member ? (
-          <AccountMenu name={member.name} image={member.image} isAdmin={member.isAdmin} />
+          <AccountMenu {...member} />
         ) : path === "/sign-in" ? (
           <SignInPanel page={signInPath(query.get("next"))} />
         ) : (

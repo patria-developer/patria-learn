@@ -9,7 +9,7 @@ import { pageTags } from "@/server/link-tags";
 import { currentMember } from "@/server/member";
 import { signIn } from "./actions";
 
-export const generateMetadata = (): Promise<Metadata> => pageTags({ path: "/sign-in", title: "Sign in", description: "Sign in to write and publish courses." });
+export const generateMetadata = (): Promise<Metadata> => pageTags({ path: "/sign-in", title: "Sign in", description: "Mentors sign in to write and publish courses. Reading needs no account." });
 
 /** Why a sign-in didn't work, by the code in the address. Other words from the address are never shown. */
 const sentences = new Map([

@@ -9,8 +9,8 @@ import { accounts, lessons, members } from "../server/db/schema";
 import { myCourses } from "../server/writing";
 
 const file = readFileSync(join(import.meta.dirname, "../../sample-data.sql"), "utf8");
-const rina = { id: "sample-rina", name: "Rina", image: null, isAdmin: false };
-const sari = { id: "sample-sari", name: "Admin Sari", image: null, isAdmin: true };
+const rina = { id: "sample-rina", name: "Rina", image: null, role: "mentor" as const, isAdmin: false };
+const sari = { id: "sample-sari", name: "Admin Sari", image: null, role: "student" as const, isAdmin: true };
 
 let database: Awaited<ReturnType<typeof useTestDatabase>>;
 beforeAll(async () => {
@@ -23,8 +23,15 @@ test("the made-up members can sign in with the practice server", async () => {
     ["practice-dimas", "sample-dimas"],
     ["practice-rina", "sample-rina"],
     ["practice-sari", "sample-sari"],
+    ["practice-wulan", "sample-wulan"],
   ]);
   expect((await database.select().from(members)).every((member) => member.email.endsWith("@example.com"))).toBe(true);
+});
+
+test("whoever wrote a course is a mentor. Wulan and the admin are students", async () => {
+  const all = await database.select().from(members);
+  expect(all.filter((member) => member.role === "student").map((member) => member.name).sort()).toEqual(["Admin Sari", "Wulan"]);
+  expect(all.filter((member) => member.role === "mentor").length).toBeGreaterThan(10);
 });
 
 test("the catalog's numbers are what the page tests count on, without Intro to Git", async () => {

@@ -22,15 +22,21 @@ export const topics = pgTable("topics", {
  * Anyone who signed in. These four tables belong to Better Auth: it needs every column, and `server/auth.ts` says which
  * ones stay empty. Only the name is public.
  */
-export const members = pgTable("members", {
-  id: text().primaryKey(),
-  name: text().notNull(),
-  email: text().notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const members = pgTable(
+  "members",
+  {
+    id: text().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text(),
+    /** Ours, not Better Auth's. An admin isn't a role: `ADMIN_EMAILS` names them. docs/decisions/018-roles-student-mentor-admin.md */
+    role: text({ enum: ["student", "mentor"] }).notNull().default("student"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("members_role", sql`${table.role} in ('student', 'mentor')`)],
+);
 
 export const sessions = pgTable(
   "sessions",

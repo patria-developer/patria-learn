@@ -26,8 +26,8 @@ beforeEach(async () => {
   ]);
 });
 
-const ana: Member = { id: "ana", name: "Ana", image: null, isAdmin: false };
-const sari: Member = { id: "sari", name: "Sari", image: null, isAdmin: true };
+const ana: Member = { id: "ana", name: "Ana", image: null, role: "mentor", isAdmin: false };
+const sari: Member = { id: "sari", name: "Sari", image: null, role: "student", isAdmin: true };
 const [backend, design, retired] = [1, 2, 3];
 const words = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] };
 
@@ -84,7 +84,7 @@ describe("only admins", () => {
       const published = await seed();
       const off = await seed(takenOff);
       const before = await everything();
-      await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("Only admins may do this");
+      await expect(call(impostors[who] as Who, published.id, off.id)).rejects.toThrow("This member may not do this");
       expect(await everything()).toEqual(before);
     });
 

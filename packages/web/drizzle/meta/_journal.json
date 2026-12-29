@@ -57,6 +57,13 @@
       "when": 1798259053129,
       "tag": "0007_file_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798467752480,
+      "tag": "0008_member_roles",
+      "breakpoints": true
     }
   ]
 }

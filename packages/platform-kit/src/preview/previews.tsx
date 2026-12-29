@@ -569,16 +569,26 @@ export const previews: Record<string, ComponentType> = {
   "my-course-rows": () => {
     const named = useNamed();
     return (
-      <MyCourseRows
-        label={named("Courses")}
-        headingLevel={3}
-        items={[
-          { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
-          { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
-          { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
-          { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
-        ]}
-      />
+      <Stack gap="lg">
+        <MyCourseRows
+          label={named("Courses")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", see: <TextLink href={HERE}>See what readers see</TextLink> },
+            { id: 2, title: "Reading a slow query", href: HERE, state: "draft", cover: "sky", changed: "Changed yesterday" },
+            { id: 3, title: "A course with a picture", href: HERE, state: "unpublished", changed: "Changed 2 days ago", picture: { src: PICTURE, across: 50, down: 30, zoom: 1.5 } },
+            { id: 4, title: LONG, href: HERE, state: "taken-off", cover: "soft", changed: "Changed last week" },
+          ]}
+        />
+        <MyCourseRows
+          label={named("Courses with buttons")}
+          headingLevel={3}
+          items={[
+            { id: 1, title: "Intro to Git", href: HERE, state: "published", changed: "Changed 3 hours ago", actions: <><Button size="sm">Unpublish</Button><Button size="sm" variant="destructive">Delete</Button></> },
+            { id: 2, title: LONG, state: "draft", cover: "sky", changed: "Changed yesterday", actions: <Button size="sm" variant="destructive">Delete</Button> },
+          ]}
+        />
+      </Stack>
     );
   },
 

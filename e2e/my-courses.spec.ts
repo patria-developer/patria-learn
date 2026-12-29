@@ -1,6 +1,6 @@
 /** A member's own list. It signs people in, so it runs in a throwaway stack only. */
 import { expect, test, type Page } from "@playwright/test";
-import { inTestStack, isSound, showIn, signIn, watchErrors } from "./helpers";
+import { giveRole, inTestStack, isSound, showIn, signIn, signInAsNew, watchErrors } from "./helpers";
 
 // MAY_CHANGE is for another copy of the site that may be thrown away, with sample-data.sql in it.
 test.skip(!inTestStack && !process.env.MAY_CHANGE, "signs people in");
@@ -73,13 +73,9 @@ test("a state without courses says so", async ({ page }) => {
   await expect(page).toHaveURL(/\/my-courses$/);
 });
 
-test("someone without a course is told what will be here", async ({ page }) => {
-  // The practice server takes any other name, and that person has written nothing.
-  await page.goto("/sign-in");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.getByLabel("Another name").fill("Wulan");
-  await page.getByRole("button", { name: "Sign in with this name" }).click();
-  await expect(page.getByRole("button", { name: "Account menu for Wulan" })).toBeVisible();
+test("a mentor without a course is told what will be here", async ({ page }) => {
+  await signInAsNew(page, "Laras");
+  giveRole("Laras", "mentor");
   await page.goto("/my-courses");
   await expect(page.getByRole("heading", { name: "You have not written a course yet" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Show" })).toHaveCount(0);

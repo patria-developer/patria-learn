@@ -42,6 +42,7 @@ export default async function PrivacyPage() {
             "the number Google uses for your account, so you get the same account next time",
           ]}
         />
+        <Text>We also keep whether you are a student or a mentor, because only a mentor can write.</Text>
         <Text>We don't keep your IP address (your internet connection's number) or which browser you use with your account.</Text>
         <Text>Google knows that you signed in here.</Text>
       </Section>

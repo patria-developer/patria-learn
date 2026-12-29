@@ -6,7 +6,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { devStack, sql, testStack } from "../scripts/lib/stack";
-import { cutLetters, inTestStack, openAccountMenu, showIn, signIn, version, watchErrors } from "./helpers";
+import { cutLetters, giveRole, inTestStack, openAccountMenu, showIn, signIn, signInAsNew, version, watchErrors } from "./helpers";
 
 const stack = inTestStack ? testStack : devStack;
 const run = (text: string) => sql(stack, version, text);
@@ -651,11 +651,8 @@ test("30,000 Japanese letters save by themselves, and when the page is hidden", 
 
 test("taken off by an admin, a hidden topic, and someone who has 50 courses", async ({ page }) => {
   const who = `Many ${mark}`;
-  await page.goto("/sign-in?next=%2Fmy-courses%2Fnew");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.getByRole("textbox", { name: "Another name" }).fill(who);
-  await page.getByRole("button", { name: "Sign in with this name" }).click();
-  await expect(page.getByRole("button", { name: `Account menu for ${who}` })).toBeVisible();
+  await signInAsNew(page, who);
+  giveRole(who, "mentor");
   const course = await draft(page, named("Taken off"));
 
   const topic = named("Hidden");

@@ -12,8 +12,8 @@ import { POST as add } from "./topics/route";
 vi.mock("../../../server/settings", () => ({ settings: () => ({ SITE_ADDRESS: "http://site.test" }) }));
 vi.mock("../../../server/member", () => ({ currentMember: vi.fn() }));
 
-const ana: Member = { id: "ana", name: "Ana", image: null, isAdmin: false };
-const sari: Member = { id: "sari", name: "Sari", image: null, isAdmin: true };
+const ana: Member = { id: "ana", name: "Ana", image: null, role: "mentor", isAdmin: false };
+const sari: Member = { id: "sari", name: "Sari", image: null, role: "student", isAdmin: true };
 const words = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Read me" }] }] };
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
