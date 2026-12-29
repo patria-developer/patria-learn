@@ -23,11 +23,13 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | The newest courses of each topic | `Shelves` with a `Shelf` for each, its cards in a `CourseGrid` with `oneRow`, and an `Invite` on an empty one. Short shelves share a row; a shelf alone on its row takes all of it and shows up to six cards |
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
 | A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
-| A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
+| A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, or else with the first lesson that isn't in `finished`, and keeps the line for that from the start, so nothing moves |
 | Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
 | A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |
 | A filter with a few choices, all in sight | `QuickFilter` |
 | A lesson with its list of lessons beside it | `SidebarLayout` (in the page, not in a `layout.tsx`) with `LessonList`, a `LessonAside` as `beside`, and a `Page` of width `column` with `LessonHeader`, `LessonBody` and `LessonNav`. Give the layout a `sheetId` and the header the same `outlineId`: on a phone the list is then in a sheet behind a button under the title |
+| A lesson the reader finished, in a list | `finished` on the lesson in a `LessonList` or a `CourseOutline`: a check, and the word for a screen reader |
+| What a member does with the lesson they read | `LessonTools` around the buttons and their note, under the text. It isn't on paper |
 | The end of a course | `CourseEnd`, instead of the last `LessonNav` |
 | A box to find a lesson in a list of more than 20 | `LessonSearch`, with `NoLessonFound`. `LessonList` and `CourseOutline` bring their own |
 | Bold, italic or a new line in lesson text | `Strong`, `Emphasis`, `LineBreak` |
@@ -36,7 +38,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A file to download inside a lesson | `LessonFile`: a card with the kind on a sheet, the name, the size and "Download". On a narrow card the button goes under the name. `FileCard` is the card alone: the editor builds the writer's card from it |
 | Writing the text of a lesson | `LessonEditor`. It's heavy, so only that page imports it. Its blocks look like the lesson page because both use `lib/lesson-classes.ts`: change a look there. Give it `namesAnotherSite` to tell the author which links readers won't get, and `above` for the lesson's title, which stands between the toolbar and the text. `autoFocus` puts the cursor in the text of a lesson that is still empty. It has no box: the text looks as it will be read |
 | The page where a lesson is written | `WritingLayout` with a `WritingOutline` beside a `TitleInput` and the `LessonEditor`, and a `TypingHelp`. Its `end` holds the `SaveState` and the buttons |
-| The admin page | `AdminDesk` with an `AdminFind` beside its title, a `DeskSection` for each list, `CourseRows` for courses and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |
+| The admin page | `AdminDesk` with an `AdminFind` beside its title, a `DeskSection` for each list, `CourseRows` for courses (`wideActions` for rows with two buttons, as on `/my-learning`) and `TopicRows` for topics. Put it in `Answers`, with an `AnswerLine`: after a press, `useAnswer().say(…)` says what happened. `Moving` shows a row going to another list |
 | Something true about the whole page, such as "This course is a draft" | `Alert`, a banner: tint for news, `tone="danger"` for a block |
 | What happened after a press, and where to go next | `Answer`, a line of words and links. Keep it on the page while it has nothing to say |
 | Nothing here, an error, not allowed, or not found | `StateMessage`. With `headingLevel={1}` it is the whole page: the words at the left, the logo's shapes at the right. Below that it is the one look of an empty list, with no box |
@@ -53,7 +55,8 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which. `startAtChapter` puts the cursor in "Chapter title" for a course without chapters, and after a chapter is added it goes to that chapter's "Lesson title". A lesson with `href` has the button that opens its text: "Write" while it is `empty`, the first one as the page's main button while no lesson has text, and "Edit" after. A chapter without lessons is deleted at once; anything with text in it asks first |
-| An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
+| An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf. `actions` puts small buttons at the end of a row |
+| What someone wrote when they asked to become a mentor | `ApplicationText` for themselves, and `ApplicationRows` for the admin who answers |
 | Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
 | A page without anything yet, that asks for the first one | `Invitation` |
 | How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
@@ -82,7 +85,7 @@ Movement shows what changed and where it went. It is quick, and off for people w
 
 ## The header
 
-Up to 52rem wide it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
+Up to 52rem wide, or 64rem for someone with more than two links, it is two rows: the logo, the light/dark button and the account menu or "Sign in", then the search. The links are left out there: the logo leads to the catalog, and a member's pages are in their menu. Below 40rem "Write a course" moves into that menu too. What opens under the header closes with Escape or a press outside.
 
 ## Long texts and long lists
 
@@ -99,7 +102,7 @@ Members write titles of up to 120 letters, and a course can have 100 lessons. So
 
 ## Fields, before the page's script works
 
-On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
+On a slow phone a page can be read and typed in for two or three seconds before its script works. `Input`, `Textarea` and `OutlineEditor` keep what is typed by then, and `AdminFind` asks for the search and the order that were picked by then. Older changes that the tab still has go first: they come back, or are offered, as always. A `Button` of `type="submit"` waits until the script works, or the browser would send the form by itself and load the page again.
 
 ## Reading
 
@@ -108,7 +111,7 @@ On a slow phone a page can be read and typed in for two or three seconds before 
 - **A long list of lessons fades out at both ends,** so no row is cut in half.
 - **A lesson written right to left** runs that way as a whole. `LessonBody` takes `rtl`; code doesn't count when the site decides it.
 - **Reading works without the page's script.** "Copy", the box to find a lesson and "You stopped here" need it, and aren't there without it.
-- **What a reader's browser keeps** about their reading is only the last lesson (`lib/last-lesson.ts`).
+- **What a reader's browser keeps** about their reading is only the last lesson (`lib/last-lesson.ts`), and in the tab a note that isn't saved yet.
 
 ## Paper
 

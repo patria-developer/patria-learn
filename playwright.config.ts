@@ -9,8 +9,16 @@ const dark = { ...light, storageState: { cookies: [], origins: [{ origin: new UR
 const phone = { colorScheme: "light", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } as const;
 /** These run in a project of their own. */
 const alone = [/broken/, /empty/, /sign-in/, /admin\.spec/, /my-courses/, /writing/, /images/, /files\.spec/];
-// What a page does, unlike how it looks, is the same in dark and on a phone.
-const looks = { testIgnore: [...alone, /reading/], dependencies: ["load"] };
+/** What a page does, unlike how it looks, is the same in dark and on a phone. These pick the mode and the width themselves. */
+const does = [
+  /reading/,
+  /roles/,
+  /become-a-mentor/,
+  /admin-mentors/,
+  /my-learning/,
+  /lesson-notes/,
+];
+const looks = { testIgnore: [...alone, ...does], dependencies: ["load"] };
 // Writing makes published courses, so in the test stack it runs after the tests that count them. Elsewhere it runs by itself.
 const afterTheCounting = look.baseURL === "http://127.0.0.1:4300" ? ["light", "dark", "phone", "sign-in", "admin"] : ["load"];
 

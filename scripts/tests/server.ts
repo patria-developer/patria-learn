@@ -351,6 +351,9 @@ async function rehearse() {
   await step("visit", "5. Visits through Cloudflare, and around it", async () => {
     const home = await curl(`https://${site}/`);
     expect("the catalog arrives through Cloudflare", home.out.includes('data-page="catalog"'), home.out);
+    // Everyone starts as a student, and only a mentor may upload.
+    for (const who of ["rina", "dimas"]) await visitor(who, 0);
+    await first(`${psql} -c "update members set role = 'mentor'"`);
     const signedIn = await visitor("rina", 1500, 20_000_000);
     expect("signing in with the practice server works", signedIn.signedIn, JSON.stringify(signedIn));
     expect(`a picture of ${((signedIn.sent ?? 0) / 1e6).toFixed(1)} MB gets through HTTPS`, !!signedIn.image && signedIn.sent! > 5e6, JSON.stringify(signedIn));

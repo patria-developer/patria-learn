@@ -1,6 +1,6 @@
 # 11. One save per page, with a revision
 
-**Decision.** A page sends everything on it in one save: the course page its details and outline, the lesson page its title and text. The save says which `revision` it started from and carries a random id. Drafts save by themselves, 1 second after the last change and at least every 5 seconds. Saves go to fixed addresses under `/api/my-courses`. The rules are in `packages/web/src/saving.ts`.
+**Decision.** A page sends everything on it in one save: the course page its details and outline, the lesson page its title and text. The save says which `revision` it started from and carries a random id. Drafts save by themselves, 1 second after the last change and at least every 5 seconds. Saves go to fixed addresses under `/api/my-courses`. A member's note under a lesson saves the same way, under `/api/my-learning`. The rules are in `packages/web/src/saving.ts`.
 
 **Why.**
 

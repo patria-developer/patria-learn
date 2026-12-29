@@ -29,7 +29,7 @@ beforeEach(async () => {
   await db.insert(members).values([ana, budi, sari].map(({ id, name }) => ({ id, name, email: `${id}@example.com` })));
 });
 
-const person = (id: string, name: string, isAdmin = false): Member => ({ id, name, image: null, isAdmin });
+const person = (id: string, name: string, isAdmin = false): Member => ({ id, name, image: null, role: "mentor", isAdmin });
 const ana = person("ana", "Ana");
 const budi = person("budi", "Budi");
 const sari = person("sari", "Sari", true);
