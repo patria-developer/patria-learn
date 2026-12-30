@@ -233,3 +233,26 @@ test("a commit without a note blocks `bun run check`, not later commits, until o
   accepted(run("git", ["commit", "-q", "--allow-empty", "-m", "Repair", "-m", "no note: only a repair", "-m", `no note for ${id}: made before the hooks`]));
   accepted(check());
 });
+
+test("refuses staged authored files over 5,000 tokens and ignores non-authored or unstaged ones", () => {
+  stage({ "packages/web/big.ts": "a".repeat(20_001), "docs/next-release/big.md": "# Big\n" });
+  refused(() => commit("Too big"), "How to split oversized files");
+  git("rm", "-qf", "packages/web/big.ts", "docs/next-release/big.md");
+
+  stage({ "packages/web/exact.ts": "a".repeat(20_000), "docs/next-release/exact.md": "# Exact\n" });
+  accepted(commit("Exact limit"));
+
+  stage({
+    "bun.lock": "x".repeat(25_000),
+    "packages/web/drizzle/meta/0001_snapshot.json": "{}".repeat(15_000),
+  });
+  accepted(commit("Ignored files\n\nno note: generated files"));
+
+  stage({ "packages/web/legacy.ts": "a".repeat(25_000) });
+  accepted(unchecked("Legacy\n\nno note: existed before hook"));
+  stage({ "packages/web/small.ts": "export {};\n", "docs/next-release/small.md": "# Small\n" });
+  accepted(commit("Small alongside legacy"));
+
+  git("rm", "-q", "packages/web/legacy.ts");
+  accepted(commit("Delete legacy\n\nno note: remove old file"));
+});

@@ -73,10 +73,12 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 10. Add a feature when two people ask for it.
 11. Depend on standards, not vendors. Changing a provider changes settings, not code.
 12. Leave work so the next person can pick it up without asking you.
+13. Avoid unnecessary comments. Comments should explain non-obvious how and why, including important context and invariants.
+14. Code is cheap. Code is liability, not productivity. Think broadly, build deliberately, write less without sacrificing clarity or maintainability.
 
 ## Making a change
 
-1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.
+1. In `docs/progress.md`, give the feature a `Next:` line. That moves it to Doing.  
 2. Build it. Anything visual goes in the kit first.
    - Database change: edit `packages/web/src/server/db/schema.ts`, then run `bun run --cwd packages/web db:generate --name <what>`. Read [decision 6](docs/decisions/006-releases-only-add.md) first, and add rows for a new table to `packages/web/sample-data.sql`.
    - New setting: add it to `packages/web/src/server/settings.ts` and to `deploy/settings.example.env`. The files in `deploy/` on your PC get it the next time they're used, and `bun run online` asks for it.

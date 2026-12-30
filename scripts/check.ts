@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { agentsProblems, linkProblems } from "./lib/docs";
+import { fileSizeProblems, type StagedFile } from "./lib/file-size";
 import { migrationProblems, type Migrations } from "./lib/migrations";
 import { historyProblems, noteProblem, parseLog } from "./lib/notes";
 import { parseProgress } from "./lib/progress";
@@ -60,6 +61,33 @@ function staged() {
   ];
 }
 
+function stagedFileSizes(): string[] {
+  const parts = git("diff", "--cached", "--raw", "--no-renames", "--diff-filter=ACMR", "-z").split("\0");
+  const entries: { path: string; sha: string }[] = [];
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const meta = parts[i];
+    const path = parts[i + 1];
+    if (!meta || !path) continue;
+    const [, newMode, , newSha] = meta.split(" ");
+    if ((newMode === "100644" || newMode === "100755") && newSha) entries.push({ path, sha: newSha });
+  }
+  if (!entries.length) return [];
+  // Measure staged blobs directly so unstaged edits or working-tree stats never skew the result.
+  const sizes = spawnSync("git", ["cat-file", "--batch-check=%(objectsize)"], {
+    input: entries.map((entry) => entry.sha).join("\n") + "\n",
+    encoding: "utf8",
+    maxBuffer: 1e9,
+  });
+  if (sizes.error) throw sizes.error;
+  if (sizes.status !== 0) throw new Error(`git cat-file failed: ${(sizes.stdout + sizes.stderr).trim()}`);
+  const lines = sizes.stdout.trim().split("\n");
+  const files: StagedFile[] = entries.map((entry, index) => ({
+    path: entry.path,
+    bytes: Number(lines[index]?.trim()),
+  }));
+  return fileSizeProblems(files);
+}
+
 function styling() {
   const read = (path: string) => readFileSync(path, "utf8");
   return [
@@ -93,7 +121,12 @@ function types() {
 const beforeCommit = process.argv[2] === "--before-commit";
 const checks: Record<string, () => string[]> = {
   // Before a commit, past commits don't count: one without a note must not block all later ones.
-  ...(beforeCommit ? { "What was checked is what gets committed": staged } : { "Every change has its note": notes }),
+  ...(beforeCommit
+    ? {
+        "What was checked is what gets committed": staged,
+        "Staged files are under 5,000 tokens": stagedFileSizes,
+      }
+    : { "Every change has its note": notes }),
   "All styling comes from the kit": styling,
   "Migrations are in order and only add": migrations,
   "The progress list has its proof and next steps": () => parseProgress(readFileSync("docs/progress.md", "utf8")).problems.map((p) => `docs/progress.md ${p}`),
