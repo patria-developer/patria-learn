@@ -83,6 +83,7 @@ type Parts =
   & typeof import("../src/parts/share-picture")
   & typeof import("../src/parts/sidebar-layout")
   & typeof import("../src/parts/quick-filter")
+  & typeof import("../src/parts/slot-picker")
   & typeof import("../src/parts/split")
   & typeof import("../src/parts/site-footer")
   & typeof import("../src/parts/site-header")

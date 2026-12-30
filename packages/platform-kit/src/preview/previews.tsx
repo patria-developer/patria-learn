@@ -84,6 +84,7 @@ import { SidebarLayout } from "#parts/sidebar-layout";
 import { SignInDoor } from "#parts/sign-in-door";
 import { SignInPanel } from "#parts/sign-in-panel";
 import { SiteFooter } from "#parts/site-footer";
+import { SlotPicker, type SlotDay } from "#parts/slot-picker";
 import { Split } from "#parts/split";
 import { SharePicture } from "#parts/share-picture";
 import { SiteHeader } from "#parts/site-header";
@@ -325,6 +326,18 @@ function EditorPreview() {
 }
 
 /** Loads YouTube only when asked. */
+/** A day with a free time every hour. */
+const freeDay = (date: string, first: number, count: number): SlotDay => ({
+  date,
+  slots: Array.from({ length: count }, (_, at) => String(first + at).padStart(2, "0")).map((hour) => ({ value: `${date}T${hour}`, from: `${hour}:00`, to: `${hour}:30` })),
+});
+const freeDays = [freeDay("2027-01-14", 19, 2), freeDay("2027-01-15", 8, 12), freeDay("2027-01-21", 19, 2), freeDay("2027-01-31", 9, 1), freeDay("2027-03-01", 9, 3)];
+
+function PickASlot({ zone = "Jakarta (UTC+7)" }: { zone?: string }) {
+  const [slot, setSlot] = useState<string | null>(null);
+  return <SlotPicker days={freeDays} zone={zone} value={slot} onValueChange={setSlot} />;
+}
+
 function VideoPreview() {
   const mode = useForcedMode();
   const [open, setOpen] = useState(false);
@@ -1308,6 +1321,14 @@ export const previews: Record<string, ComponentType> = {
         Hidden until Tab reaches it. It shows in the top left corner.
       </Text>
       <SkipLink />
+    </Stack>
+  ),
+
+  "slot-picker": () => (
+    <Stack gap="xl">
+      <PickASlot />
+      <SlotPicker days={[freeDay("2027-01-14", 19, 1)]} zone={`Port-aux-Français (UTC+5), where ${LONG} is`} value="2027-01-14T19" onValueChange={() => {}} disabled />
+      <SlotPicker days={[]} zone="Jakarta (UTC+7)" value={null} onValueChange={() => {}} none={<ButtonLink href={HERE}>See other mentors</ButtonLink>} />
     </Stack>
   ),
 

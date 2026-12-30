@@ -58,6 +58,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A page without anything yet, that asks for the first one | `Invitation` |
 | How a course's card will look while it is being made | `CourseSketch`. Not for a list of courses: that is `CourseCard` |
 | The page on which a course is put together | `Desk`: the outline, what is said about it, and a `FormBar beside`. Three columns from 76rem, two from 56rem with the bar at the bottom, one below |
+| A free time for a session | `SlotPicker`: the day in a calendar, then the time, with the time zone always on screen. Give it only the days that have a free time, and `none` for what to do when there is no day at all |
 | What is missing before something can happen | `ProblemList`. Each line leads to its field |
 | The answer that something worked, next to the button | `DoneNote` |
 | Something that moves from one page to the next, such as a course from its row to its own page | `MovesBetweenPages`, or `moving` on a row of `MyCourseRows`, with the same name on both |
