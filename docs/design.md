@@ -52,6 +52,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A small form on top of the page | `Dialog`, with `keepOnOutsideClick` so a click beside it loses nothing |
 | A way past the header for people who use a keyboard | `SkipLink`, first in the root layout. `SidebarLayout` has its own, to get past the list beside the page |
 | A form field | `Field` around `Input`, `Textarea`, `Select` or `RadioGroup`. `oneLine` on a `Textarea` for text stored as one line |
+| A choice out of more than about 20, such as a time zone | `SearchSelect` in a `Field`: a `Select` that opens with a box to type in. `also` holds words a choice is found by without showing them |
 | The chapters and lessons of a course, to add, rename, delete and drag | `OutlineEditor`. Keep a row's key the same for as long as it is on screen. `onHalfTyped` says when a title is typed but not added, so don't say "Saved" then. It draws up to 100 lessons, so give it an `onChange` and `chapters` that stay the same while something else on the page is typed. Chapters fold: `startFolded` and `onFold` let a page remember which. `startAtChapter` puts the cursor in "Chapter title" for a course without chapters, and after a chapter is added it goes to that chapter's "Lesson title". A lesson with `href` has the button that opens its text: "Write" while it is `empty`, the first one as the page's main button while no lesson has text, and "Edit" after. A chapter without lessons is deleted at once; anything with text in it asks first |
 | An author's courses, one row each | `MyCourseRows`, with `CoverMark` as the small cover and `CourseState` for the word and its leaf |
 | Where a course is: draft, published, unpublished or taken off | `CourseState`, never the color alone |
@@ -64,6 +65,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | Picking a course's cover | `CoverPicker` for the default covers, `CoverFrame` for an own picture: drop or upload, drag, zoom. Arrow keys move it, plus and minus zoom |
 | How a picture sits in a cover, on a card and in a row | `placedStyle` in `lib/cover-placing.ts`, the only place for it |
 | Whether the page's changes are saved | `SaveState`, with words that are true. Give it `onRetry` when "Try again" can help |
+| When a mentor has time | `ScheduleEditor`: the time zone, how long a session is, the hours of each weekday, and the days that differ. Times are picked from a list in steps of 15 minutes, so an end is never before its start. An empty day starts with the hours of the day before it. Hours that overlap or are too short for a session say so, and are still handed to `onChange` |
 | The buttons of a long form | `FormBar` around `SaveState` and the buttons. It stays at the bottom of the screen. With `beside`, from 76rem on it stands beside the page: the buttons, then the `SaveState`. `notes` holds answers above them. On the page where a lesson is written, the `end` of `WritingLayout` does this |
 
 ## Buttons

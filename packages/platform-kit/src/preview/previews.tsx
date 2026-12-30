@@ -77,7 +77,9 @@ import { Pagination } from "#parts/pagination";
 import { QuickFilter } from "#parts/quick-filter";
 import { RadioGroup } from "#parts/radio-group";
 import { Row } from "#parts/row";
+import { ScheduleEditor, type Schedule } from "#parts/schedule-editor";
 import { SearchBox } from "#parts/search-box";
+import { SearchSelect } from "#parts/search-select";
 import { Section } from "#parts/section";
 import { Select } from "#parts/select";
 import { SidebarLayout } from "#parts/sidebar-layout";
@@ -198,6 +200,32 @@ function ToastButtons() {
 }
 
 /** A menu item asks for confirmation. The focus goes back to the menu button. */
+const timeZones = [
+  { value: "Africa/Cairo", label: "Cairo (UTC+2)", also: "Africa/Cairo Egypt" },
+  { value: "Asia/Jakarta", label: "Jakarta (UTC+7)", also: "Asia/Jakarta Indonesia WIB" },
+  { value: "Asia/Makassar", label: "Makassar (UTC+8)", also: "Asia/Makassar Indonesia WITA" },
+  { value: "Asia/Jayapura", label: "Jayapura (UTC+9)", also: "Asia/Jayapura Indonesia WIT" },
+  { value: "Asia/Kathmandu", label: "Kathmandu (UTC+5:45)", also: "Asia/Kathmandu Nepal" },
+  { value: "Europe/Amsterdam", label: "Amsterdam (UTC+1)", also: "Europe/Amsterdam Netherlands" },
+  { value: "long", label: LONG },
+];
+
+function EditSchedule({ start, maxRanges = 28, maxDays = 100 }: { start: Schedule; maxRanges?: number; maxDays?: number }) {
+  const [value, setValue] = useState(start);
+  const id = useId();
+  const next = useRef(0);
+  return <ScheduleEditor value={value} onChange={setValue} timeZones={timeZones} lengths={[30, 45, 60]} today="2027-01-04" maxRanges={maxRanges} maxDays={maxDays} newKey={() => `${id}-${++next.current}`} />;
+}
+
+function PickTimeZone() {
+  const [zone, setZone] = useState<string | null>(null);
+  return (
+    <Field label="Time zone" help="Type a city or a country.">
+      <SearchSelect options={timeZones} searchLabel="Find a time zone" value={zone} onValueChange={setZone} />
+    </Field>
+  );
+}
+
 function DeleteFromMenu() {
   const [open, setOpen] = useState(false);
   return (
@@ -1188,6 +1216,29 @@ export const previews: Record<string, ComponentType> = {
           <Badge key={topic}>{topic}</Badge>
         ))}
       </Row>
+    </Stack>
+  ),
+
+  "schedule-editor": () => (
+    <Stack gap="xl">
+      <EditSchedule
+        start={{
+          timeZone: "Asia/Jakarta",
+          minutes: 45,
+          week: [[{ key: "a", from: "19:00", to: "21:00" }], [], [{ key: "b", from: "09:00", to: "11:00" }, { key: "c", from: "10:30", to: "12:00" }, { key: "d", from: "23:30", to: "24:00" }], [], [], [], []],
+          days: [{ key: "e", date: "2027-01-14", ranges: [] }, { key: "f", date: "2027-09-29", ranges: [{ key: "g", from: "13:00", to: "15:00" }] }],
+        }}
+      />
+      {/* At both limits: nothing can be added any more. */}
+      <EditSchedule start={{ timeZone: "long", minutes: 30, week: [[{ key: "a", from: "19:00", to: "21:00" }], [], [], [], [], [], []], days: [{ key: "b", date: "2027-01-14", ranges: [] }] }} maxRanges={1} maxDays={1} />
+    </Stack>
+  ),
+
+  "search-select": () => (
+    <Stack>
+      <PickTimeZone />
+      <SearchSelect label="A time zone without a field" options={timeZones} searchLabel="Find a time zone" value="long" onValueChange={() => {}} />
+      <SearchSelect label="A time zone that is off" options={timeZones} searchLabel="Find a time zone" value="Asia/Jakarta" onValueChange={() => {}} disabled />
     </Stack>
   ),
 
