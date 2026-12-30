@@ -23,7 +23,7 @@ Have a new idea? Open an issue and let's talk about it there. Once we agree that
 
 You can use an AI agent to help you. The work is still yours, and so is the responsibility for it.
 
-1. **Understand what it wrote.** Read every line before you open a pull request. If you can't explain a part, don't send it yet.
+1. **Understand what it wrote.** Know what your change does and how it works, well enough to explain it to someone else.
 2. **Be precise.** Send only what the issue asks for, and take out anything extra the agent added.
 3. **Check it yourself.** Run it and look at the result. Claim only what was really tested.
 4. **You decide.** An agent can suggest a change or write a reply in a review. What to build, change or accept is a person's decision, and you stand behind it.
