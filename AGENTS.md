@@ -10,7 +10,7 @@ Patria Learn is becoming the place where Patria Developer members learn from men
 
 | Doc | Read it for |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Who decides, and how to take an issue |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to help, how to take an issue, and the rules for using AI agents |
 | [docs/product.md](docs/product.md) | Where it's going, who it's for, and one agreed name for each thing |
 | [docs/architecture.md](docs/architecture.md) | Data, permissions and page addresses |
 | [docs/design.md](docs/design.md) | Using the kit, and how we word things |
@@ -71,7 +71,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 7. Every screen has a designed empty, loading, error and refused state. A page arrives complete, so only what loads later needs a loading state.
 8. Words on screen are part of the product. Every message is true.
 9. "Done" needs proof: a test or a real run, in light, dark and on a phone.
-10. Build a feature only after a maintainer agreed to it in its issue.
+10. Talk about a new feature in its issue before you build it.
 11. Depend on standards, not vendors. Changing a provider changes settings, not code.
 12. Leave work so the next person can pick it up without asking you.
 

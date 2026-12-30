@@ -31,7 +31,7 @@ The site on your PC signs you in with made-up people instead of Google, and one 
 
 ## Read next
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): who decides, and how to take an issue.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help, how to take an issue, and the rules for using AI agents.
 - [docs/product.md](docs/product.md): where it's going, who it is for, and the name of each thing.
 - [docs/architecture.md](docs/architecture.md): data, permissions and page addresses.
 - [docs/design.md](docs/design.md): the kit, and how the site words things.
