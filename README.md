@@ -2,7 +2,7 @@
 
 Patria Learn is where Patria Developer members learn from mentors. Mentors write the courses, and anyone can read them for free, without an account.
 
-Mentors and sessions are still being built, so for now every member can write: [where it's going](docs/product.md#where-its-going) has the three steps. [CONTRIBUTING.md](CONTRIBUTING.md) says how to join in.
+[Where it's going](docs/product.md#where-its-going) says what comes next, and [CONTRIBUTING.md](CONTRIBUTING.md) says how to join in.
 
 ## Run it
 
