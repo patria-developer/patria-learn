@@ -14,6 +14,6 @@ A migration is a file with changes to the database. Each one runs once on every 
 4. **Keep them in order.** Drizzle, our database tool, silently skips a migration dated earlier than the last one applied. That can happen when two people work at once.
 5. **After going back, the older version is the one in use.** Don't remove anything until a newer version has replaced it for good.
 6. **The check refuses what may break the previous version.** That is the last version made, which is not always the one online: see [decision 16](016-version-then-online.md). When a statement is safe after all, put `-- safe because: <reason>` right above it.
-7. **Can't be done safely?** Then it needs planned downtime, and the owner's OK first.
+7. **Can't be done safely?** Then it needs planned downtime, and a maintainer's OK first.
 
 **The last resort** is restoring the backup, for a broken database. It loses everything written since the backup.

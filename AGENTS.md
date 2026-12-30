@@ -1,6 +1,6 @@
 # Patria Learn: rules for people and agents
 
-A member writes a course, publishes it, and anyone can read it. This file says how to work here. Keep it under 150 lines.
+Patria Learn is becoming the place where Patria Developer members learn from mentors. [product.md](docs/product.md) says where it's going and who can write today. This file says how to work here. Keep it under 150 lines.
 
 ## Before you start
 
@@ -10,17 +10,18 @@ A member writes a course, publishes it, and anyone can read it. This file says h
 
 | Doc | Read it for |
 |---|---|
-| [docs/product.md](docs/product.md) | Who it's for, what's in v1, and one agreed name for each thing |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to help, how to take an issue, and the rules for using AI agents |
+| [docs/product.md](docs/product.md) | Where it's going, who it's for, and one agreed name for each thing |
 | [docs/architecture.md](docs/architecture.md) | Data, permissions and page addresses |
 | [docs/design.md](docs/design.md) | Using the kit, and how we word things |
 | [docs/decisions/](docs/decisions/) | Why the big choices were made |
 | [docs/changes.md](docs/changes.md) | What is in each version made so far |
 | [docs/planning/](docs/planning/) | The plan, concept page and moodboard from before building started |
 
-## Ask the owner first
+## Ask a maintainer first
 
 - Before you start a milestone that isn't in `docs/progress.md`.
-- Before anything lands on `main`: only the owner merges a pull request. Pushing a branch and opening a pull request needs no asking.
+- Before anything lands on `main`: only a maintainer merges a pull request. Pushing a branch and opening a pull request needs no asking.
 - Before you make a version, and before you put anything online.
 - Before you share pages over a network. Share only the `docs/` folder, never the project: people can open everything in it, also what Git ignores, such as `docs/screens/`.
 
@@ -70,7 +71,7 @@ You need Bun, Node 24.16 or newer, and Docker (on Windows: Docker inside WSL). R
 7. Every screen has a designed empty, loading, error and refused state. A page arrives complete, so only what loads later needs a loading state.
 8. Words on screen are part of the product. Every message is true.
 9. "Done" needs proof: a test or a real run, in light, dark and on a phone.
-10. Add a feature when two people ask for it.
+10. Talk about a new feature in its issue before you build it.
 11. Depend on standards, not vendors. Changing a provider changes settings, not code.
 12. Leave work so the next person can pick it up without asking you.
 
