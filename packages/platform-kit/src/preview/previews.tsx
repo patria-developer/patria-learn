@@ -17,6 +17,7 @@ import { Callout } from "#parts/callout";
 import { Card } from "#parts/card";
 import { CodeBlock, InlineCode } from "#parts/code-block";
 import { ConfirmDialog } from "#parts/confirm-dialog";
+import { CourseBrief } from "#parts/course-brief";
 import { CourseCard } from "#parts/course-card";
 import { CourseCover, coverKinds } from "#parts/course-cover";
 import { CourseGrid } from "#parts/course-grid";
@@ -880,6 +881,16 @@ export const previews: Record<string, ComponentType> = {
       <CourseHeader title={LONG} description={LONG} topic={{ name: LONG }} level={{ name: "Advanced" }} author={{ name: "Raden Mas Bagaskara Wicaksono Adiningrat" }} lessonCount={1} cover="soft" />
       <CourseHeader title="مقدمة إلى Git" description="احفظ عملك، وتراجع عن الأخطاء، واعمل مع الآخرين على GitHub دون أن تمحو عملهم." topic={{ name: "Backend" }} author={{ name: "محمد" }} lessonCount={1} cover="sky" />
       <CourseHeader title="はじめてのGit：変更を保存して、間違いを元に戻し、ほかの人と一緒に作業する" description="مقدمة إلى Git: احفظ عملك وتراجع عن الأخطاء." lessonCount={0} cover="close" />
+    </Stack>
+  ),
+
+  "course-brief": () => (
+    <Stack>
+      <CourseBrief
+        outcomes={["Save your work in small steps", "Undo a mistake without losing the rest", "Try something out on a branch", LONG]}
+        prerequisites="A computer you can install a program on. You don't need to know how to program."
+      />
+      <CourseBrief outcomes={["حفظ عملك خطوة بخطوة"]} prerequisites="حاسوب يمكنك تثبيت برنامج عليه." />
     </Stack>
   ),
 

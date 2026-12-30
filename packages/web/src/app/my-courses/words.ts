@@ -41,7 +41,7 @@ function refused(why: Why, what: What): string {
       return "This was changed somewhere else, maybe in another tab. Copy what you still need, then reload.";
     case "invalid":
       return what === "course"
-        ? "Not saved. Check that the course, every chapter and every lesson has a title, and pick a topic from the list."
+        ? "Not saved. Check that the course, every chapter and every lesson has a title, pick a topic from the list, and shorten what is marked in red."
         : "Not saved. A lesson needs a title, and text this editor can save.";
     case "too-long":
       return "This lesson is too long to save. Make it shorter, or split it into two lessons.";

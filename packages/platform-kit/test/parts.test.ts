@@ -9,6 +9,7 @@ import { Callout } from "../src/parts/callout";
 import { Breadcrumb } from "../src/parts/breadcrumb";
 import { Button } from "../src/parts/button";
 import { CourseCard } from "../src/parts/course-card";
+import { CourseBrief } from "../src/parts/course-brief";
 import { CourseCover } from "../src/parts/course-cover";
 import { CourseGrid } from "../src/parts/course-grid";
 import { CourseHeader } from "../src/parts/course-header";
@@ -119,6 +120,18 @@ test("CourseHeader draws the h1, and counts lessons the way a CourseCard does", 
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 1 }))).toContain(">1 lesson</span>");
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 0 }))).toContain(">no lessons yet</span>");
   expect(html(h(CourseHeader, { title: "Git", lessonCount: 5, chapterCount: 2 }))).toContain(">5 lessons in 2 chapters</span>");
+});
+
+test("CourseBrief shows only what it is given, and nothing at all without either", () => {
+  for (const nothing of [{}, { outcomes: [] }, { outcomes: [], prerequisites: "" }]) expect(html(h(CourseBrief, nothing))).toBe("");
+  const learn = html(h(CourseBrief, { outcomes: ["Make a <b>commit</b>", "احفظ عملك"] }));
+  expect(learn).toMatch(/<h2\b[^>]*>What you&#x27;ll learn<\/h2>/);
+  expect(learn.match(/<li dir="auto"/g)).toHaveLength(2);
+  expect(learn).toContain("Make a &lt;b&gt;commit&lt;/b&gt;");
+  expect(learn).not.toContain("What you need first");
+  const need = html(h(CourseBrief, { prerequisites: "A computer" }));
+  expect(need).toMatch(/<h2\b[^>]*>What you need first<\/h2><p dir="auto"[^>]*>A computer<\/p>/);
+  expect(need).not.toContain("<ul");
 });
 
 test("lesson text is marked up as what it is", () => {

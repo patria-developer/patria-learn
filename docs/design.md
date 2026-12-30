@@ -22,7 +22,7 @@ Everything visual lives in the kit, `packages/platform-kit`. Pages only choose w
 | A list of courses | `CourseGrid` with `CourseCard`. A card is a row when a `ViewSwitch` before it in the page says so, or when the grid has `rows`: for up to three results. With `fill`, a few cards share the whole width |
 | The newest courses of each topic | `Shelves` with a `Shelf` for each, its cards in a `CourseGrid` with `oneRow`, and an `Invite` on an empty one. Short shelves share a row; a shelf alone on its row takes all of it and shows up to six cards |
 | The newest course on top of the catalog | `FrontTable`. It says where the reader left off, which only their browser knows |
-| A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`) and a `CourseOutline` at the right |
+| A course page | `CourseLayout` with a `CourseHeader` at the left (instead of a `PageHeader`), and a `CourseBrief` and a `CourseOutline` at the right. The brief says what readers will learn and need first, and is nothing without either |
 | A course's main button | `StartReading`. It offers to go on where the reader's browser says they stopped, and keeps the line for that from the start, so nothing moves |
 | Other courses under a course, or after its last lesson | `MoreCourses` with up to four `CourseCard`s |
 | A way to narrow that list | `FilterBar` above it: a `QuickFilter` for the topics, one row to swipe on a phone, a `PickMenu` for a choice that opens, and the `ViewSwitch`. Then `ResultsHeader`, `NothingFound`, `SearchBox` and `Pagination` |

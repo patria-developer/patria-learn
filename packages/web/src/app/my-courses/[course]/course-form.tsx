@@ -205,7 +205,9 @@ export function CourseForm({ memberId, author, course, topics }: { memberId: str
     const known = { chapters: new Set(course.outline.map(({ id }) => id)), lessons: new Set(titlesOf(course.outline).keys()) };
     // Also the ones saved on this page since it was opened.
     for (const [key, id] of ids.current) (key.startsWith("c") ? known.chapters : known.lessons).add(id);
-    const next = fromSent(found!.value, known);
+    // Kept by a page from before the site knew these two: then the course's own stay.
+    const { outcomes, prerequisites } = course.details;
+    const next = fromSent({ ...found!.value, details: Object.assign({ outcomes, prerequisites }, found!.value.details) }, known);
     for (const [key, id] of next.ids) ids.current.set(key, id);
     setNumbers(new Map(ids.current));
     // The cover is changed on a page of its own: older changes don't bring an older one back.

@@ -193,7 +193,7 @@ describe("myCourses, myCourse and myLesson", () => {
     const [a, b, c] = course.lessonIds;
     expect(await myCourse(ana, course.id)).toEqual({
       id: course.id,
-      details: { title: "Git", description: "", level: "Beginner", topicId: backend, cover: "indigo" },
+      details: { title: "Git", description: "", level: "Beginner", topicId: backend, cover: "indigo", outcomes: [], prerequisites: "" },
       picture: null,
       outline: [
         { id: one, title: "One", lessons: [{ id: a, title: "a", empty: false }, { id: b, title: "b", empty: true }] },
@@ -307,6 +307,40 @@ describe("saveCourse", () => {
     const sneaked = { ...details, status: "published", takenOffAt: null, authorId: budi.id, authorName: "Budi", publishedAt: new Date(), revision: 99 };
     expect(await save(course.id, { details: sneaked })).toMatchObject({ ok: true, revision: 1 });
     expect(await courseRow(course.id)).toMatchObject({ status: "unpublished", takenOffAt: new Date("2026-01-01"), authorId: ana.id, authorName: "Ana", publishedAt: new Date("2020-05-05"), revision: 1 });
+  });
+
+  test("saves what readers will learn and need first, tidied, and takes them away again", async () => {
+    const course = await seed();
+    await save(course.id, { details: { ...details, outcomes: ["- Make a commit ", "", "Undo\0 it"], prerequisites: " A computer\nof your own " } });
+    expect(await courseRow(course.id)).toMatchObject({ outcomes: ["Make a commit", "Undo it"], prerequisites: "A computer of your own" });
+    await save(course.id, { details: { ...details, outcomes: [], prerequisites: "" } });
+    expect(await courseRow(course.id)).toMatchObject({ outcomes: [], prerequisites: "" });
+  });
+
+  test("a page from before the site knew them saves without them, and the course keeps what it has", async () => {
+    const theirs = { outcomes: ["Make a commit"], prerequisites: "A computer" };
+    const course = await seed(ana, theirs);
+    expect(await save(course.id, { details: { ...details, title: "Renamed" } })).toMatchObject({ ok: true });
+    expect(await courseRow(course.id)).toMatchObject({ title: "Renamed", ...theirs });
+  });
+
+  test("what readers will learn and need first has limits, and nothing is saved over them", async () => {
+    const course = await seed();
+    const most = { outcomes: Array.from({ length: limits.outcomes }, () => "x".repeat(limits.outcome)), prerequisites: "y".repeat(limits.prerequisites) };
+    for (const wrong of [
+      { outcomes: [...most.outcomes, "one more"] },
+      { outcomes: ["x".repeat(limits.outcome + 1)] },
+      { outcomes: "Make a commit" },
+      { outcomes: [5] },
+      { outcomes: null },
+      { prerequisites: "y".repeat(limits.prerequisites + 1) },
+      { prerequisites: ["A computer"] },
+    ]) {
+      expect(await save(course.id, { details: { ...details, title: "Not saved", ...wrong } as CourseDetails }), JSON.stringify(wrong).slice(0, 60)).toEqual(invalid);
+    }
+    expect(await courseRow(course.id)).toMatchObject({ title: "Git", outcomes: [], prerequisites: "" });
+    expect(await save(course.id, { details: { ...details, ...most } })).toMatchObject({ ok: true });
+    expect(await courseRow(course.id)).toMatchObject(most);
   });
 
   test("renames and reorders chapters and lessons, which keep their numbers", async () => {

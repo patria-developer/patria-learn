@@ -4,6 +4,10 @@ export const limits = {
   title: 120,
   description: 500,
   topic: 40,
+  /** What readers will learn from a course: how many lines, and the letters of each. */
+  outcomes: 10,
+  outcome: 120,
+  prerequisites: 500,
   /** The line under a lesson's picture. */
   caption: 500,
   coursesPerMember: 50,

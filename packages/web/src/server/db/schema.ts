@@ -92,6 +92,10 @@ export const courses = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     title: text().notNull(),
     description: text().notNull().default(""),
+    /** What readers will learn, a line each. */
+    outcomes: text().array().notNull().default([]),
+    /** What readers need before they start. */
+    prerequisites: text().notNull().default(""),
     level: text({ enum: ["Beginner", "Intermediate", "Advanced"] }).notNull(),
     /** Empty while the author of a draft hasn't picked one. */
     topicId: integer("topic_id").references(() => topics.id),

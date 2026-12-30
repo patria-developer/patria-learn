@@ -205,7 +205,7 @@ export async function listPublished({ author, topicId, level, search = "", sort,
 
 /** A published course with its chapters and lessons in order, or undefined. Chapters without lessons are left out. */
 export const publishedCourse = cache(async (id: number) => {
-  const [course] = await db().select(summary).from(courses).innerJoin(topics, eq(topics.id, courses.topicId)).where(and(isPublished, eq(courses.id, id)));
+  const [course] = await db().select({ ...summary, outcomes: courses.outcomes, prerequisites: courses.prerequisites }).from(courses).innerJoin(topics, eq(topics.id, courses.topicId)).where(and(isPublished, eq(courses.id, id)));
   if (!course) return undefined;
   const rows = await db()
     .select({ chapter: { id: chapters.id, title: chapters.title }, lesson: { id: lessons.id, title: lessons.title } })

@@ -143,6 +143,8 @@ The site looks and moves like the prototype in [docs/prototype/](prototype/index
   - Proof: The admin page searches both lists by title or author, orders them by newest, title or author, and "Show more" is a link, so it works without JavaScript. Drafts and courses their authors unpublished are in neither list; removing each of 13 guards makes a test fail. With every step of M5 joined, `bun run check` passes, `bun run test` passes 2071 tests, `bun run test:migrations` applies all 6 migrations and `bun run test:site` passes 262 tests (2 skipped).
 - [x] **N16** A caption under a lesson's picture
   - Proof: A picture in a lesson can have a caption of up to 500 letters, shown under it in its own writing direction, changed in the picture's dialog and copied with the picture. `e2e/images.spec.ts` follows it from the editor to a reader, also in Arabic. With every step of M5 joined, `bun run check` passes, `bun run test` passes 2071 tests, `bun run test:migrations` applies all 6 migrations and `bun run test:site` passes 262 tests (2 skipped).
+- [ ] **N17** What readers will learn and need first, on the course page
+  - Next: `bun run test:migrations` and `bun run test:site` on this change.
 
 ## M6. Versions from GitHub
 

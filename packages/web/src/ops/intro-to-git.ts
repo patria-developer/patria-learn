@@ -37,6 +37,8 @@ export const introToGit = {
   topic: "Backend",
   author: "Patria Developer",
   cover: "indigo",
+  outcomes: ["Save your work in small steps", "Undo a mistake without losing the rest", "Try something out on a branch", "Ask others to look at your work with a pull request"],
+  prerequisites: "A computer you can install a program on. You don't need to know how to program.",
   chapters: [
     {
       title: "Getting started",

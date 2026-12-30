@@ -242,6 +242,15 @@ test("a card and a course page say who wrote it, its topic and its level", async
   expect(await publishedCourse(id)).toMatchObject(facts);
 });
 
+test("a course page says what readers will learn and need first, and a card leaves them out", async () => {
+  const brief = { outcomes: ["Mix two colors", "Pick a third"], prerequisites: "Paint" };
+  const { id } = await add({ title: "Color", ...brief });
+  const { id: bare } = await add({ title: "Bare" });
+  expect(await publishedCourse(id)).toMatchObject(brief);
+  expect(await publishedCourse(bare)).toMatchObject({ outcomes: [], prerequisites: "" });
+  for (const card of (await listPublished()).courses) expect(card).not.toHaveProperty("outcomes");
+});
+
 test("previous and next go from chapter to chapter, and past an empty one", async () => {
   const { id, lessonIds } = await add({ chapters: [["Start", "a", "b"], ["Empty"], ["End", "c"]] });
   expect((await publishedCourse(id))?.chapters.map((chapter) => [chapter.title, chapter.lessons.map((lesson) => lesson.title)])).toEqual([["Start", ["a", "b"]], ["End", ["c"]]]);

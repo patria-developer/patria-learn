@@ -7,9 +7,10 @@ import { Select } from "@patria/platform-kit/parts/select";
 import { Textarea } from "@patria/platform-kit/parts/textarea";
 import { useLayoutEffect, useRef } from "react";
 import { limits } from "@/limits";
+import { outcomesProblem } from "@/outcomes";
 
 export type Level = "Beginner" | "Intermediate" | "Advanced";
-export type Details = { title: string; description: string; level: Level; topicId: number; cover: string };
+export type Details = { title: string; description: string; level: Level; topicId: number; cover: string; outcomes: string[]; prerequisites: string };
 export type Topic = { id: number; name: string };
 
 const left = (letters: number) => `${letters} ${letters === 1 ? "letter" : "letters"} left`;
@@ -44,6 +45,13 @@ export function DetailFields({ value, onChange, topics, errors = {} }: { value: 
       </Field>
       <Field label="Topic" id={fieldIds.topic} help={topics.length ? undefined : "There is no topic to pick yet. An admin can add one."}>
         <Select placeholder="Choose a topic" options={topics.map((topic) => ({ value: String(topic.id), label: topic.name }))} value={value.topicId ? String(value.topicId) : null} onValueChange={(topic) => set({ topicId: Number(topic) })} />
+      </Field>
+      {/* A line each: a list can be pasted in whole, and there is nothing to press for the next one. */}
+      <Field label="What readers will learn" help="Optional. One thing on each line, such as “Undo a mistake”." error={outcomesProblem(value.outcomes)}>
+        <Textarea value={value.outcomes.join("\n")} rows={4} onValueChange={(lines) => set({ outcomes: lines ? lines.split("\n") : [] })} />
+      </Field>
+      <Field label="What readers need first" help="Optional. Such as another course, or a program." count={left(limits.prerequisites - value.prerequisites.length)}>
+        <Textarea value={value.prerequisites} maxLength={limits.prerequisites} rows={2} oneLine onValueChange={(prerequisites) => set({ prerequisites })} />
       </Field>
     </>
   );

@@ -37,7 +37,7 @@ const newLesson = (page: Page) => page.getByRole("textbox", { name: /New lesson 
 /** In the head of the course, and again beside the button that published it. */
 const seeReaders = (page: Page) => page.getByRole("link", { name: "See what readers see" }).first();
 
-const courseRow = (id: number) => JSON.parse(run(`SELECT row_to_json(c) FROM courses c WHERE id = ${id}`) || "null") as { title: string; status: string; description: string } | null;
+const courseRow = (id: number) => JSON.parse(run(`SELECT row_to_json(c) FROM courses c WHERE id = ${id}`) || "null") as { title: string; status: string; description: string; outcomes: string[]; prerequisites: string } | null;
 const lessonRow = (id: number) =>
   JSON.parse(run(`SELECT json_build_object('title', title, 'body', body::text) FROM lessons WHERE id = ${id}`) || "null") as { title: string; body: string } | null;
 const inDatabase = (lesson: number, words: string) => expect.poll(() => lessonRow(lesson)?.body ?? "", { timeout: 20_000 }).toContain(words);
@@ -265,6 +265,63 @@ async function drag(page: Page, handle: Locator, onto: Locator, touch: boolean) 
     await page.mouse.up();
   }
 }
+
+test("what readers will learn and need first: from a pasted list to the course page, and gone again", async ({ page, browser, baseURL }) => {
+  await signIn(page, "Rina");
+  const course = await published(page, named("With a brief"));
+  const learn = page.getByRole("textbox", { name: "What readers will learn" });
+  const need = page.getByRole("textbox", { name: "What readers need first" });
+  const save = page.getByRole("button", { name: "Save changes" });
+  const reader = await visitor(browser, baseURL);
+  const readers = (await seeReaders(page).getAttribute("href"))!;
+  const main = reader.page.getByRole("main");
+
+  // Without them the page starts with the lessons.
+  await reader.page.goto(readers);
+  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Lessons");
+
+  // Enter makes the next line, and a pasted list brings its signs along.
+  await learn.click();
+  await page.keyboard.type("Sow a seed");
+  await page.keyboard.press("Enter");
+  await page.keyboard.insertText("- Water a plant\n- ازرع نبتة\n");
+  await expect(learn).toHaveValue("Sow a seed\n- Water a plant\n- ازرع نبتة\n");
+  await need.fill("A pot, and soil.");
+  await save.click();
+  await saved(page);
+  expect(courseRow(course.id)).toMatchObject({ outcomes: ["Sow a seed", "Water a plant", "ازرع نبتة"], prerequisites: "A pot, and soil." });
+  await sound(page);
+
+  await reader.page.reload();
+  await expect(main.getByRole("heading", { level: 2 })).toContainText(["What you'll learn", "What you need first", "Lessons"]);
+  await expect(main.getByRole("list", { name: "What you'll learn" }).getByRole("listitem")).toHaveText(["Sow a seed", "Water a plant", "ازرع نبتة"]);
+  await expect(main).toContainText("A pot, and soil.");
+  await sound(reader.page);
+  for (const width of [390, 320]) {
+    await reader.page.setViewportSize({ width, height: 844 });
+    await sound(reader.page);
+  }
+
+  // Too much: the field says so, nothing is saved, and the words stay.
+  const many = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}`).join("\n");
+  await learn.fill(many);
+  await expect(page.getByText("These are 12 lines, and 10 fit. Take out 2.")).toBeVisible();
+  await expect(learn).toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(bar(page)).toContainText("shorten what is marked in red");
+  await expect(learn).toHaveValue(many);
+  expect(courseRow(course.id)!.outcomes).toHaveLength(3);
+
+  await learn.fill("");
+  await need.fill("");
+  await save.click();
+  await saved(page);
+  await reader.page.reload();
+  await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Lessons");
+  await expect(main.getByRole("heading", { name: /^What you/ })).toHaveCount(0);
+  await reader.context.close();
+  expect(real()).toEqual([]);
+});
 
 test("chapters and lessons are dragged to another place, and keep their addresses", async ({ page, hasTouch }) => {
   await signIn(page, "Rina");

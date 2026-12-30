@@ -43,6 +43,7 @@ type Parts =
   & typeof import("../src/parts/invitation")
   & typeof import("../src/parts/moving")
   & typeof import("../src/parts/problem-list")
+  & typeof import("../src/parts/course-brief")
   & typeof import("../src/parts/course-header")
   & typeof import("../src/parts/dialog")
   & typeof import("../src/parts/field")

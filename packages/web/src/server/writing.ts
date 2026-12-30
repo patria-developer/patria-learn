@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, getTableColumns, inArray, isNull, sql, type 
 import { z } from "zod";
 import { emptyLesson, isImageId, storable } from "../lesson-json";
 import { limits } from "../limits";
+import { outcomesFrom } from "../outcomes";
 import { cleanLine } from "../text";
 import { coverPicture, placing } from "./cover";
 import { db } from "./db";
@@ -64,6 +65,9 @@ const details = z.object({
   level: z.enum(courses.level.enumValues),
   topicId: topic,
   cover: z.enum(coverKinds),
+  /** Left out by a page that was opened before the site knew them. The course then keeps what it has. */
+  outcomes: z.array(z.string()).transform(outcomesFrom).pipe(z.array(z.string().max(limits.outcome)).max(limits.outcomes)).optional(),
+  prerequisites: z.string().transform(cleanLine).pipe(z.string().max(limits.prerequisites)).optional(),
 });
 /** A new course needs only its title. The rest is picked on the course's own page. */
 const started = details.extend({ description: details.shape.description.default(""), level: details.shape.level.default("Beginner"), cover: details.shape.cover.default("indigo") });
@@ -162,8 +166,8 @@ export async function myCourse(member: Member, courseId: number) {
   if (!id.safeParse(courseId).success) return undefined;
   const [course] = await db().select({ ...getTableColumns(courses), picture: coverPicture }).from(courses).where(and(isMine(member), eq(courses.id, courseId)));
   if (!course) return undefined;
-  const { title, description, level, topicId, cover, revision } = course;
-  return { id: course.id, details: { title, description, level, topicId, cover }, picture: course.picture, outline: withoutPositions(await outlineOf(db(), course.id)), revision, missing: await missing(db(), course), ...stateOf(course) };
+  const { title, description, level, topicId, cover, outcomes, prerequisites, revision } = course;
+  return { id: course.id, details: { title, description, level, topicId, cover, outcomes, prerequisites }, picture: course.picture, outline: withoutPositions(await outlineOf(db(), course.id)), revision, missing: await missing(db(), course), ...stateOf(course) };
 }
 
 /** A lesson of one of the member's courses, or undefined. */

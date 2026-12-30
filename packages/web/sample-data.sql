@@ -425,3 +425,7 @@ UPDATE courses SET created_at = now() - interval '9 days', updated_at = now() - 
 UPDATE courses SET taken_off_at = '2026-12-18 10:00+07', updated_at = '2026-12-19 10:00+07' WHERE title = 'Learn all of CSS in one hour';
 UPDATE courses SET taken_off_at = '2026-12-15 10:00+07', updated_at = '2026-12-16 10:00+07' WHERE title = 'Win every argument online';
 UPDATE courses SET taken_off_at = '2026-12-14 10:00+07', updated_at = '2026-12-13 10:00+07' WHERE title = 'Get rich with spreadsheets';
+
+-- What readers will learn and need first. Most courses have neither.
+UPDATE courses SET outcomes = ARRAY['Place things in rows and columns', 'Let a layout fit the screen by itself', 'Know when flexbox is enough'], prerequisites = 'Some HTML and CSS: you can change a color and a font.'
+  WHERE title = 'Responsive layouts with CSS Grid';

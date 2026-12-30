@@ -1,5 +1,6 @@
 import { Breadcrumb } from "@patria/platform-kit/parts/breadcrumb";
 import { ButtonLink } from "@patria/platform-kit/parts/button";
+import { CourseBrief } from "@patria/platform-kit/parts/course-brief";
 import { CourseHeader } from "@patria/platform-kit/parts/course-header";
 import { CourseLayout } from "@patria/platform-kit/parts/course-layout";
 import { CourseOutline } from "@patria/platform-kit/parts/course-outline";
@@ -62,6 +63,7 @@ export default async function CoursePage(props: Props) {
           />
         }
       >
+        <CourseBrief outcomes={course.outcomes} prerequisites={course.prerequisites} />
         <CourseOutline
           course={course.id}
           chapters={course.chapters.map((chapter) => ({

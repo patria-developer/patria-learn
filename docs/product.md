@@ -32,7 +32,7 @@ Members come from many fields: programming, design, English and more. Nothing on
 ## What's in v1
 
 - A catalog of published courses, to filter by topic and level, sort and search.
-- A course page, and lessons read one after the other.
+- A course page that says what readers will learn and need first, when its author filled that in, and lessons read one after the other.
 - Sign-in with Google, needed only for writing.
 - An editor with a `/` menu: heading, code, image, YouTube video, callout, and a file for readers to download (PDF, Word, text, Markdown, CSV).
 - Chapters and lessons that can be added, renamed, deleted and dragged.
@@ -78,6 +78,7 @@ Use these words on screen, in code and in docs. Don't use the ones on the right.
 | Lesson | One page of a course | Article, post, material |
 | Topic | What a course is about. An admin edits the list | Track, category, tag |
 | Level | Beginner, Intermediate or Advanced | Difficulty |
+| Outcome | One thing readers will learn from a course. On its page they stand under "What you'll learn" | Goal, objective |
 | Catalog | The list of published courses, and the home page | Library, course list |
 | Draft | A course that was never published. Only its author sees it | Unlisted |
 | Published | On the catalog. Anyone can read it | Live, public |
