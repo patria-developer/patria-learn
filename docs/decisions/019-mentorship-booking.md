@@ -104,4 +104,4 @@ They move into `packages/web/src/limits.ts` with the feature that uses them. A m
 | Days that differ | 100 |
 | Bookings of one student that hold a time and lie ahead | 3 |
 
-**The price.** A mentor who never answers holds a time until it passes. Reminders would help. They aren't planned yet (issue 38).
+**The price.** A mentor who never answers holds a time until it passes. Reminders would help. They aren't planned yet.

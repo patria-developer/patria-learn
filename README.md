@@ -1,6 +1,8 @@
 # Patria Learn
 
-A free course site for the Patria Developer community. A member writes a course, publishes it, and anyone can read it without an account.
+Patria Learn is where Patria Developer members learn from mentors. Mentors write the courses, and anyone can read them for free, without an account.
+
+Mentors and sessions are still being built, so for now every member can write: [where it's going](docs/product.md#where-its-going) has the three steps. [CONTRIBUTING.md](CONTRIBUTING.md) says how to join in.
 
 ## Run it
 
@@ -29,10 +31,12 @@ The site on your PC signs you in with made-up people instead of Google, and one 
 
 ## Read next
 
-- [docs/product.md](docs/product.md): who it is for, and the name of each thing.
+- [CONTRIBUTING.md](CONTRIBUTING.md): who decides, and how to take an issue.
+- [docs/product.md](docs/product.md): where it's going, who it is for, and the name of each thing.
 - [docs/architecture.md](docs/architecture.md): data, permissions and page addresses.
 - [docs/design.md](docs/design.md): the kit, and how the site words things.
 - [docs/progress.md](docs/progress.md): what is built and what comes next.
+- [docs/decisions](docs/decisions/): why the big choices were made.
 - [docs/going-online.md](docs/going-online.md): putting it on a server.
 - [AGENTS.md](AGENTS.md): the rules for changing this repository, for people and agents.
 

@@ -1,6 +1,6 @@
 # Progress
 
-One line per feature, in building order.
+One line per feature, in building order. From M8 on, [product.md](product.md#where-its-going) has the order of the milestones.
 
 - **To do:** an empty box.
 - **Doing:** an empty box with a `Next:` line that says the next step.
@@ -188,8 +188,6 @@ A student finds a mentor and books a session. [Decision 19](decisions/019-mentor
 ## M10. Learning
 
 A course says what it teaches, and a student keeps their place in it. C1 needs nothing of M8 or M9.
-
-Issues 35 to 39, 41 to 45 and 47 ask for more. Each gets a line here when [product.md](product.md) describes it.
 
 - [ ] **C1** What a reader will learn, on the course page (issue 29)
 - [ ] **C2** Saved courses, and the lessons a student finished (issue 40)

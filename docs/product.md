@@ -1,10 +1,16 @@
 # Product
 
-Patria Learn is a free course site for the Patria Developer community. A member writes a course, publishes it, and anyone can read it.
-
-It is becoming a place to learn from a mentor: mentors write the courses, and students can book a session with them. This page says where that goes. What is built so far is in [progress.md](progress.md), and what a member may do today in [architecture.md](architecture.md).
+Patria Learn is where Patria Developer members learn from mentors. Mentors write the courses, and anyone can read them for free. What is built so far is in [progress.md](progress.md), and what a member may do today in [architecture.md](architecture.md).
 
 "Patria Learn" is the name for now. The site reads it from one place, `packages/web/src/site.ts`.
+
+## Where it's going
+
+1. **Roles** (M8): every member is a student or a mentor.
+2. **Learning** (M10): students save courses, track finished lessons and keep notes.
+3. **Mentorship** (M9): students book a session with a mentor.
+
+Each step goes online when all of it works.
 
 ## Who it's for
 
@@ -16,6 +22,8 @@ It is becoming a place to learn from a mentor: mentors write the courses, and st
 | Admin | Says who is a mentor, takes courses off the catalog, suspends a mentor's page and edits the topic list | A member named in the server settings. Not a mentor by that alone |
 
 Reading never needs an account, whatever else is added. Booking a session does, because a mentor has to know who comes. [Decision 18](decisions/018-roles-student-mentor-admin.md) says how the roles work.
+
+**Who can be a mentor:** someone an admin knows from the community, who can show something they made or taught.
 
 Until A2 in [progress.md](progress.md) is built there are no roles: every member can write.
 
@@ -41,13 +49,13 @@ The features and their order are in [progress.md](progress.md).
 - On a course's page: what a reader will learn.
 - For students: saved courses, the lessons they finished, and notes and bookmarks that only they can see.
 
-The features and their order are M8 to M10 in [progress.md](progress.md). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
+The features are M8 to M10 in [progress.md](progress.md), in the order of [the three steps](#where-its-going). [Decision 19](decisions/019-mentorship-booking.md) says how booking works.
 
 ## What we won't build
 
 Comments, certificates, badges, quizzes, leaderboards, video hosting, a mobile app, co-authors.
 
-We add one of these when two people ask for it.
+`CONTRIBUTING.md` says how to propose one of these.
 
 ## Rules of the product
 
